@@ -372,17 +372,28 @@
 
     /**
      * Knocked off his feet and away from the attacker, like a hit, but without losing any health
-     * (e.g. the Prism Widow's rays). Ignored while invulnerable (just hit) or defeated.
+     * (e.g. the Prism Widow's rays). With `offLedge`, standing on a ledge he's thrown off its
+     * nearer end, always far enough to clear it. Ignored while invulnerable (just hit) or defeated.
      */
-    knockDown(attackerX) {
+    knockDown(attackerX, { offLedge = false } = {}) {
       if (this.invulnerableSeconds > 0 || this.isDefeated) return;
       Sfx.playerHurt();
-      const knockbackDirection = this.x < attackerX ? -1 : 1;
+      let knockbackDirection = this.x < attackerX ? -1 : 1;
+      let speed = 4.5;
+      const ledge = this.groundSurface;
+      if (offLedge && this.isGrounded && ledge && !ledge.isGround) {
+        const toLeft = this.x - ledge.left;
+        const toRight = ledge.right - this.x;
+        knockbackDirection = toLeft < toRight ? -1 : 1;
+        // The recoil alone carries him past the end, clear of it by a little more than his half-width
+        const distance = Math.min(toLeft, toRight) + this.width * 0.5 + 0.4;
+        speed = clamp(distance / HIT_RECOIL_SECONDS, 4.5, 14);
+      }
       this.facing = -knockbackDirection;
       this.bodyMesh.rotation.z = 0;
       this.enterState(PlayerState.HIT_RECOIL, HIT_RECOIL_SECONDS);
       this.invulnerableSeconds = INVULNERABLE_SECONDS;
-      this.velocityX = knockbackDirection * 4.5;
+      this.velocityX = knockbackDirection * speed;
       this.velocityY = 4.2;
       this.showFrame(this.sprites.hitRecoilFlash);
       this.particles.burst(this.x, this.y + 0.8, 8, '#fcd5b5', 1.0, 0.5);

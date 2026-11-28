@@ -416,7 +416,7 @@
           const along = clamp(((px - fromX) * (toX - fromX) + (py - fromY) * (toY - fromY)) / (length * length), 0, 1);
           const distance = Math.hypot(px - (fromX + (toX - fromX) * along), py - (fromY + (toY - fromY) * along));
           if (distance < thickness / 2 + player.width * 0.25) {
-            if (knockOnly) player.knockDown(fromX);
+            if (knockOnly) player.knockDown(fromX, { offLedge: true });
             else this.hurtPlayer(fromX);
           }
           return true;

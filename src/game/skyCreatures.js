@@ -184,6 +184,10 @@
         : { left: LEVEL_START_X, right: LEVEL_END_X, top: GROUND_Y };
       /** Height of the ground or ledge it stands on. */
       this.floorY = surface.top;
+      /** The ground or ledge it stands on (it may step off a ledge, see canDropOffLedges). */
+      this.surface = surface;
+      /** Set by the game for some level monsters: at the edge of a ledge they drop to the ground below. */
+      this.canDropOffLedges = false;
       this.minX = surface.left + LEVEL_MARGIN;
       this.maxX = Math.max(this.minX, surface.right - LEVEL_MARGIN);
       this.x = clamp(x, this.minX, this.maxX);
@@ -268,6 +272,12 @@
         return;
       }
       Sfx.creatureHit();
+      // Bosses have super armour: they flinch but are never knocked back or stunned
+      if (this.isBoss) {
+        this.setSquash(1.08, 0.92);
+        this.particles.burst(this.x, this.centerY, 5, '#ffffff', 1.0, 0.25);
+        return;
+      }
       this.onHurt(this.x >= attackerX ? 1 : -1);
     }
 
@@ -442,7 +452,36 @@
     /** Walk / fly sideways by `distance`. Returns true if it bumped into the edge of the level. */
     moveHorizontally(distance) {
       this.x += distance;
-      return this.keepInsideLevel();
+      const hitEdge = this.keepInsideLevel();
+      if (hitEdge && distance !== 0 && this.dropOffLedge(Math.sign(distance))) return false;
+      return hitEdge;
+    }
+
+    /**
+     * Walking into the end of its ledge, a creature that may (canDropOffLedges) steps off it, falls
+     * to the ground below and patrols that instead. Never into a pit, and never when it was its
+     * patch (leashTo) rather than the ledge that stopped it. Returns true if it stepped off.
+     */
+    dropOffLedge(direction) {
+      const { surface, world } = this;
+      if (!this.canDropOffLedges || this.isFlying || this.isConfined || !surface || surface.isGround || !world.terrain || !this.isOnGround) return false;
+      const ledgeEnd = direction > 0 ? surface.right - LEVEL_MARGIN : surface.left + LEVEL_MARGIN;
+      if (Math.abs(this.x - ledgeEnd) > 0.05) return false;
+      const stepX = direction > 0 ? surface.right + 0.3 : surface.left - 0.3;
+      const below = world.terrain.landingSurfaceAt(stepX, surface.top - 0.1, false);
+      if (!below || !below.isGround) return false;
+      if (this.leash && Math.abs(stepX - this.leash.homeX) > this.leash.range) return false;
+      this.surface = below;
+      this.floorY = below.top;
+      this.minX = below.left + LEVEL_MARGIN;
+      this.maxX = Math.max(this.minX, below.right - LEVEL_MARGIN);
+      if (this.leash) {
+        this.minX = Math.max(this.minX, this.leash.homeX - this.leash.range);
+        this.maxX = Math.max(this.minX, Math.min(this.maxX, this.leash.homeX + this.leash.range));
+      }
+      this.x = clamp(stepX, this.minX, this.maxX);
+      // Gravity (applyPhysics) takes it down from here
+      return true;
     }
 
     /**
@@ -493,6 +532,7 @@
      * the boy all the way along the level and piling up behind him.
      */
     leashTo(homeX, range) {
+      this.leash = { homeX, range };
       this.minX = Math.max(this.minX, homeX - range);
       this.maxX = Math.max(this.minX, Math.min(this.maxX, homeX + range));
       this.keepInsideLevel();

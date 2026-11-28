@@ -964,7 +964,7 @@
       flavor: 'Rivers of lava and fire raining from the sky. Smash the lava bombs!',
       theme: 'volcano',
       hazard: 'lavaBombs',
-      boss: { kind: 'golem', signature: 'eruption', name: 'THE MAGMA GOLEM', flavor: 'The heart of the volcano rises, bigger and angrier than ever!', sizeScale: 1.35 }
+      boss: { kind: 'emberimp', signature: 'eruption', name: 'THE EMBER IMP OVERLORD', flavor: 'The biggest imp of the volcano rains fire from above! Keep moving!', sizeScale: 2.5 }
     },
     {
       id: 'candy',
@@ -1013,7 +1013,7 @@
       flavor: 'Enchanted crystals wired with ancient circuits. They hum and glow in the dark.',
       theme: 'crystal',
       future: true,
-      boss: { kind: 'golem', signature: 'crystalFan', name: 'THE CRYSTAL SENTINEL', flavor: 'A guardian of living crystal and fire boots up!', sizeScale: 1.2 }
+      boss: { kind: 'shardback', signature: 'crystalFan', name: 'THE SHARDBACK COLOSSUS', flavor: 'A giant armadillo of living crystal uncurls! Dodge its shards!', sizeScale: 2.6 }
     },
     {
       id: 'clockwork',
@@ -1026,7 +1026,7 @@
       theme: 'clockwork',
       future: true,
       hazard: 'wind',
-      boss: { kind: 'thornback', signature: 'gearBombs', name: 'THE BRASS BEETLE TITAN', flavor: 'A wind-up war beetle the size of a house! Jump its charge!', sizeScale: 2.1 }
+      boss: { kind: 'windupmouse', signature: 'gearBombs', name: 'THE CLOCKWORK MOUSE KING', flavor: 'A wind-up mouse the size of a house! Jump its charge!', sizeScale: 2.6 }
     },
     {
       id: 'atlantis',
@@ -1039,7 +1039,7 @@
       theme: 'atlantis',
       future: true,
       physics: { gravityScale: 0.75 },
-      boss: { kind: 'jelly', signature: 'tidalWave', name: 'THE ABYSSAL MEGAJELLY', flavor: 'The city\'s power core has come alive... and it stings!', sizeScale: 1.9 }
+      boss: { kind: 'jetsquid', signature: 'tidalWave', name: 'THE ABYSSAL JET SQUID', flavor: 'The city\'s guardian jets out of the deep! Duck its dives!', sizeScale: 2.4 }
     },
     {
       id: 'fae',
@@ -1052,7 +1052,7 @@
       theme: 'fae',
       future: true,
       layout: { bouncy: true },
-      boss: { kind: 'gloomwing', signature: 'starfall', name: 'THE PIXIE MOTH EMPRESS', flavor: 'Wings of light and a temper to match! Strike as she dives!', sizeScale: 2.3 }
+      boss: { kind: 'pixie', signature: 'starfall', name: 'THE HOLO PIXIE QUEEN', flavor: 'Wings of light and a temper to match! Dodge her stars!', sizeScale: 2.4 }
     },
     {
       id: 'mechKeep',
@@ -1065,7 +1065,7 @@
       theme: 'mechKeep',
       future: true,
       hazard: 'lavaBombs',
-      boss: { kind: 'golem', signature: 'flameBreath', name: 'THE DRAGON MECH', flavor: 'Half dragon, half war machine, all fire!', sizeScale: 1.45 }
+      boss: { kind: 'drakeling', signature: 'flameBreath', keepDistance: 3.5, name: 'THE DRAKELING WARLORD', flavor: 'The keep\'s biggest dragon drone, all steel and fire!', sizeScale: 2.6 }
     },
     {
       id: 'rift',
@@ -1078,7 +1078,7 @@
       theme: 'rift',
       future: true,
       physics: { gravityScale: 0.6 },
-      boss: { kind: 'mutant', power: 9, movement: 'walker', seed: 3141, cyber: true, signature: 'voidStep', name: 'THE VOID KNIGHT', flavor: 'A warrior from between the worlds steps through the portal!', sizeScale: 1.9 }
+      boss: { kind: 'mutant', power: 9, movement: 'walker', seed: 3141, cyber: true, signature: 'voidStep', flyingMinionShare: 0.5, name: 'THE VOID KNIGHT', flavor: 'A warrior from between the worlds steps through the portal!', sizeScale: 1.9 }
     },
     {
       id: 'station',
@@ -1104,7 +1104,7 @@
       flavor: 'You fell into an old cartoon. Everything is black and white... even you!',
       theme: 'noir',
       screen: 'noir',
-      boss: { kind: 'golem', signature: 'inkFlood', name: 'THE INK BLOT GOLEM', flavor: 'A giant of spilled ink stomps out of the film reel!', sizeScale: 1.25 }
+      boss: { kind: 'piebandit', signature: 'inkFlood', name: 'THE PIE BANDIT KING', flavor: 'The biggest villain in the picture! Dodge the pies and the ink!', sizeScale: 2.8 }
     },
     {
       id: 'mothership',
@@ -1155,7 +1155,7 @@
       hazard: 'lavaBombs',
       bombStyle: { colorIndex: 2 },
       layout: { bouncy: true },
-      boss: { kind: 'jelly', signature: 'jellyQuake', name: 'THE MIGHTY JELLO', flavor: 'Dessert has come alive! It wobbles, it zaps, it splits!', sizeScale: 2.0 }
+      boss: { kind: 'pepper', signature: 'sizzle', name: 'THE GREAT HOT PEPPER', flavor: 'The spiciest thing in the kitchen! It hops, it scorches, it sizzles!', sizeScale: 2.6 }
     },
     {
       id: 'concert',

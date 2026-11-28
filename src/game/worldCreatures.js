@@ -38,6 +38,9 @@
   const SWOOP_BOTTOM = 0.5;
 
   const FIRE_TRAIL = ['#ff8a2a', '#ffd25e'];
+  /** Where a throwing (or dropping) creature's shots land, either side of its target, when it's a boss (and raging). */
+  const BOSS_SHOTS = [-1.6, 0, 1.6];
+  const BOSS_RAGE_SHOTS = [-3.2, -1.6, 0, 1.6, 3.2];
 
   /**
    * One entry per creature. movement: 'walker' | 'hopper' | 'flyer'. Ground creatures attack when
@@ -215,6 +218,8 @@
       this.animationTimer = 0;
       this.time = Math.random() * 10;
       if (spec.armored) this.knockbackResistance = spec.armored;
+      /** A boss may hold back this far from the boy instead of walking right up to him (0: it doesn't). */
+      this.keepDistance = options.keepDistance || 0;
       if (this.isFlyer) {
         this.contactScale = FLYER_CONTACT_SCALE;
         this.hoverY = this.floorY + spec.hoverHeight + randomBetween(-0.2, 0.4);
@@ -287,8 +292,18 @@
     // ==========================================
     walkAbout(deltaSeconds, player) {
       this.facing = directionTowards(this.x, this.chaseX);
-      if (Math.abs(this.chaseX - this.x) > 0.5) {
-        this.moveHorizontally(this.facing * this.spec.walkSpeed * this.speed * deltaSeconds);
+      const distance = Math.abs(this.chaseX - this.x);
+      const step = this.spec.walkSpeed * this.speed * deltaSeconds;
+      // Most walk right up to him; one that keeps its distance closes in when he's far and
+      // backs off slowly (still facing him) when he's too close
+      let move = distance > 0.5 ? step : 0;
+      if (this.keepDistance > 0) {
+        if (distance > this.keepDistance + 0.4) move = step;
+        else if (distance < this.keepDistance - 0.8) move = -step * 0.6;
+        else move = 0;
+      }
+      if (move !== 0) {
+        this.moveHorizontally(this.facing * move);
         this.animate(deltaSeconds);
       } else {
         this.showFrame('walk1');
@@ -378,11 +393,17 @@
     }
 
     throwAt(player) {
-      const { shots, throwSeconds, projectile } = this.spec;
-      shots.forEach(offset => this.lobAt(player.x + offset, { ...projectile, seconds: throwSeconds }));
+      const { throwSeconds, projectile } = this.spec;
+      this.shotOffsets.forEach(offset => this.lobAt(player.x + offset, { ...projectile, seconds: throwSeconds }));
       this.setSquash(1.15, 0.85);
       Sfx.fireballLaunch();
       this.finishAttack();
+    }
+
+    /** Where its shots land either side of the boy: as a boss a whole fan of them, wider when raging. */
+    get shotOffsets() {
+      if (!this.isBoss) return this.spec.shots;
+      return this.isRaging ? BOSS_RAGE_SHOTS : BOSS_SHOTS;
     }
 
     pounceAt(player) {
@@ -408,7 +429,8 @@
 
     /** Lands with a blast that hurts a boy standing on the floor close by. */
     shockwave() {
-      const radius = this.spec.shockRadius;
+      // A giant one scorches further
+      const radius = this.spec.shockRadius * Math.sqrt(this.sizeScale);
       this.cooldown = randomBetween(...this.spec.cooldown) / this.speed;
       this.effects.spawnRing({ color: this.colors.accent, x: this.x, y: this.floorY + 0.15, fromScale: 0.4, toScale: radius * 2, lifetime: 0.3 });
       this.particles.burst(this.x, this.floorY + 0.15, 12, this.colors.accent, 1.8, 0.4);
@@ -437,7 +459,7 @@
       const targetY = this.hoverY + Math.sin(this.time * 3) * 0.3;
       this.y += (targetY - this.y) * Math.min(1, 3 * deltaSeconds);
       // Out of range, it holds off (without the warning flash): droppers wait until he's right below
-      const range = this.spec.attack === 'drop' ? DROP_ATTACK_RANGE : undefined;
+      const range = this.spec.attack === 'drop' ? DROP_ATTACK_RANGE * this.sizeScale : undefined;
       if (!this.isWithinAttackRange(player, range)) this.stateTimer = Math.max(this.stateTimer, this.spec.telegraph + 0.1);
       // The warning: it flashes just before attacking
       const warning = this.stateTimer < this.spec.telegraph;
@@ -450,11 +472,12 @@
         return;
       }
       if (attack === 'drop') {
-        this.lobAt(this.x, { ...this.spec.projectile, fromY: this.y - this.height * 0.3, seconds: 0.7 });
+        // A boss drops a whole fan of them (offsets around itself)
+        (this.isBoss ? this.shotOffsets : [0]).forEach(offset => this.lobAt(this.x + offset, { ...this.spec.projectile, fromY: this.y - this.height * 0.3, seconds: 0.7 }));
         this.showFrame('attack');
         Sfx.fireballLaunch();
       } else if (attack === 'throw') {
-        this.spec.shots.forEach(offset => this.lobAt(player.x + offset, { ...this.spec.projectile, fromY: this.centerY, seconds: this.spec.throwSeconds }));
+        this.shotOffsets.forEach(offset => this.lobAt(player.x + offset, { ...this.spec.projectile, fromY: this.centerY, seconds: this.spec.throwSeconds }));
         this.showFrame('attack');
         Sfx.fireballLaunch();
       }

@@ -23,6 +23,8 @@
    * the boy gets past, they wait at the edge of their patch and patrol it instead of following him.
    */
   const LEVEL_ROAM_DISTANCE = 8;
+  /** Share of a level's monsters on a ledge that step off its end and patrol the ground below instead of turning back. */
+  const LEDGE_DROP_CHANCE = 0.5;
   /** Share of mutants that come with cybernetic implants in the future-tech worlds (elsewhere it depends on power). */
   const FUTURE_CYBER_CHANCE = 0.6;
 
@@ -47,6 +49,11 @@
   const NORMAL_BOSS = { hpScale: 1, fewerMinions: 0, trickleScale: 1, castIntervalScale: 1 };
   /** Never more minions than this at once (egg hatchlings included). */
   const MAX_MINIONS = 4;
+  /**
+   * Minions keep dropping in for as long as the boss stands, so to stop points being farmed off
+   * them, each stage only pays (points and hearts) for its own minions plus this many more.
+   */
+  const PAID_MINION_REFILLS = 3;
   /**
    * Sidekicks are this much stronger than the level's own monsters at its start, but never stronger
    * than MAX_COMPANION_POWER (so the late bosses' gangs don't get overwhelming).
@@ -276,6 +283,7 @@
     cameraController,
     sprites,
     getPhysics: () => world.levelPhysics,
+    floorBelow: (x, y) => (world.terrain ? world.terrain.floorBelow(x, y) : -Infinity),
     skyY: () => stage.camera.position.y + stage.viewHeightUnits / 2 + 1,
     spawnMinion: x => summonMinion(x),
     say: (text, x, y, color) => floatingText.spawn(text, x, y, color)
@@ -349,6 +357,8 @@
   /** Which of the boss fight's three stages it's in (1-3), and the time until another minion drops in. */
   let bossStage = 1;
   let minionTimer = 0;
+  /** How many more minions this stage of the boss fight pays for (see PAID_MINION_REFILLS). */
+  let paidMinionsLeft = 0;
   let introTimer = 0;
   /** Where the boss fell (its shard appears there), and the shard itself once it's out. */
   let bossFallSpot = null;
@@ -765,6 +775,8 @@
     }
     // It guards its own patch (flyers already keep to their stretch of sky)
     if (enemy.leashTo) enemy.leashTo(enemy.x, LEVEL_ROAM_DISTANCE);
+    // Some walk off the end of their ledge and carry on down on the ground
+    enemy.canDropOffLedges = Math.random() < LEDGE_DROP_CHANCE;
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
     addEnemy(enemy);
@@ -844,7 +856,11 @@
       speed: difficulty.creatureSpeed
     };
     // Bosses always land on the arena floor, never on its ledges
-    const bossOptions = { x: bossData.x, stats, sizeScale: bossData.sizeScale, onDefeated: onBossDefeated, allowLedges: false };
+    const bossOptions = {
+      x: bossData.x, stats, sizeScale: bossData.sizeScale, onDefeated: onBossDefeated, allowLedges: false,
+      // Some bosses fight their own way (see the boss entries in Forest.Levels)
+      keepDistance: bossData.keepDistance
+    };
     bossName = bossData.name;
     if (bossData.kind === 'mutant') {
       // Seeded, so the same world always has the very same monster
@@ -853,11 +869,16 @@
     } else {
       boss = new Forest.SkyCreatures[bossData.kind](world, bossOptions);
     }
+    // Super armour: hits make it flinch, but never knock it back or stun it
+    boss.isBoss = true;
+    boss.knockbackResistance = 1;
     addEnemy(boss);
     summonCompanions(stageMinions());
     minionTimer = minionTrickleSeconds();
+    paidMinionsLeft = stageMinions() + PAID_MINION_REFILLS;
     bossPowers.start({
       signature: bossData.signature, arena: level.arena, boss, player,
+      ledges: level.platforms.filter(platform => platform.arenaLedge),
       intervalScale: bossEase().castIntervalScale
     });
     Sfx.waveStart();
@@ -925,7 +946,9 @@
     const bossLook = boss.genome
       ? { movement: boss.genome.movement, shape: boss.genome.appearance.shape, headgear: boss.genome.appearance.headgear, cyber: Boolean(boss.genome.appearance.cyber) }
       : null;
-    const look = bossLook || { cyber: level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined };
+    let look = bossLook || { cyber: level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined };
+    // Some bosses bring flyers along with their walkers (see flyingMinionShare in Forest.Levels)
+    if (level.boss.flyingMinionShare && Math.random() < level.boss.flyingMinionShare) look = { ...look, movement: 'flyer' };
     const genome = Forest.MonsterForge.generate({ power, ...look, excludeAbilities: bossAbilityIds() });
     const stats = Forest.MonsterForge.statsFor(genome, Difficulty.current);
     const companion = Forest.MonsterForge.create(world, {
@@ -964,6 +987,7 @@
     rewardBossStage();
     summonCompanions(Math.max(0, stageMinions() - livingMinions()));
     minionTimer = minionTrickleSeconds();
+    paidMinionsLeft = stageMinions() + PAID_MINION_REFILLS;
     Sfx.golemRoar();
     cameraController.shake(0.25, 0.5);
     hitStop.trigger(0.12);
@@ -1314,15 +1338,28 @@
   // ==========================================
   /** Points, a possible heart, and a tick in the scrapbook. */
   function onEnemyDefeated(enemy) {
-    // Harder difficulties pay more for every foe
-    const reward = Math.round(Rewards.pointsFor(enemy) * Difficulty.current.pointsMultiplier);
-    points += reward;
-    floatingText.spawn(`+${reward}`, enemy.x, enemy.centerY + 0.5);
-    if (Math.random() < Rewards.heartDropChance(enemy)) hearts.spawn(enemy.x, enemy.centerY);
+    if (isPaidDefeat(enemy)) {
+      // Harder difficulties pay more for every foe
+      const reward = Math.round(Rewards.pointsFor(enemy) * Difficulty.current.pointsMultiplier);
+      points += reward;
+      floatingText.spawn(`+${reward}`, enemy.x, enemy.centerY + 0.5);
+      if (Math.random() < Rewards.heartDropChance(enemy)) hearts.spawn(enemy.x, enemy.centerY);
+    }
     if (isTraining) return;
     Forest.Stats.add('monstersDefeated');
     if (enemy.isLevelMonster) levelMonstersDefeated++;
     Scrapbook.recordDefeat(enemy);
+  }
+
+  /**
+   * Whether defeating this foe pays (points, a chance of a heart). During the boss fight only the
+   * first few minions of each stage do (see PAID_MINION_REFILLS); the rest still come, but for free.
+   */
+  function isPaidDefeat(enemy) {
+    if (isTraining || arenaState !== ArenaState.FIGHTING || enemy === boss || enemy.isLevelMonster) return true;
+    if (paidMinionsLeft <= 0) return false;
+    paidMinionsLeft--;
+    return true;
   }
 
   function collectCoin(coin) {

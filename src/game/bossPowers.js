@@ -53,6 +53,7 @@
      * @param {object} context.sprites the game sprites (stars, notes, web balls)
      * @param {() => object} context.getPhysics the level's physics rules (gravity, slippery), changed for a while by some powers
      * @param {() => number} context.skyY just above the top of the screen
+     * @param {(x: number, y: number) => number} [context.floorBelow] height of the floor or ledge under (x, y)
      * @param {(x: number) => boolean} context.spawnMinion drop a helper in at x (false: too many already)
      * @param {(text: string, x: number, y: number, color?: string) => void} context.say floating text
      */
@@ -65,10 +66,12 @@
     }
 
     /** Begin the fight's powers. intervalScale stretches the time between casts (e.g. for the first boss). */
-    start({ signature, arena, boss, player, intervalScale = 1 }) {
+    start({ signature, arena, ledges = [], boss, player, intervalScale = 1 }) {
       this.clear();
       this.power = POWERS[signature] || null;
       this.arena = arena;
+      /** The arena's ledges, as level platforms ({x, y, width}: x is the left end, y the top). */
+      this.ledges = ledges;
       this.boss = boss;
       this.player = player;
       this.stage = 1;
@@ -114,7 +117,7 @@
       this.castTimer -= deltaSeconds;
       if (this.castTimer > 0) return;
       const scale = DIFFICULTY_INTERVAL_SCALE[Forest.Difficulty.current.id] || 1;
-      this.castTimer = (CAST_INTERVAL[this.stage - 1] + randomBetween(-CAST_JITTER, CAST_JITTER)) * scale * this.intervalScale;
+      this.castTimer = (CAST_INTERVAL[this.stage - 1] + randomBetween(-CAST_JITTER, CAST_JITTER)) * scale * this.intervalScale * (this.power.intervalScale || 1);
       this.cast();
     }
 
@@ -148,6 +151,12 @@
     slots(count, margin = 1.2) {
       const width = this.arena.end - this.arena.start - 2 * margin;
       return Array.from({ length: count }, (_, i) => this.arena.start + margin + (width * (i + 0.5)) / count);
+    }
+
+    /** Height of the floor or ledge under (x, y). */
+    floorUnder(x, y) {
+      const floor = this.context.floorBelow ? this.context.floorBelow(x, y) : FLOOR_Y;
+      return Number.isFinite(floor) ? floor : FLOOR_Y;
     }
 
     /** The boy's body as a box. */
@@ -264,10 +273,13 @@
       });
     }
 
-    /** A round blast after a blinking ring on the ground: bombs, spell circles, landing slams. */
-    blast({ x, radius, height = radius * 1.4, warn, color, sound }) {
+    /**
+     * A round blast after a blinking ring on the ground: bombs, spell circles, landing slams.
+     * `y` is where it sits (the floor, unless it's on a ledge or in the air).
+     */
+    blast({ x, y = FLOOR_Y, radius, height = radius * 1.4, warn, color, sound }) {
       const marker = this.quad(color, 0.4, MARKER_Z);
-      this.placeQuad(marker, x - radius, x + radius, FLOOR_Y - 0.02, FLOOR_Y + 0.12);
+      this.placeQuad(marker, x - radius, x + radius, y - 0.02, y + 0.12);
       let exploded = false;
       this.add({
         meshes: [marker],
@@ -276,19 +288,19 @@
             // Blinks faster as it gets close
             const rate = self.age > warn * 0.6 ? 2 : 1;
             marker.material.opacity = Math.floor(self.age * BLINK_RATE * rate) % 2 ? 0.9 : 0.2;
-            if (Math.random() < 0.3) this.context.particles.burst(x + randomBetween(-radius, radius), FLOOR_Y + 0.2, 1, color, 0.6, 0.4);
+            if (Math.random() < 0.3) this.context.particles.burst(x + randomBetween(-radius, radius), y + 0.2, 1, color, 0.6, 0.4);
             return true;
           }
           if (!exploded) {
             exploded = true;
             const { effects, particles, cameraController } = this.context;
-            effects.spawnDisc({ color: '#fff4c2', x, y: FLOOR_Y + height * 0.4, fromScale: 0.5, toScale: radius * 2.2, lifetime: 0.15, z: 0.62 });
-            effects.spawnRing({ color, x, y: FLOOR_Y + height * 0.4, fromScale: 0.4, toScale: radius * 2.8, lifetime: 0.35, z: 0.61 });
-            particles.burst(x, FLOOR_Y + 0.5, 16, color, 2.2, 0.6);
+            effects.spawnDisc({ color: '#fff4c2', x, y: y + height * 0.4, fromScale: 0.5, toScale: radius * 2.2, lifetime: 0.15, z: 0.62 });
+            effects.spawnRing({ color, x, y: y + height * 0.4, fromScale: 0.4, toScale: radius * 2.8, lifetime: 0.35, z: 0.61 });
+            particles.burst(x, y + 0.5, 16, color, 2.2, 0.6);
             cameraController.shake(0.12, 0.25);
             if (sound) sound();
             else Sfx.fireballImpact();
-            if (this.playerOverlaps(x - radius, x + radius, FLOOR_Y - 0.5, FLOOR_Y + height)) this.hurtPlayer(x);
+            if (this.playerOverlaps(x - radius, x + radius, y - 0.5, y + height)) this.hurtPlayer(x);
           }
           return false;
         }
@@ -401,17 +413,23 @@
       });
     }
 
-    /** A pull towards (positive `strength`) or push away from the boss, for `seconds`. */
-    force({ seconds, strength, color }) {
+    /**
+     * A pull towards (positive `strength`) or push away from the boss, for `seconds`. With `reach`,
+     * it only works that far from the boss, fading out towards the edge.
+     */
+    force({ seconds, strength, reach = Infinity, color }) {
       this.add({
         update: (dt, self) => {
           if (self.age >= seconds) return false;
           const { boss, player } = this;
           if (!boss || boss.isGone) return false;
           const direction = boss.x >= player.x ? 1 : -1;
+          const distance = Math.abs(boss.x - player.x);
           // Never drags him right into the boss
-          if (strength > 0 && Math.abs(boss.x - player.x) < boss.width * 0.6 + 0.6) return true;
-          this.pushPlayer(direction * strength * dt);
+          if (strength > 0 && distance < boss.width * 0.6 + 0.6) return true;
+          if (distance >= reach) return true;
+          const falloff = reach === Infinity ? 1 : Math.min(1, 1.6 * (1 - distance / reach));
+          this.pushPlayer(direction * strength * falloff * dt);
           if (color && Math.random() < 0.7) {
             const x = this.randomX(0.4);
             this.context.particles.burst(x, randomBetween(0.3, 5), 1, color, 0.5, 0.5);
@@ -552,18 +570,21 @@
       }
     },
 
-    /** The Magma Golem: lava geysers erupt from every other spot on the floor, then from the rest. */
+    /**
+     * The Ember Imp Overlord: lava geysers erupt from every other spot on the floor, then (from stage 2)
+     * from the rest. Only a few of them, with a long warning: the floor between is always safe.
+     */
     eruption: {
       name: '🌋 ERUPTION!', color: '#ff6a2a',
       cast(p, stage) {
-        const spots = p.slots(8, 1.2);
-        const rounds = stage + 1;
+        const spots = p.slots(6, 1.4);
+        const rounds = stage >= 2 ? 2 : 1;
         const first = Math.random() < 0.5 ? 0 : 1;
         for (let round = 0; round < rounds; round++) {
           spots.forEach((x, i) => {
             if ((i + round + first) % 2) return;
-            p.later(round * 1.5, () => p.pillar({
-              x, width: 1.4, height: 3.6, warn: 1.0, active: 0.5, color: '#ff6a2a', warnColor: '#ffb347', sound: i < 2 ? () => Sfx.trapHiss() : null
+            p.later(round * 1.8, () => p.pillar({
+              x, width: 1.2, height: 3.2, warn: 1.25, active: 0.45, color: '#ff6a2a', warnColor: '#ffb347', sound: i < 2 ? () => Sfx.trapHiss() : null
             }));
           });
         }
@@ -585,15 +606,19 @@
       }
     },
 
-    /** The Star Devourer: a black hole drags the boy towards it, while space rocks fly. */
+    /**
+     * The Star Devourer: a black hole drags the boy towards it, while space rocks fly. It only reaches
+     * so far (the shrinking rings show how far), weaker towards the edge: run away and it lets go.
+     */
     blackHole: {
       name: '🌀 BLACK HOLE!', color: '#a78bfa',
       cast(p, stage) {
-        const seconds = 2.2 + stage * 0.6;
-        p.force({ seconds, strength: 2.0 + stage * 0.6, color: '#a78bfa' });
+        const seconds = 2.0 + stage * 0.5;
+        const reach = 5 + stage * 0.5;
+        p.force({ seconds, strength: 1.8 + stage * 0.4, reach, color: '#a78bfa' });
         const { effects } = p.context;
         for (let t = 0; t < seconds; t += 0.4) {
-          p.later(t, () => effects.spawnRing({ color: '#7c3aed', x: p.boss.x, y: p.boss.centerY, fromScale: 7, toScale: 0.6, lifetime: 0.5, z: 0.6 }));
+          p.later(t, () => effects.spawnRing({ color: '#7c3aed', x: p.boss.x, y: p.boss.centerY, fromScale: reach * 2, toScale: 0.6, lifetime: 0.5, z: 0.6 }));
         }
         if (stage >= 2) {
           for (let i = 0; i < stage; i++) p.later(0.6 + i * 0.6, () => p.lob(p.player.x, { randomColor: true, seconds: 1.2 }));
@@ -615,7 +640,7 @@
       }
     },
 
-    /** The Crystal Sentinel: sprays a fan of crystal shards right across the arena. */
+    /** The Shardback Colossus: sprays a fan of crystal shards right across the arena. */
     crystalFan: {
       name: '💎 CRYSTAL SPRAY!', color: '#7ff6ff',
       cast(p, stage) {
@@ -627,7 +652,7 @@
       }
     },
 
-    /** The Brass Beetle Titan: lobs ticking gear bombs that blow up a moment after landing. */
+    /** The Clockwork Mouse King: lobs ticking gear bombs that blow up a moment after landing. */
     gearBombs: {
       name: '⚙ GEAR BOMBS!', color: '#e6b35a',
       cast(p, stage) {
@@ -642,7 +667,7 @@
       }
     },
 
-    /** The Abyssal Megajelly: a tidal wave rolls across the floor. Jump it or get up on a ledge. */
+    /** The Abyssal Jet Squid: a tidal wave rolls across the floor. Jump it or get up on a ledge. */
     tidalWave: {
       name: '🌊 TIDAL WAVE!', color: '#4fc3f7',
       cast(p, stage) {
@@ -658,7 +683,7 @@
       }
     },
 
-    /** The Pixie Moth Empress: stars rain down on almost the whole arena. Find the gap! */
+    /** The Holo Pixie Queen: stars rain down on almost the whole arena. Find the gap! */
     starfall: {
       name: '✨ STARFALL!', color: '#ffe066',
       cast(p, stage) {
@@ -674,7 +699,7 @@
       }
     },
 
-    /** The Dragon Mech: breathes a long roll of fire along the floor. Get up high, or behind it. */
+    /** The Drakeling Warlord: breathes a long roll of fire along the floor. Get up high, or behind it. */
     flameBreath: {
       name: '🔥 FLAME BREATH!', color: '#ff7b00',
       cast(p, stage) {
@@ -714,17 +739,31 @@
       }
     },
 
-    /** The Cosmic Archmage: magic circles flare up under the boy and around the arena, then explode. */
+    /**
+     * The Cosmic Archmage: magic circles flare up under the boy and around the arena, then explode.
+     * They follow him up: the one under him opens on the ledge he's above (or around him in the
+     * air), and from stage 2 one more opens on a ledge, so up there isn't safe either.
+     */
     spellCircles: {
       name: '🔮 SPELL CIRCLES!', color: '#8f7bff',
       cast(p, stage) {
-        const spots = [p.clampX(p.player.x, 1.3)];
-        for (let i = 0; i < stage; i++) spots.push(p.randomX(1.3));
-        spots.forEach((x, i) => p.later(i * 0.3, () => p.blast({ x, radius: 1.3, height: 2.4, warn: 1.3, color: '#8f7bff', sound: () => Sfx.laserFire() })));
+        const { player } = p;
+        const underHim = p.floorUnder(player.x, player.y);
+        // High in the air, the circle opens around him rather than far below him
+        const baseY = player.y - underHim > 2 ? player.y - 1 : underHim;
+        const spots = [{ x: p.clampX(player.x, 1.3), y: baseY }];
+        for (let i = 0; i < stage; i++) spots.push({ x: p.randomX(1.3), y: FLOOR_Y });
+        if (stage >= 2 && p.ledges.length) {
+          const ledge = p.ledges[Math.floor(Math.random() * p.ledges.length)];
+          spots.push({ x: ledge.x + ledge.width / 2, y: ledge.y });
+        }
+        spots.forEach(({ x, y }, i) => p.later(i * 0.3, () => p.blast({
+          x, y, radius: 1.3, height: 2.4, warn: 1.3, color: '#8f7bff', sound: () => Sfx.laserFire()
+        })));
       }
     },
 
-    /** The Ink Blot Golem: flings ink blots that leave sticky puddles on the floor. */
+    /** The Pie Bandit King (the Silent Film): flings ink blots that leave sticky puddles on the floor. */
     inkFlood: {
       name: '🖋 INK FLOOD!', color: '#9ca3af',
       cast(p, stage) {
@@ -772,6 +811,8 @@
     /** The Prism Widow: rainbow rays slice down across the arena from its corners. */
     prismBeams: {
       name: '🌈 PRISM RAYS!', color: '#f472b6',
+      // Cast less often than the other powers, and only one ray at a time until her rage
+      intervalScale: 1.6,
       cast(p, stage) {
         const top = p.context.skyY() - 1;
         const { start, end } = p.arena;
@@ -780,10 +821,9 @@
           { fromX: start + 0.5, fromY: top, toX: target + 1.5, toY: FLOOR_Y },
           { fromX: end - 0.5, fromY: top, toX: target - 1.5, toY: FLOOR_Y }
         ];
-        if (stage >= 3) rays.push({ fromX: target, fromY: top, toX: target, toY: FLOOR_Y });
-        const chosen = stage === 1 ? [rays[Math.random() < 0.5 ? 0 : 1]] : rays;
-        chosen.forEach((ray, i) => p.later(i * 0.35, () => p.ray({
-          ...ray, thickness: 0.7, warn: 1.1, active: 0.4, colors: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'], sound: () => Sfx.laserFire()
+        const chosen = stage < 3 ? [rays[Math.random() < 0.5 ? 0 : 1]] : rays;
+        chosen.forEach((ray, i) => p.later(i * 0.6, () => p.ray({
+          ...ray, thickness: 0.7, warn: 1.3, active: 0.4, colors: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'], sound: () => Sfx.laserFire()
         })));
       }
     },
@@ -800,14 +840,22 @@
       }
     },
 
-    /** The Mighty Jello: the whole floor wobbles and zaps. Be in the air (or on a ledge) when it does! */
-    jellyQuake: {
-      name: '🍮 JELLY QUAKE!', color: '#86efac',
+    /**
+     * The Great Hot Pepper: the whole stove top glows, then sizzles. Be in the air (or on a ledge)
+     * when it does! While it glows, hot seeds are flung at the boy, so a ledge isn't free either.
+     */
+    sizzle: {
+      name: '🌶 SIZZLING STOVE!', color: '#ff8a2a',
       cast(p, stage) {
         const quakes = stage >= 3 ? 2 : 1;
+        for (let i = 0; i < stage + 1; i++) {
+          p.later(0.3 + i * 0.45, () => p.lob(p.player.x + randomBetween(-0.8, 0.8), {
+            seconds: 1.0, tint: 0xffb347, trail: ['#ffe0a0', '#ff8a2a', '#e8241f']
+          }));
+        }
         for (let i = 0; i < quakes; i++) {
           p.later(i * 1.9, () => {
-            const floor = p.quad('#86efac', 0.2, MARKER_Z);
+            const floor = p.quad('#ff6a2a', 0.2, MARKER_Z);
             p.placeQuad(floor, p.arena.start, p.arena.end, FLOOR_Y - 0.02, FLOOR_Y + 0.22);
             const warn = 1.3;
             let struck = false;
@@ -821,9 +869,9 @@
                 }
                 if (!struck) {
                   struck = true;
-                  Sfx.jellyZap();
+                  Sfx.trapHiss();
                   p.context.cameraController.shake(0.25, 0.4);
-                  p.slots(10, 0.5).forEach(x => p.context.particles.burst(x, FLOOR_Y + 0.2, 3, '#86efac', 1.6, 0.4));
+                  p.slots(10, 0.5).forEach(x => p.context.particles.burst(x, FLOOR_Y + 0.2, 3, '#ffb347', 1.6, 0.4));
                   const { player } = p;
                   if (player.isGrounded && player.y < FLOOR_Y + 0.3) p.hurtPlayer(p.boss.x);
                 }
@@ -833,7 +881,7 @@
             });
           });
         }
-        // Then the floor stays slick for a while
+        // Then the floor stays greasy and slick for a while
         if (stage >= 2) p.later(1.4, () => p.bendPhysics({ slippery: true }, 3 + stage));
       }
     },

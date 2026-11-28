@@ -906,7 +906,7 @@
       icon: '🌲',
       flavor: 'Hop the gaps, grab the coins, and find out what rules these woods!',
       theme: 'forest',
-      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.7 }
+      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.27 }
     },
     {
       id: 'dungeon',
@@ -917,7 +917,7 @@
       icon: '🏰',
       flavor: 'Torchlit halls and bottomless pits. Something big is smouldering below...',
       theme: 'dungeon',
-      boss: { kind: 'golem', signature: 'meteorRain', name: 'THE CINDER GOLEM', flavor: 'A blazing giant crashes down! Smash its fireballs!', sizeScale: 1 }
+      boss: { kind: 'golem', signature: 'meteorRain', name: 'THE CINDER GOLEM', flavor: 'A blazing giant crashes down! Smash its fireballs!', sizeScale: 0.75 }
     },
     {
       id: 'treetops',
@@ -928,7 +928,7 @@
       icon: '☁️',
       flavor: 'High above the forest, branch to branch and cloud to cloud. Don\'t look down!',
       theme: 'treetops',
-      boss: { kind: 'gloomwing', signature: 'sleepDust', name: 'THE GLOOMWING QUEEN', flavor: 'The mother of all moths rules the sky! Strike as she dives!', sizeScale: 2.2 }
+      boss: { kind: 'gloomwing', signature: 'sleepDust', name: 'THE GLOOMWING QUEEN', flavor: 'The mother of all moths rules the sky! Strike as she dives!', sizeScale: 1.65 }
     },
     {
       id: 'desert',
@@ -940,7 +940,7 @@
       flavor: 'Blazing sun and howling sandstorms. Watch the gusts when you jump!',
       theme: 'desert',
       hazard: 'wind',
-      boss: { kind: 'thornback', signature: 'burrowSpikes', name: 'THE DUNE THORNBACK', flavor: 'A colossal beetle bursts from the sand! Jump its charge!', sizeScale: 2.0 }
+      boss: { kind: 'thornback', signature: 'burrowSpikes', name: 'THE DUNE THORNBACK', flavor: 'A colossal beetle bursts from the sand! Jump its charge!', sizeScale: 1.5 }
     },
     {
       id: 'ice',
@@ -952,7 +952,7 @@
       flavor: 'A silent night under the aurora. The ice is slippery: you can\'t stop on a dime!',
       theme: 'ice',
       physics: { slippery: true },
-      boss: { kind: 'mutant', power: 8, movement: 'walker', seed: 4242, signature: 'icicles', name: 'THE FROST BEHEMOTH', flavor: 'Something enormous wakes beneath the snow!', sizeScale: 1.8 }
+      boss: { kind: 'mutant', power: 8, movement: 'walker', seed: 4242, signature: 'icicles', name: 'THE FROST BEHEMOTH', flavor: 'Something enormous wakes beneath the snow!', sizeScale: 1.35 }
     },
     {
       id: 'volcano',
@@ -964,7 +964,7 @@
       flavor: 'Rivers of lava and fire raining from the sky. Smash the lava bombs!',
       theme: 'volcano',
       hazard: 'lavaBombs',
-      boss: { kind: 'emberimp', signature: 'eruption', name: 'THE EMBER IMP OVERLORD', flavor: 'The biggest imp of the volcano rains fire from above! Keep moving!', sizeScale: 2.5 }
+      boss: { kind: 'emberimp', signature: 'eruption', name: 'THE EMBER IMP OVERLORD', flavor: 'The biggest imp of the volcano rains fire from above! Keep moving!', sizeScale: 1.88 }
     },
     {
       id: 'candy',
@@ -976,7 +976,7 @@
       flavor: 'Sweet as can be... and full of teeth. Bounce on the marshmallows!',
       theme: 'candy',
       layout: { bouncy: true },
-      boss: { kind: 'nutling', signature: 'shockwave', name: 'THE JAWBREAKER', flavor: 'A giant candied nut with a mean bite! Watch its hops!', sizeScale: 2.6 }
+      boss: { kind: 'nutling', signature: 'shockwave', name: 'THE JAWBREAKER', flavor: 'A giant candied nut with a mean bite! Watch its hops!', sizeScale: 1.95 }
     },
     {
       id: 'moon',
@@ -988,7 +988,7 @@
       flavor: 'The Earth hangs overhead. Gravity is weak here: float across the craters!',
       theme: 'moon',
       physics: { gravityScale: 0.55 },
-      boss: { kind: 'mutant', power: 10, movement: 'flyer', seed: 9001, signature: 'blackHole', name: 'THE STAR DEVOURER', flavor: 'A monster from beyond the stars!', sizeScale: 2.0 }
+      boss: { kind: 'mutant', power: 10, movement: 'flyer', seed: 9001, signature: 'blackHole', name: 'THE STAR DEVOURER', flavor: 'A monster from beyond the stars!', sizeScale: 1.5 }
     },
     // --- Future meets fantasy ---
     {
@@ -1001,7 +1001,7 @@
       flavor: 'Wizard towers and hover-lights under a synthwave sun. The streets hum with magic!',
       theme: 'neon',
       future: true,
-      boss: { kind: 'mutant', power: 7, movement: 'flyer', seed: 7071, cyber: true, signature: 'laserSweep', name: 'THE NEON WYRM', flavor: 'A glowing dragon made of pure electric spellfire!', sizeScale: 1.9 }
+      boss: { kind: 'mutant', power: 7, movement: 'flyer', seed: 7071, cyber: true, signature: 'laserSweep', name: 'THE NEON WYRM', flavor: 'A glowing dragon made of pure electric spellfire!', sizeScale: 1.42 }
     },
     {
       id: 'crystal',
@@ -1013,7 +1013,7 @@
       flavor: 'Enchanted crystals wired with ancient circuits. They hum and glow in the dark.',
       theme: 'crystal',
       future: true,
-      boss: { kind: 'shardback', signature: 'crystalFan', name: 'THE SHARDBACK COLOSSUS', flavor: 'A giant armadillo of living crystal uncurls! Dodge its shards!', sizeScale: 2.6 }
+      boss: { kind: 'shardback', signature: 'crystalFan', name: 'THE SHARDBACK COLOSSUS', flavor: 'A giant armadillo of living crystal uncurls! Dodge its shards!', sizeScale: 1.95 }
     },
     {
       id: 'clockwork',
@@ -1026,7 +1026,7 @@
       theme: 'clockwork',
       future: true,
       hazard: 'wind',
-      boss: { kind: 'windupmouse', signature: 'gearBombs', name: 'THE CLOCKWORK MOUSE KING', flavor: 'A wind-up mouse the size of a house! Jump its charge!', sizeScale: 2.6 }
+      boss: { kind: 'windupmouse', signature: 'gearBombs', name: 'THE CLOCKWORK MOUSE KING', flavor: 'A wind-up mouse the size of a house! Jump its charge!', sizeScale: 1.95 }
     },
     {
       id: 'atlantis',
@@ -1039,7 +1039,7 @@
       theme: 'atlantis',
       future: true,
       physics: { gravityScale: 0.75 },
-      boss: { kind: 'jetsquid', signature: 'tidalWave', name: 'THE ABYSSAL JET SQUID', flavor: 'The city\'s guardian jets out of the deep! Duck its dives!', sizeScale: 2.4 }
+      boss: { kind: 'jetsquid', signature: 'tidalWave', name: 'THE ABYSSAL JET SQUID', flavor: 'The city\'s guardian jets out of the deep! Duck its dives!', sizeScale: 1.8 }
     },
     {
       id: 'fae',
@@ -1052,7 +1052,7 @@
       theme: 'fae',
       future: true,
       layout: { bouncy: true },
-      boss: { kind: 'pixie', signature: 'starfall', name: 'THE HOLO PIXIE QUEEN', flavor: 'Wings of light and a temper to match! Dodge her stars!', sizeScale: 2.4 }
+      boss: { kind: 'pixie', signature: 'starfall', name: 'THE HOLO PIXIE QUEEN', flavor: 'Wings of light and a temper to match! Dodge her stars!', sizeScale: 1.8 }
     },
     {
       id: 'mechKeep',
@@ -1065,7 +1065,7 @@
       theme: 'mechKeep',
       future: true,
       hazard: 'lavaBombs',
-      boss: { kind: 'drakeling', signature: 'flameBreath', keepDistance: 3.5, name: 'THE DRAKELING WARLORD', flavor: 'The keep\'s biggest dragon drone, all steel and fire!', sizeScale: 2.6 }
+      boss: { kind: 'drakeling', signature: 'flameBreath', keepDistance: 3.5, name: 'THE DRAKELING WARLORD', flavor: 'The keep\'s biggest dragon drone, all steel and fire!', sizeScale: 1.95 }
     },
     {
       id: 'rift',
@@ -1078,7 +1078,7 @@
       theme: 'rift',
       future: true,
       physics: { gravityScale: 0.6 },
-      boss: { kind: 'mutant', power: 9, movement: 'walker', seed: 3141, cyber: true, signature: 'voidStep', flyingMinionShare: 0.5, name: 'THE VOID KNIGHT', flavor: 'A warrior from between the worlds steps through the portal!', sizeScale: 1.9 }
+      boss: { kind: 'mutant', power: 9, movement: 'walker', seed: 3141, cyber: true, signature: 'voidStep', flyingMinionShare: 0.5, name: 'THE VOID KNIGHT', flavor: 'A warrior from between the worlds steps through the portal!', sizeScale: 1.42 }
     },
     {
       id: 'station',
@@ -1091,7 +1091,7 @@
       theme: 'station',
       future: true,
       physics: { slippery: true },
-      boss: { kind: 'mutant', power: 10, movement: 'flyer', seed: 2077, cyber: true, signature: 'spellCircles', name: 'THE COSMIC ARCHMAGE', flavor: 'The station\'s mad wizard-machine wakes! Dodge its spells!', sizeScale: 2.0 }
+      boss: { kind: 'mutant', power: 10, movement: 'flyer', seed: 2077, cyber: true, signature: 'spellCircles', name: 'THE COSMIC ARCHMAGE', flavor: 'The station\'s mad wizard-machine wakes! Dodge its spells!', sizeScale: 1.5 }
     },
     // --- The strange worlds ---
     {
@@ -1104,7 +1104,7 @@
       flavor: 'You fell into an old cartoon. Everything is black and white... even you!',
       theme: 'noir',
       screen: 'noir',
-      boss: { kind: 'piebandit', signature: 'inkFlood', name: 'THE PIE BANDIT KING', flavor: 'The biggest villain in the picture! Dodge the pies and the ink!', sizeScale: 2.8 }
+      boss: { kind: 'piebandit', signature: 'inkFlood', name: 'THE PIE BANDIT KING', flavor: 'The biggest villain in the picture! Dodge the pies and the ink!', sizeScale: 2.1 }
     },
     {
       id: 'mothership',
@@ -1116,7 +1116,7 @@
       theme: 'mothership',
       future: true,
       natives: { kinds: ['crawler'], share: 0.55 },
-      boss: { kind: 'crawler', signature: 'broodEggs', name: 'THE HIVE QUEEN', flavor: 'The mother of all crawlers skitters out of the dark! Jump her dash!', sizeScale: 2.6 }
+      boss: { kind: 'crawler', signature: 'broodEggs', name: 'THE HIVE QUEEN', flavor: 'The mother of all crawlers skitters out of the dark! Jump her dash!', sizeScale: 1.95 }
     },
     {
       id: 'rainbow',
@@ -1141,7 +1141,7 @@
       theme: 'rising',
       physics: { gravityScale: 0.8 },
       layout: { rising: true },
-      boss: { kind: 'mutant', power: 9, movement: 'flyer', seed: 6174, signature: 'gravitySteal', name: 'THE GRAVITY THIEF', flavor: 'It stole the world\'s gravity, and now it wants yours!', sizeScale: 2.0 }
+      boss: { kind: 'mutant', power: 9, movement: 'flyer', seed: 6174, signature: 'gravitySteal', name: 'THE GRAVITY THIEF', flavor: 'It stole the world\'s gravity, and now it wants yours!', sizeScale: 1.5 }
     },
     {
       id: 'kitchen',
@@ -1155,7 +1155,7 @@
       hazard: 'lavaBombs',
       bombStyle: { colorIndex: 2 },
       layout: { bouncy: true },
-      boss: { kind: 'pepper', signature: 'sizzle', name: 'THE GREAT HOT PEPPER', flavor: 'The spiciest thing in the kitchen! It hops, it scorches, it sizzles!', sizeScale: 2.6 }
+      boss: { kind: 'pepper', signature: 'sizzle', name: 'THE GREAT HOT PEPPER', flavor: 'The spiciest thing in the kitchen! It hops, it scorches, it sizzles!', sizeScale: 1.95 }
     },
     {
       id: 'concert',
@@ -1167,7 +1167,7 @@
       theme: 'concert',
       layout: { bouncy: true, beat: 140 },
       natives: { kinds: ['octorocker'], share: 0.45 },
-      boss: { kind: 'octorocker', signature: 'soundBlast', name: 'THE TENTACLE KING OF ROCK', flavor: 'The lead singer crowd-surfs right at you! Dodge the notes!', sizeScale: 2.2 }
+      boss: { kind: 'octorocker', signature: 'soundBlast', name: 'THE TENTACLE KING OF ROCK', flavor: 'The lead singer crowd-surfs right at you! Dodge the notes!', sizeScale: 1.65 }
     }
   ].map(theme => Object.freeze(theme));
 

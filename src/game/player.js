@@ -371,6 +371,24 @@
     }
 
     /**
+     * Knocked off his feet and away from the attacker, like a hit, but without losing any health
+     * (e.g. the Prism Widow's rays). Ignored while invulnerable (just hit) or defeated.
+     */
+    knockDown(attackerX) {
+      if (this.invulnerableSeconds > 0 || this.isDefeated) return;
+      Sfx.playerHurt();
+      const knockbackDirection = this.x < attackerX ? -1 : 1;
+      this.facing = -knockbackDirection;
+      this.bodyMesh.rotation.z = 0;
+      this.enterState(PlayerState.HIT_RECOIL, HIT_RECOIL_SECONDS);
+      this.invulnerableSeconds = INVULNERABLE_SECONDS;
+      this.velocityX = knockbackDirection * 4.5;
+      this.velocityY = 4.2;
+      this.showFrame(this.sprites.hitRecoilFlash);
+      this.particles.burst(this.x, this.y + 0.8, 8, '#fcd5b5', 1.0, 0.5);
+    }
+
+    /**
      * Fell into a pit: lose a heart and climb back out at the last safe spot, or be defeated.
      */
     fallIntoPit() {

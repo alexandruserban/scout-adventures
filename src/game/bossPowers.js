@@ -379,8 +379,11 @@
       });
     }
 
-    /** A straight beam between two points (prism rays): warning line, then it fires. */
-    ray({ fromX, fromY, toX, toY, thickness, warn, active, colors, sound }) {
+    /**
+     * A straight beam between two points (prism rays): warning line, then it fires. With
+     * `knockOnly` it knocks the boy down without hurting him.
+     */
+    ray({ fromX, fromY, toX, toY, thickness, warn, active, colors, sound, knockOnly = false }) {
       const { effects } = this.context;
       const length = Math.hypot(toX - fromX, toY - fromY);
       const angle = Math.atan2(toY - fromY, toX - fromX);
@@ -412,7 +415,10 @@
           const py = player.y + player.height * 0.45;
           const along = clamp(((px - fromX) * (toX - fromX) + (py - fromY) * (toY - fromY)) / (length * length), 0, 1);
           const distance = Math.hypot(px - (fromX + (toX - fromX) * along), py - (fromY + (toY - fromY) * along));
-          if (distance < thickness / 2 + player.width * 0.25) this.hurtPlayer(fromX);
+          if (distance < thickness / 2 + player.width * 0.25) {
+            if (knockOnly) player.knockDown(fromX);
+            else this.hurtPlayer(fromX);
+          }
           return true;
         }
       });
@@ -815,7 +821,10 @@
       }
     },
 
-    /** The Prism Widow: rainbow rays slice down across the arena from its corners. */
+    /**
+     * The Prism Widow: rainbow rays slice down across the arena from its corners, aimed right at
+     * the boy. They don't hurt: they knock him off his feet (and off his ledge).
+     */
     prismBeams: {
       name: '🌈 PRISM RAYS!', color: '#f472b6',
       // Cast less often than the other powers, and only one ray at a time until her rage
@@ -824,13 +833,14 @@
         const top = p.context.skyY() - 1;
         const { start, end } = p.arena;
         const target = p.player.x;
-        const rays = [
-          { fromX: start + 0.5, fromY: top, toX: target + 1.5, toY: FLOOR_Y },
-          { fromX: end - 0.5, fromY: top, toX: target - 1.5, toY: FLOOR_Y }
-        ];
+        // Each ray goes right through the middle of his body (on the floor, a ledge or in the air)
+        // and on down to the floor
+        const bodyY = p.player.y + p.player.height * 0.45;
+        const throughHim = fromX => fromX + (target - fromX) * (top - FLOOR_Y) / Math.max(0.5, top - bodyY);
+        const rays = [start + 0.5, end - 0.5].map(fromX => ({ fromX, fromY: top, toX: throughHim(fromX), toY: FLOOR_Y }));
         const chosen = stage < 3 ? [rays[Math.random() < 0.5 ? 0 : 1]] : rays;
         chosen.forEach((ray, i) => p.later(i * 0.6, () => p.ray({
-          ...ray, thickness: 0.7, warn: 1.3, active: 0.4, colors: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'], sound: () => Sfx.laserFire()
+          ...ray, thickness: 0.7, warn: 1.3, active: 0.4, colors: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'], sound: () => Sfx.laserFire(), knockOnly: true
         })));
       }
     },

@@ -9,3 +9,4 @@
 ## Git
 
 - Never create branches for commits. Everything is committed directly on `main`.
+- After every change, commit it and push to `origin main` straight away, without asking first.

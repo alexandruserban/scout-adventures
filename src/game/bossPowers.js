@@ -240,16 +240,20 @@
      * A pillar that shoots up out of the floor (or comes down from the sky) after a blinking warning
      * on the ground: lightning bolts, lava geysers, sand spikes.
      */
-    pillar({ x, width, height, warn, active = 0.45, color, warnColor = color, sound, onStrike }) {
+    pillar({ x, width, height, warn, active = 0.45, color, warnColor = color, sound, onStrike, alsoMarkY }) {
       const marker = this.quad(warnColor, 0.4, MARKER_Z);
       this.placeQuad(marker, x - width / 2, x + width / 2, FLOOR_Y - 0.02, FLOOR_Y + 0.14);
+      // A pillar shooting up through a ledge blinks on the ledge too (`alsoMarkY`), where he can see it
+      const ledgeMarker = alsoMarkY === undefined ? null : this.quad(warnColor, 0.4, MARKER_Z);
+      if (ledgeMarker) this.placeQuad(ledgeMarker, x - width / 2, x + width / 2, alsoMarkY - 0.02, alsoMarkY + 0.14);
       const body = this.quad(color, 0);
       let struck = false;
       this.add({
-        meshes: [marker, body],
+        meshes: ledgeMarker ? [marker, ledgeMarker, body] : [marker, body],
         update: (dt, self) => {
           if (self.age < warn) {
             this.blink(marker, self.age, 0.2, 0.85);
+            if (ledgeMarker) this.blink(ledgeMarker, self.age, 0.2, 0.85);
             // A faint ghost of what's coming
             this.placeQuad(body, x - width * 0.2, x + width * 0.2, FLOOR_Y, FLOOR_Y + height);
             body.material.opacity = 0.08 + 0.06 * Math.sin(self.age * 20);
@@ -265,6 +269,7 @@
           if (t >= 1) return false;
           const grow = Math.min(1, t * 5);
           marker.material.opacity = 0.5 * (1 - t);
+          if (ledgeMarker) ledgeMarker.material.opacity = 0.5 * (1 - t);
           this.placeQuad(body, x - width / 2, x + width / 2, FLOOR_Y, FLOOR_Y + height * grow);
           body.material.opacity = 0.9 * (1 - t * 0.6);
           if (this.playerOverlaps(x - width / 2, x + width / 2, FLOOR_Y - 0.5, FLOOR_Y + height * grow)) this.hurtPlayer(x);
@@ -571,23 +576,25 @@
     },
 
     /**
-     * The Ember Imp Overlord: lava geysers erupt from every other spot on the floor, then (from stage 2)
-     * from the rest. Only a few of them, with a long warning: the floor between is always safe.
+     * The Ember Imp Overlord: tall lava geysers shoot up from the floor and right up through the
+     * ledges, each at its own moment (one after another, never all at once). A ledge is no hiding
+     * place: when it blinks under him, he has to jump off. More of them in each stage.
      */
     eruption: {
       name: '🌋 ERUPTION!', color: '#ff6a2a',
       cast(p, stage) {
-        const spots = p.slots(6, 1.4);
-        const rounds = stage >= 2 ? 2 : 1;
-        const first = Math.random() < 0.5 ? 0 : 1;
-        for (let round = 0; round < rounds; round++) {
-          spots.forEach((x, i) => {
-            if ((i + round + first) % 2) return;
-            p.later(round * 1.8, () => p.pillar({
-              x, width: 1.2, height: 3.2, warn: 1.25, active: 0.45, color: '#ff6a2a', warnColor: '#ffb347', sound: i < 2 ? () => Sfx.trapHiss() : null
-            }));
-          });
-        }
+        const floorSpots = p.slots(6, 1.4).map(x => ({ x }));
+        const ledgeSpots = p.ledges.map(ledge => ({ x: ledge.x + ledge.width / 2, ledgeY: ledge.y }));
+        const pick = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
+        const spots = [...pick(floorSpots, stage + 1), ...pick(ledgeSpots, stage === 1 ? 1 : 2)];
+        // The geyser under the ledge he's on (if any) is always one of them
+        const hisLedge = ledgeSpots.find(spot => Math.abs(spot.x - p.player.x) < 1.2 && Math.abs(p.player.y - spot.ledgeY) < 0.3);
+        if (hisLedge && !spots.includes(hisLedge)) spots[spots.length - 1] = hisLedge;
+        // Each one at its own random moment, spread over a couple of seconds
+        pick(spots, spots.length).forEach(({ x, ledgeY }, i) => p.later(i * 0.45 + randomBetween(0, 0.3), () => p.pillar({
+          x, width: 1.2, height: 6.5, warn: 1.25, active: 0.45, color: '#ff6a2a', warnColor: '#ffb347',
+          alsoMarkY: ledgeY, sound: () => Sfx.trapHiss()
+        })));
       }
     },
 

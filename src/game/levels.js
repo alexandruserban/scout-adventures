@@ -1128,7 +1128,7 @@
       theme: 'rainbow',
       layout: { bouncy: true },
       natives: { kinds: ['spider'], share: 0.55 },
-      boss: { kind: 'spider', signature: 'prismBeams', name: 'THE PRISM WIDOW', flavor: 'A colossal spider spins down from the rainbow! Dodge her pounce!', sizeScale: 2.6 }
+      boss: { kind: 'spider', signature: 'prismBeams', name: 'THE PRISM WIDOW', flavor: 'A colossal spider spins down from the rainbow! Dodge her pounce!', sizeScale: 1.9 }
     },
     {
       id: 'rising',

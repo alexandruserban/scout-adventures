@@ -288,7 +288,8 @@
     spawnMinion: x => summonMinion(x),
     say: (text, x, y, color) => floatingText.spawn(text, x, y, color)
   });
-  const hearts = new Forest.HeartPickups(world, collectHeart);
+  // With full health he leaves hearts where they are, for later
+  const hearts = new Forest.HeartPickups(world, collectHeart, () => player.hp < player.maxHp);
   const coins = new Forest.Coins(world, collectCoin);
   const floatingText = new Forest.FloatingText(stage.scene);
 
@@ -1382,16 +1383,10 @@
     showTrainingResult(true);
   }
 
-  /** A dropped heart heals one heart; with full health it's worth points instead. */
+  /** A heart heals one heart (only picked up when he's missing some, see HeartPickups' canCollect). */
   function collectHeart(heart) {
-    if (player.hp < player.maxHp) {
-      player.heal(1);
-      floatingText.spawn('+1 HEART', heart.x, heart.y + 0.8, '#ff6b6b');
-    } else {
-      points += Rewards.SPARE_HEART_POINTS;
-      Sfx.bonusPoints();
-      floatingText.spawn(`+${Rewards.SPARE_HEART_POINTS}`, heart.x, heart.y + 0.8);
-    }
+    player.heal(1);
+    floatingText.spawn('+1 HEART', heart.x, heart.y + 0.8, '#ff6b6b');
   }
 
   function refreshHealth() {

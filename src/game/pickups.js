@@ -50,12 +50,14 @@
     /**
      * @param {object} world shared game systems (scene, particles)
      * @param {(heart: {x:number, y:number}) => void} onCollected
+     * @param {() => boolean} [canCollect] false: the boy walks past hearts and leaves them lying there (e.g. he has full health)
      */
-    constructor(world, onCollected) {
+    constructor(world, onCollected, canCollect = () => true) {
       this.world = world;
       this.scene = world.scene;
       this.particles = world.particles;
       this.onCollected = onCollected;
+      this.canCollect = canCollect;
       this.sprite = createSprite(asciiToCanvas(HEART_ROWS, 1, HEART_PALETTE));
       this.unitsPerPixel = PIXEL_SCALE * HEART_SCALE;
       this.size = this.sprite.height * this.unitsPerPixel;
@@ -97,7 +99,7 @@
         heart.age += deltaSeconds;
         this.move(heart, deltaSeconds);
 
-        if (heart.age > HEART_PICKUP_DELAY && this.isTouching(heart, player)) {
+        if (heart.age > HEART_PICKUP_DELAY && this.isTouching(heart, player) && this.canCollect()) {
           this.particles.burst(heart.x, heart.y + this.size / 2, 10, '#ff6b6b', 1.2, 0.4);
           this.particles.burst(heart.x, heart.y + this.size / 2, 6, '#ffffff', 0.8, 0.3);
           this.onCollected(heart);

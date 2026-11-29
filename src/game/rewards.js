@@ -24,8 +24,6 @@
   // --- Other points ---
   const NEW_SPECIES_POINTS = 100;
   const WAVE_CLEARED_POINTS_PER_WAVE = 50;
-  /** A heart picked up with full health turns into points instead. */
-  const SPARE_HEART_POINTS = 50;
 
   // --- Heart drops (chance per defeat) ---
   const NATIVE_HEART_CHANCE = {
@@ -79,7 +77,6 @@
   Forest.Rewards = Object.freeze({
     NEW_SPECIES_POINTS,
     WAVE_CLEARED_POINTS_PER_WAVE,
-    SPARE_HEART_POINTS,
     pointsFor,
     heartDropChance,
     speciesOf

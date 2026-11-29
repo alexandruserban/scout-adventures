@@ -23,8 +23,12 @@
    * the boy gets past, they wait at the edge of their patch and patrol it instead of following him.
    */
   const LEVEL_ROAM_DISTANCE = 8;
-  /** Share of a level's monsters on a ledge that step off its end and patrol the ground below instead of turning back. */
-  const LEDGE_DROP_CHANCE = 0.5;
+  /**
+   * Chance (0 to 1) that a level monster is one that steps off the end of its ledge and patrols the
+   * ground below. It's rolled once per monster: the rest never leave their ledge and patrol it.
+   * 0 = none ever drop, 1 = all of them do.
+   */
+  const LEDGE_DROP_CHANCE = 0.3;
   /** Share of mutants that come with cybernetic implants in the future-tech worlds (elsewhere it depends on power). */
   const FUTURE_CYBER_CHANCE = 0.6;
 

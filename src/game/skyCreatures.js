@@ -90,6 +90,9 @@
   const WHITE = 0xffffff;
   /** A raging boss moves and attacks this much faster, and glows this colour. */
   const RAGE_SPEED = 1.35;
+  /** How a stunned boss flashes, and how long it takes to get back up afterwards. */
+  const STUN_TINT = 0xfff2a0;
+  const STUN_RECOVER_SECONDS = 0.5;
   const RAGE_TINT = 0xff9a8a;
 
   // ==========================================
@@ -205,6 +208,9 @@
       this.knockbackResistance = 0;
       /** Shrinks (below 1) the box in which touching it hurts the boy. Hitting it is unaffected. */
       this.contactScale = 1;
+      /** Stunned for this long (see stun), then getting back up for stunRecoverSeconds. */
+      this.stunSeconds = 0;
+      this.stunRecoverSeconds = 0;
       /** The player, remembered from the last update (for landing shockwaves). */
       this.target = null;
       /** True once it has exploded and left the scene. */
@@ -233,7 +239,12 @@
     }
 
     get canHurtPlayer() {
-      return !this.isGone && this.state !== CreatureState.DEFEATED && this.state !== CreatureState.HURT;
+      return !this.isGone && this.state !== CreatureState.DEFEATED && this.state !== CreatureState.HURT && !this.isStunned;
+    }
+
+    /** Stunned (a boss caught out by its weakness, see Forest.BossWeakness), or still getting back up. */
+    get isStunned() {
+      return this.stunSeconds > 0 || this.stunRecoverSeconds > 0;
     }
 
     get isOnGround() {
@@ -261,6 +272,17 @@
     // ==========================================
     takeHit(damage, attackerX) {
       if (!this.isHittable) return;
+      // A stunned boss takes double damage; a boss's weakness rules (see Forest.BossWeakness) may
+      // also block a hit (armour) or catch it out and stun it
+      const wasStunned = this.stunSeconds > 0;
+      if (this.isBoss && this.hitFilter) damage = this.hitFilter(damage, attackerX);
+      if (damage <= 0) {
+        this.setSquash(1.04, 0.96);
+        this.particles.burst(this.x, this.centerY, 6, '#d8e4ff', 1.0, 0.25);
+        Sfx.creatureLand();
+        return;
+      }
+      if (wasStunned) damage *= 2;
 
       this.hp -= damage;
       this.flashSeconds = HIT_FLASH_SECONDS;
@@ -318,6 +340,13 @@
       this.flashSeconds = Math.max(0, this.flashSeconds - deltaSeconds);
       this.offsetX = 0;
 
+      if (this.isStunned && this.state !== CreatureState.DEFEATED) {
+        this.updateStun(deltaSeconds);
+        this.relaxSquash(deltaSeconds);
+        if (!this.isGone) this.syncMesh();
+        return;
+      }
+
       switch (this.state) {
         case CreatureState.FALLING: this.updateFalling(deltaSeconds); break;
         case CreatureState.HURT: this.updateHurt(deltaSeconds); break;
@@ -329,6 +358,63 @@
 
       this.relaxSquash(deltaSeconds);
       if (!this.isGone) this.syncMesh();
+    }
+
+    /**
+     * Knocked out for `seconds` (a boss caught by its weakness): it drops to the floor, even from
+     * the air, wobbling under a ring of stars, and can't hurt the boy. Then it gets back up (back to
+     * the height it flew at) and carries on where it left off.
+     */
+    stun(seconds, tint = STUN_TINT) {
+      if (this.isGone || this.state === CreatureState.DEFEATED) return;
+      if (this.stunSeconds <= 0 && this.stunRecoverSeconds <= 0) {
+        this.stunHomeY = this.y;
+        this.stunWasFlying = this.isFlying;
+      }
+      this.stunSeconds = seconds;
+      this.stunRecoverSeconds = 0;
+      this.stunTint = tint;
+      this.isFlying = false;
+      this.velocityX = 0;
+      this.setSquash(1.3, 0.7);
+    }
+
+    updateStun(deltaSeconds) {
+      if (this.stunSeconds > 0) {
+        this.stunSeconds -= deltaSeconds;
+        this.applyPhysics(deltaSeconds);
+        this.offsetX = Math.sin(this.stunSeconds * 18) * 0.05;
+        this.tint = Math.floor(this.stunSeconds * 6) % 2 ? this.stunTint : WHITE;
+        // Stars circling its head
+        if (Math.random() < 0.4) {
+          const angle = this.stunSeconds * 6 + Math.random();
+          this.particles.burst(this.x + Math.cos(angle) * this.width * 0.4, this.y + this.height + 0.2 + Math.sin(angle) * 0.15, 1, '#ffe14d', 0.2, 0.35);
+        }
+        if (this.stunSeconds <= 0) {
+          this.stunSeconds = 0;
+          this.stunRecoverSeconds = STUN_RECOVER_SECONDS;
+          this.tint = WHITE;
+        }
+        return;
+      }
+      // Getting back up: a flyer rises back to where it flew
+      this.stunRecoverSeconds -= deltaSeconds;
+      if (this.stunWasFlying) {
+        this.y += (this.stunHomeY - this.y) * Math.min(1, 6 * deltaSeconds);
+      }
+      if (this.stunRecoverSeconds <= 0) {
+        this.stunRecoverSeconds = 0;
+        if (this.stunWasFlying) {
+          this.y = this.stunHomeY;
+          this.isFlying = true;
+        }
+        this.velocityY = 0;
+      }
+    }
+
+    /** Tell the boss fight about a move (e.g. 'wallCrash', 'swoopStart'), for its weakness rules. */
+    bossEvent(name) {
+      if (this.onBossEvent) this.onBossEvent(name);
     }
 
     /** Behaviour once it has landed; each creature implements its own. */
@@ -830,6 +916,7 @@
 
       if (hitEdge) {
         // Bonk into the edge of the forest
+        this.bossEvent('wallCrash');
         Sfx.creatureLand();
         this.cameraController.shake(0.08, 0.15);
         this.setSquash(0.7, 1.2);
@@ -966,6 +1053,7 @@
 
     /** Dive in a U-shaped arc through the boy's position and back up on the other side. */
     startSwoop(player) {
+      this.bossEvent('swoopStart');
       this.state = CreatureState.SWOOP;
       this.isWarning = false;
       divingMoths.add(this);
@@ -993,6 +1081,7 @@
     }
 
     finishSwoop() {
+      this.bossEvent('swoopEnd');
       divingMoths.delete(this);
       this.state = CreatureState.HOVER;
       this.stateTimer = randomBetween(...MOTH_HOVER_SECONDS) / this.speed;
@@ -1388,7 +1477,7 @@
      * @param {{seconds:number, speedFactor:number}} [style.entangle] sticky (web balls): a hit slows the boy
      *   down like this (see Player.entangle). With `damage` 0 it only slows him, without hurting.
      */
-    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null } = {}) {
+    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false } = {}) {
       let sprite = customSprite || this.sprite;
       let burstColors = customSprite ? [trail[0], trail[trail.length - 1]] : ['#ffb347', '#ff5a1f'];
       const pickedIndex = colorIndex !== undefined ? colorIndex : (randomColor ? Math.floor(Math.random() * this.variants.length) : -1);
@@ -1421,6 +1510,8 @@
         velocityY: (toY - fromY + 0.5 * FIREBALL_GRAVITY * flightSeconds * flightSeconds) / flightSeconds,
         damage,
         entangle,
+        /** Passes through the boy (e.g. one he swatted back at the boss). */
+        harmless,
         trail,
         burstColors
       });
@@ -1444,7 +1535,7 @@
           this.particles.burst(fireball.x, fireball.y, 1, color, 0.3, 0.25);
         }
 
-        if (this.isHittingPlayer(fireball, player)) {
+        if (!fireball.harmless && this.isHittingPlayer(fireball, player)) {
           if (fireball.damage > 0) player.takeDamage(fireball.damage, fireball.x);
           if (fireball.entangle) player.entangle(fireball.entangle.seconds, fireball.entangle.speedFactor);
           this.burst(fireball);
@@ -1474,12 +1565,18 @@
         && Math.abs(player.y + player.height / 2 - fireball.y) < player.height * 0.45 + FIREBALL_HIT_RADIUS;
     }
 
-    /** The sword slam knocks fireballs out of the air. Returns how many were destroyed. */
+    /**
+     * The sword slam knocks fireballs out of the air. Returns how many were destroyed; where they
+     * were is left in `lastDestroyed` (for swatting them back at a boss).
+     */
     destroyInArea({ centerX, centerY, halfWidth, halfHeight }) {
       let destroyed = 0;
+      this.lastDestroyed = [];
       for (let i = this.fireballs.length - 1; i >= 0; i--) {
         const fireball = this.fireballs[i];
+        if (fireball.harmless) continue;
         if (Math.abs(fireball.x - centerX) < halfWidth && Math.abs(fireball.y - centerY) < halfHeight) {
+          this.lastDestroyed.push({ x: fireball.x, y: fireball.y });
           this.particles.burst(fireball.x, fireball.y, 8, '#ffffff', 1.4, 0.3);
           this.burst(fireball);
           this.removeAt(i);

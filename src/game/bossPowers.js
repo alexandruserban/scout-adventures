@@ -113,7 +113,8 @@
         this.active = false;
         return;
       }
-      if (player.isDefeated) return;
+      // A stunned boss can't cast (see Forest.BossWeakness)
+      if (player.isDefeated || boss.isStunned) return;
       this.castTimer -= deltaSeconds;
       if (this.castTimer > 0) return;
       const scale = DIFFICULTY_INTERVAL_SCALE[Forest.Difficulty.current.id] || 1;
@@ -125,6 +126,7 @@
       const { boss } = this;
       this.context.say(this.power.name, boss.x, boss.y + boss.height + 0.6, this.power.color);
       this.power.cast(this, this.stage);
+      if (this.context.onCast) this.context.onCast(this.stage);
     }
 
     // ------------------------------------------
@@ -174,6 +176,18 @@
     playerOverlaps(left, right, bottom, top) {
       const box = this.playerBox();
       return !this.player.isDefeated && box.right > left && box.left < right && box.top > bottom && box.bottom < top;
+    }
+
+    /**
+     * The boss caught in its own hazard (its icicles, spell circles, ink): tells the fight (see
+     * Forest.BossWeakness). The box is in world units; `tall` counts the whole column above it.
+     */
+    catchBoss(left, right, bottom, top, source) {
+      const { boss } = this;
+      if (!boss || boss.isGone || boss.hp <= 0 || !this.context.onBossCaught) return;
+      const halfWidth = boss.width * 0.3;
+      if (boss.x + halfWidth < left || boss.x - halfWidth > right || boss.y > top || boss.y + boss.height < bottom) return;
+      this.context.onBossCaught(source);
     }
 
     hurtPlayer(fromX) {
@@ -282,7 +296,7 @@
      * A round blast after a blinking ring on the ground: bombs, spell circles, landing slams.
      * `y` is where it sits (the floor, unless it's on a ledge or in the air).
      */
-    blast({ x, y = FLOOR_Y, radius, height = radius * 1.4, warn, color, sound }) {
+    blast({ x, y = FLOOR_Y, radius, height = radius * 1.4, warn, color, sound, catchSource = null }) {
       const marker = this.quad(color, 0.4, MARKER_Z);
       this.placeQuad(marker, x - radius, x + radius, y - 0.02, y + 0.12);
       let exploded = false;
@@ -306,6 +320,8 @@
             if (sound) sound();
             else Sfx.fireballImpact();
             if (this.playerOverlaps(x - radius, x + radius, y - 0.5, y + height)) this.hurtPlayer(x);
+            // A boss inside the blast (or flying over it) is caught in it too
+            if (catchSource) this.catchBoss(x - radius, x + radius, y - 0.5, y + 8, catchSource);
           }
           return false;
         }
@@ -451,7 +467,7 @@
     }
 
     /** A sticky puddle on the floor that slows him while he walks through it. */
-    puddle({ x, width, seconds, color }) {
+    puddle({ x, width, seconds, color, catchSource = null }) {
       const mesh = this.quad(color, 0.85, MARKER_Z);
       this.placeQuad(mesh, x - width / 2, x + width / 2, FLOOR_Y - 0.02, FLOOR_Y + 0.16);
       this.add({
@@ -463,6 +479,7 @@
           if (!player.isDefeated && player.isGrounded && player.y < FLOOR_Y + 0.3 && Math.abs(player.x - x) < width / 2) {
             player.entangle(0.5, 0.4);
           }
+          if (catchSource && self.age > 0.5) this.catchBoss(x - width / 2, x + width / 2, FLOOR_Y - 0.2, FLOOR_Y + 0.3, catchSource);
           return true;
         }
       });
@@ -572,10 +589,15 @@
       cast(p, stage) {
         const count = 3 + stage * 2;
         for (let i = 0; i < count; i++) {
-          p.later(i * 0.22, () => p.drop(i === 0 ? p.player.x : p.randomX(), {
-            seconds: 1.2, marker: '#8fdcff', tint: 0xbfefff, trail: ['#ffffff', '#bfefff', '#7cc8ff'],
-            entangle: { seconds: 1.2, speedFactor: 0.45 }
-          }));
+          p.later(i * 0.22, () => {
+            const x = i === 0 ? p.player.x : p.randomX();
+            p.drop(x, {
+              seconds: 1.2, marker: '#8fdcff', tint: 0xbfefff, trail: ['#ffffff', '#bfefff', '#7cc8ff'],
+              entangle: { seconds: 1.2, speedFactor: 0.45 }
+            });
+            // One that comes down on the Behemoth itself knocks it out
+            p.later(1.2, () => p.catchBoss(x - 0.6, x + 0.6, FLOOR_Y - 0.5, FLOOR_Y + 12, 'icicle'));
+          });
         }
         Sfx.skyWhistle();
       }
@@ -771,7 +793,7 @@
           spots.push({ x: ledge.x + ledge.width / 2, y: ledge.y });
         }
         spots.forEach(({ x, y }, i) => p.later(i * 0.3, () => p.blast({
-          x, y, radius: 1.3, height: 2.4, warn: 1.3, color: '#8f7bff', sound: () => Sfx.laserFire()
+          x, y, radius: 1.3, height: 2.4, warn: 1.3, color: '#8f7bff', sound: () => Sfx.laserFire(), catchSource: 'spell'
         })));
       }
     },
@@ -785,7 +807,7 @@
           const x = i === 0 ? p.clampX(p.player.x, 1.2) : p.randomX(1.2);
           p.later(i * 0.3, () => {
             p.lob(x, { seconds: 1.1, tint: 0x222222, trail: ['#555555', '#222222', '#000000'] });
-            p.later(1.1, () => p.puddle({ x, width: 2.4, seconds: 5 + stage, color: '#111111' }));
+            p.later(1.1, () => p.puddle({ x, width: 2.4, seconds: 5 + stage, color: '#111111', catchSource: 'ink' }));
           });
         }
       }
@@ -808,6 +830,14 @@
                 update: (dt, self) => {
                   const wobble = Math.sin(self.age * (6 + self.age * 6)) * 0.08;
                   p.placeQuad(egg, x - 0.4 + wobble, x + 0.4 + wobble, FLOOR_Y, FLOOR_Y + 0.75);
+                  // Smashed by the boy before it hatches: no minion, and the Queen shrieks (her weakness)
+                  const { player } = p;
+                  if (player.isAttacking && Math.abs(player.x - x) < 1.3 && player.y < FLOOR_Y + 1.6) {
+                    p.context.particles.burst(x, FLOOR_Y + 0.4, 14, '#bef264', 1.6, 0.5);
+                    Sfx.crumble();
+                    if (p.context.onBossCaught) p.context.onBossCaught('egg');
+                    return false;
+                  }
                   if (self.age < 2.4) return true;
                   p.context.particles.burst(x, FLOOR_Y + 0.4, 12, '#a3e635', 1.4, 0.5);
                   Sfx.crumble();

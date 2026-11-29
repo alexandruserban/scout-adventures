@@ -221,11 +221,31 @@
   /** The boss drops in this far into the arena. */
   const BOSS_OFFSET = 15;
   /**
-   * Small ledges in every boss arena (x from the arena's start, height before the low-gravity lift,
-   * width): one low on each side, two higher, and one on top in the middle, to dodge the boss's
-   * floor attacks and to get above a giant boss.
+   * The ledges of a boss arena, to dodge the boss's floor attacks and get above a giant boss. Each
+   * arena picks one of these layouts (x from the arena's start, height before the low-gravity lift,
+   * width), maybe mirrored, and shifts and stretches every ledge a little (see rollArenaLedges).
+   * In every layout each higher ledge can be reached from a lower one (or the floor) with a jump.
    */
-  const ARENA_LEDGES = [[2, 1.6, 2.2], [17.8, 1.6, 2.2], [6.2, 3.2, 2], [13.8, 3.2, 2], [10, 4.8, 2]];
+  const ARENA_LAYOUTS = [
+    // A pyramid: one low on each side, two higher, one on top in the middle
+    [[2, 1.6, 2.2], [17.8, 1.6, 2.2], [6.2, 3.2, 2], [13.8, 3.2, 2], [10, 4.8, 2]],
+    // A staircase up to a peak, and back down
+    [[1.5, 1.5, 2.6], [5.4, 2.9, 2], [9.4, 4.3, 1.8], [13.6, 3.0, 2.6], [18.2, 1.6, 2.4]],
+    // Two towers, one at each end, and a low step in the middle
+    [[1.4, 1.6, 2.4], [4.4, 3.1, 1.8], [18.2, 1.6, 2.4], [15.8, 3.1, 1.8], [9.6, 2.0, 2.8]],
+    // A long bridge across the middle, reached from low steps at the ends
+    [[1.8, 1.5, 1.9], [18.3, 1.5, 1.9], [5.6, 3.0, 10.8]],
+    // Lots of little ledges, scattered high and low
+    [[2.6, 1.4, 1.6], [6.6, 2.6, 1.6], [10.6, 1.8, 1.6], [14.6, 2.8, 1.6], [18.6, 1.5, 1.6], [10.4, 4.1, 1.7]],
+    // Two wide low shelves and a wide one above them in the middle
+    [[1.4, 1.7, 4.2], [16.4, 1.7, 4.2], [8.2, 3.3, 5.6]]
+  ];
+  /** Every ledge moves up to this far either way (x, height), and gets this much wider or narrower. */
+  const ARENA_JITTER_X = 0.4;
+  const ARENA_JITTER_Y = 0.2;
+  const ARENA_WIDTH_SCALE = [0.85, 1.15];
+  /** Arena ledges stay this far inside its ends. */
+  const ARENA_EDGE_MARGIN = 0.8;
   /** Ordinary pits, and the wide ones with a stepping stone in the middle (before reach scaling). */
   const PIT_WIDTH = [1.7, 3.2];
   const WIDE_PIT_WIDTH = [4.6, 6.0];
@@ -839,6 +859,26 @@
   }
 
   /**
+   * The ledges of a boss arena, as [x, height, width]: one of ARENA_LAYOUTS, maybe mirrored, every
+   * ledge nudged and stretched a little. It has its own random numbers (from the level's seed), so
+   * the rest of a saved course comes out just as before.
+   */
+  function rollArenaLedges(seed) {
+    const random = createSeededRandom((seed ^ 0x5eed1e) >>> 0);
+    const between = (low, high) => low + random() * (high - low);
+    const layout = ARENA_LAYOUTS[Math.floor(random() * ARENA_LAYOUTS.length)];
+    const mirrored = random() < 0.5;
+    return layout.map(([x, y, width]) => {
+      const newWidth = width * between(...ARENA_WIDTH_SCALE);
+      // Stretch around the ledge's middle, then nudge it
+      let left = x + (width - newWidth) / 2 + between(-ARENA_JITTER_X, ARENA_JITTER_X);
+      if (mirrored) left = ARENA_WIDTH - left - newWidth;
+      left = Math.max(ARENA_EDGE_MARGIN, Math.min(ARENA_WIDTH - ARENA_EDGE_MARGIN - newWidth, left));
+      return [left, y + between(-ARENA_JITTER_Y, ARENA_JITTER_Y), newWidth];
+    });
+  }
+
+  /**
    * Lay out a world as a playable level.
    * @param {object} theme an entry of Forest.Levels.themes
    * @param {object} [options]
@@ -856,7 +896,7 @@
       x: course.arena.start + BOSS_OFFSET
     };
     const arenaLift = Math.min(1.4, Math.sqrt(jumpScaleOf(theme)));
-    const arenaLedges = ARENA_LEDGES.map(([x, y, width]) => ({ x: course.arena.start + x, y: y * arenaLift, width, essential: true, arenaLedge: true }));
+    const arenaLedges = rollArenaLedges(seed).map(([x, y, width]) => ({ x: course.arena.start + x, y: y * arenaLift, width, essential: true, arenaLedge: true }));
     return finishLevel({
       ...theme, ...course, platforms: [...course.platforms, ...arenaLedges], number: position + 1, seed, playerStartX: 2, boss
     }, random);

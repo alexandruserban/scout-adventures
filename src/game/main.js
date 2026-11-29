@@ -290,6 +290,15 @@
     floorBelow: (x, y) => (world.terrain ? world.terrain.floorBelow(x, y) : -Infinity),
     skyY: () => stage.camera.position.y + stage.viewHeightUnits / 2 + 1,
     spawnMinion: x => summonMinion(x),
+    say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
+    // Its weakness (see Forest.BossWeakness) hears about every cast, and about the boss getting caught in its own hazards
+    onCast: stage => bossWeakness.onCast(stage),
+    onBossCaught: source => bossWeakness.onCaught(source)
+  });
+  /** Each boss's weakness: caught out, it's stunned and takes double damage (see Forest.BossWeakness). */
+  const bossWeakness = new Forest.BossWeakness({
+    particles,
+    projectiles: world.projectiles,
     say: (text, x, y, color) => floatingText.spawn(text, x, y, color)
   });
   // With full health he leaves hearts where they are, for later
@@ -448,6 +457,7 @@
     shard = null;
     bossFallSpot = null;
     bossPowers.clear();
+    bossWeakness.clear();
     hud.hideBossBar();
     hud.hideBossTitle();
   }
@@ -886,9 +896,13 @@
       ledges: level.platforms.filter(platform => platform.arenaLedge),
       intervalScale: bossEase().castIntervalScale
     });
+    bossWeakness.start({ signature: bossData.signature, boss, player });
     Sfx.waveStart();
     hud.showBossBar(bossName, 1, 1);
-    hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}<br>STAGE 1 OF 3 &middot; It brought little helpers!`, variant: 'boss', seconds: 3.4 });
+    // The banner tells its weakness too
+    const weaknessHint = Forest.BossWeakness.hintFor(bossData.signature);
+    const weaknessLine = weaknessHint ? `<br>⭐ WEAKNESS: ${weaknessHint}` : '';
+    hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}<br>STAGE 1 OF 3 &middot; It brought little helpers!${weaknessLine}`, variant: 'boss', seconds: weaknessHint ? 5 : 3.4 });
   }
 
   /** How much easier this level's boss goes (see EARLY_BOSSES). */
@@ -1019,6 +1033,7 @@
     arenaState = ArenaState.BOSS_DOWN;
     // Its powers stop with it
     bossPowers.clear();
+    bossWeakness.clear();
     hud.hideBossBar();
     Forest.Music.setBossFight(false); // back to the world's own music
     bossFallSpot = { x: enemy.x, y: enemy.centerY };
@@ -1439,6 +1454,7 @@
     // [R] tries the boss again (the button on the card for it); the other button restarts the level
     retryAfterDefeat = inBossFight ? retryBossAfterDefeat : retryLevel;
     bossPowers.clear();
+    bossWeakness.clear();
     hud.hideBossBar();
     // Shown (and kept as a high score) is what the better of the choices leaves him
     const keptPoints = inBossFight ? Math.max(bossRetryPoints, levelRetryPoints) : levelRetryPoints;
@@ -1504,7 +1520,11 @@
       particles.burst(enemy.x, enemy.centerY, 5, '#ffffff', 1.0, 0.25);
     });
 
-    if (world.projectiles.destroyInArea(hitArea) > 0) hitStop.trigger(0.05);
+    if (world.projectiles.destroyInArea(hitArea) > 0) {
+      hitStop.trigger(0.05);
+      // Some bosses can be hit with their own fireballs, swatted back
+      bossWeakness.onSwatted(world.projectiles.lastDestroyed);
+    }
   }
 
   function updateEnemies(deltaSeconds) {
@@ -1565,6 +1585,7 @@
     enemies = [];
     boss = null;
     bossPowers.clear();
+    bossWeakness.clear();
     coinsCollected = bossFightStart.coins;
     player.reset(level.arena.start + ARENA_TRIGGER_INSET + 0.5, bossFightStart.maxHp);
     refreshHealth();
@@ -1652,6 +1673,7 @@
     player.update(gameDeltaSeconds);
     spikeTraps.update(gameDeltaSeconds, player);
     bossPowers.update(gameDeltaSeconds);
+    bossWeakness.update(gameDeltaSeconds);
     worldTraps.update(gameDeltaSeconds, player);
     checkPitFall();
     checkStickyWebs();

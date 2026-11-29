@@ -89,7 +89,7 @@
 
   const WHITE = 0xffffff;
   /** A raging boss moves and attacks this much faster, and glows this colour. */
-  const RAGE_SPEED = 1.35;
+  const RAGE_SPEED = 1.2;
   /** How a stunned boss flashes, and how long it takes to get back up afterwards. */
   const STUN_TINT = 0xfff2a0;
   const STUN_RECOVER_SECONDS = 0.5;
@@ -1403,7 +1403,8 @@
     }
 
     throwFireballs(player) {
-      const count = this.isRaging ? 5 : (this.isEnraged ? 3 : 1);
+      // Three at most, even raging, so there are gaps to dodge through
+      const count = this.isEnraged || this.isRaging ? 3 : 1;
       const handY = this.y + this.height * 0.95;
       for (let i = 0; i < count; i++) {
         const targetX = player.x + (i - (count - 1) / 2) * FIREBALL_SPREAD;

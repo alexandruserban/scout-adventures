@@ -40,7 +40,8 @@
   const FIRE_TRAIL = ['#ff8a2a', '#ffd25e'];
   /** Where a throwing (or dropping) creature's shots land, either side of its target, when it's a boss (and raging). */
   const BOSS_SHOTS = [-1.6, 0, 1.6];
-  const BOSS_RAGE_SHOTS = [-3.2, -1.6, 0, 1.6, 3.2];
+  // Raging: still three, just spread wider, so there's room to dodge between them
+  const BOSS_RAGE_SHOTS = [-2.6, 0, 2.6];
 
   /**
    * One entry per creature. movement: 'walker' | 'hopper' | 'flyer'. Ground creatures attack when

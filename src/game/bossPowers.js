@@ -20,7 +20,12 @@
   const { GROUND_Y } = Forest.Config;
 
   /** Seconds between casts in each stage (a little random either way), and before the first one. */
-  const CAST_INTERVAL = [7.5, 5.8, 4.4];
+  const CAST_INTERVAL = [7.5, 5.8, 5.2];
+  /**
+   * How hard each stage's power hits (how many bolts, stars, waves...): the last stage (the boss's
+   * rage) casts it no bigger than stage 2, just a little more often, so there's always room to dodge.
+   */
+  const STAGE_INTENSITY = [1, 2, 2];
   const CAST_JITTER = 1.0;
   const FIRST_CAST_DELAY = 4.5;
   /** Harder difficulties cast a little more often. */
@@ -125,8 +130,9 @@
     cast() {
       const { boss } = this;
       this.context.say(this.power.name, boss.x, boss.y + boss.height + 0.6, this.power.color);
-      this.power.cast(this, this.stage);
-      if (this.context.onCast) this.context.onCast(this.stage);
+      const intensity = STAGE_INTENSITY[this.stage - 1];
+      this.power.cast(this, intensity);
+      if (this.context.onCast) this.context.onCast(intensity);
     }
 
     // ------------------------------------------
@@ -525,7 +531,7 @@
   // ==========================================
   // The bosses' powers
   // ==========================================
-  /** `cast(p, stage)`: p is the BossPowers engine, stage 1 to 3. */
+  /** `cast(p, stage)`: p is the BossPowers engine, stage how hard it hits: 1 or 2 (see STAGE_INTENSITY). */
   const POWERS = {
     /** King Thunder Jelly: lightning bolts strike from the sky, one always where the boy stands. */
     lightning: {

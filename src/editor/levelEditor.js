@@ -61,6 +61,10 @@
     redo: [],
     drag: null,
     pointer: { x: 0, y: 0 },
+    /** The mouse is over the level (a paste goes where it points). */
+    pointerInside: false,
+    /** What Copy took: { type, item }. It stays across levels, so things can be copied between them. */
+    clipboard: null,
     message: '',
     messageClass: 'message'
   };
@@ -69,7 +73,8 @@
   const level = () => state.levels[state.index];
   const theme = () => themeOf(level().world);
   const snapStep = () => Number(snapSelect.value);
-  const snap = value => Math.round(value / snapStep()) * snapStep();
+  /** Snapped to the grid step (and rounded, so no 18.400000000000002). */
+  const snap = value => Math.round(Math.round(value / snapStep()) * snapStep() * 1000) / 1000;
 
   function say(message, messageClass = 'message') {
     state.message = message;
@@ -680,6 +685,7 @@
   }
 
   function refreshAll() {
+    refreshClipboardButtons();
     refreshLevelPanel();
     refreshProperties();
     refreshStatus();
@@ -749,6 +755,62 @@
       listOf(selection.type).splice(selection.index, 1);
       state.selection = null;
     });
+  }
+
+  function copySelection({ cut = false } = {}) {
+    const { selection } = state;
+    if (!selection || !LISTS[selection.type]) {
+      say('Select a piece first (the start and the arena cannot be copied).', 'error');
+      return;
+    }
+    state.clipboard = { type: selection.type, item: clone(selected()) };
+    if (cut) deleteSelection();
+    say(`${cut ? 'Cut' : 'Copied'}: ${NAMES[selection.type]}. Ctrl+V pastes it where the mouse points.`);
+    refreshClipboardButtons();
+  }
+
+  /** Paste what was copied: where the mouse points, or (from the button) just beside where it came from. */
+  function paste() {
+    const { clipboard } = state;
+    if (!clipboard) return;
+    const { type } = clipboard;
+    const item = clone(clipboard.item);
+    const atPointer = state.pointerInside;
+    const { x, y } = state.pointer;
+    if (type === 'ground') {
+      const length = item[1] - item[0];
+      const left = atPointer ? snap(x - length / 2) : item[0] + length + 1;
+      item[0] = left;
+      item[1] = left + length;
+      if (atPointer) item[2] = Math.max(0, snap(y));
+    } else if (type === 'platform') {
+      item.x = atPointer ? snap(x - item.width / 2) : item.x + item.width + 1;
+      if (atPointer) item.y = snap(y);
+    } else if (type === 'spike') {
+      item.x = atPointer ? snap(x - item.width / 2) : item.x + item.width + 1;
+    } else if (type === 'coin') {
+      item.x = atPointer ? snap(x) : item.x + 0.7;
+      if (atPointer) item.y = snap(y);
+    } else if (type === 'heart') {
+      item.x = atPointer ? snap(x) : item.x + 1;
+      item.y = surfaceBelow(item.x, atPointer ? y : item.y + 0.5);
+    } else {
+      item.x = atPointer ? snap(x) : item.x + 1;
+    }
+    edit(() => {
+      const list = listOf(type);
+      list.push(item);
+      state.selection = { type, index: list.length - 1 };
+    });
+    // Pasting again from the button carries on along the level
+    if (!atPointer) state.clipboard = { type, item: clone(item) };
+  }
+
+  function refreshClipboardButtons() {
+    document.getElementById('btn-copy').disabled = !state.selection || !LISTS[state.selection.type];
+    document.getElementById('btn-delete').disabled = !state.selection || !LISTS[state.selection.type];
+    document.getElementById('btn-paste').disabled = !state.clipboard;
+    document.getElementById('btn-paste').title = state.clipboard ? `Paste ${NAMES[state.clipboard.type]} (Ctrl+V: where the mouse points)` : 'Paste (Ctrl+V)';
   }
 
   function duplicateSelection() {
@@ -975,6 +1037,8 @@
   }, { passive: false });
 
   canvas.addEventListener('contextmenu', event => event.preventDefault());
+  canvas.addEventListener('pointerenter', () => { state.pointerInside = true; });
+  canvas.addEventListener('pointerleave', () => { state.pointerInside = false; });
 
   function setZoom(zoom, anchorPx = width() / 2, anchorX = toWorldX(width() / 2)) {
     state.zoom = zoom;
@@ -1000,6 +1064,15 @@
     } else if (ctrl && event.key.toLowerCase() === 's') {
       event.preventDefault();
       saveToFile();
+    } else if (ctrl && event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      copySelection();
+    } else if (ctrl && event.key.toLowerCase() === 'x') {
+      event.preventDefault();
+      copySelection({ cut: true });
+    } else if (ctrl && event.key.toLowerCase() === 'v') {
+      event.preventDefault();
+      paste();
     } else if (ctrl && event.key.toLowerCase() === 'd') {
       event.preventDefault();
       duplicateSelection();
@@ -1026,6 +1099,13 @@
   document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(ZOOM_LEVELS[Math.max(0, ZOOM_LEVELS.indexOf(state.zoom) - 1)]));
   document.getElementById('btn-undo').addEventListener('click', undo);
   document.getElementById('btn-redo').addEventListener('click', redo);
+  document.getElementById('btn-copy').addEventListener('click', () => copySelection());
+  document.getElementById('btn-delete').addEventListener('click', deleteSelection);
+  document.getElementById('btn-paste').addEventListener('click', () => {
+    // From the button the mouse is up here, not over the level: it goes beside the original
+    state.pointerInside = false;
+    paste();
+  });
   document.getElementById('btn-save').addEventListener('click', saveToFile);
   document.getElementById('btn-download').addEventListener('click', () => download());
   document.getElementById('btn-play').addEventListener('click', () => playTest(false));

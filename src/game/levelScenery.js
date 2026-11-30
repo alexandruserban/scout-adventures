@@ -126,6 +126,8 @@
       this.ownTextures = [];
       /** Meshes of moving platforms, with the terrain surface each one follows. */
       this.movingMeshes = [];
+      /** Moving thick ledges: a whole group each (slab, trees, flowers), following its surface. */
+      this.movingGroups = [];
       /** Meshes of crumbling ledges, with their terrain surface and resting spot. */
       this.crumblingMeshes = [];
       /** Height of the ground segment being decorated. */
@@ -251,6 +253,9 @@
         mesh.position.x = surface.left + surface.width / 2;
         mesh.position.y = surface.top + offsetY;
       });
+      this.movingGroups.forEach(({ group, surface, baseLeft, baseTop }) => {
+        group.position.set(surface.left - baseLeft, surface.top - baseTop, 0);
+      });
       this.crumblingMeshes.forEach(({ mesh, surface, restX, restY }) => {
         const seconds = surface.stateSeconds;
         let x = restX;
@@ -291,7 +296,21 @@
 
     addPlatform({ x, y, width, bouncy, bounce = 1, crumble, island, thickness }, surface) {
       if (island) {
-        this.addSkyIsland(x, y, width, thickness);
+        if (surface && surface.move) {
+          // A moving thick ledge: built in a group of its own that rides along with it, trees and all
+          const level = this.group;
+          const holder = new THREE.Group();
+          level.add(holder);
+          this.group = holder;
+          try {
+            this.addSkyIsland(x, y, width, thickness);
+          } finally {
+            this.group = level;
+          }
+          this.movingGroups.push({ group: holder, surface, baseLeft: x, baseTop: y });
+        } else {
+          this.addSkyIsland(x, y, width, thickness);
+        }
         return;
       }
       const widthPixels = Math.round(width / PIXEL_SCALE);

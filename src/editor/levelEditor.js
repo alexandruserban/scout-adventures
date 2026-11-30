@@ -355,13 +355,9 @@
     return LEDGE_DEPTH;
   }
 
-  /** The `thickness` (of a thick ledge's slab) that makes it reach `depth` down. */
-  function thicknessFor(platform, depth) {
-    return Math.max(0.1, (depth - ISLAND_SURFACE_DEPTH) / ISLAND_DEPTH_SHARE);
-  }
 
-  /** Ledges that can be made thick (look like the ground): not moving, bouncy or crumbling ones. */
-  const canBeThick = platform => !platform.move && !platform.bouncy && !platform.crumble;
+  /** Ledges that can be made thick (look like the ground): not bouncy or crumbling ones (moving ones can). */
+  const canBeThick = platform => !platform.bouncy && !platform.crumble;
   /** Trampolines in the editor, by how bouncy they are (1 to 3). */
   const BOUNCE_COLORS = ['#ff7ad9', '#ffb340', '#ff5a3a'];
 
@@ -748,7 +744,7 @@
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
     } else {
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'platform' && (key === 'island' || key === 'bounce')) return;
+        if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
@@ -789,14 +785,10 @@
         if (canBeThick(item) || item.island) {
           propertiesElement.append(field('thick', checkbox(item.island, checked => {
             if (checked) item.island = true;
-            else {
-              delete item.island;
-              delete item.thickness;
-            }
+            else delete item.island;
+            // Every thick ledge is the standard thickness
+            delete item.thickness;
           })));
-        }
-        if (item.island && item.thickness === undefined) {
-          propertiesElement.append(field('thickness', numberInput(ISLAND_THICKNESS, number => { item.thickness = Math.max(0.1, number); })));
         }
         // How high a trampoline flings the boy: 1 (the usual), 2 or 3
         if (item.bouncy) {
@@ -1068,9 +1060,6 @@
   // ==========================================
   /** Which end of a resizable piece is under the pointer (px), if any. */
   function edgeUnder(type, item, px, py) {
-    // A thick ledge's bottom edge sets how deep it goes
-    if (type === 'platform' && item.island && py !== undefined && Math.abs(py - toScreenY(item.y - ledgeDepth(item))) <= EDGE_GRAB_PX
-      && px > toScreenX(item.x) + EDGE_GRAB_PX && px < toScreenX(item.x + item.width) - EDGE_GRAB_PX) return 'bottom';
     let left;
     let right;
     if (type === 'ground') [left, right] = item;
@@ -1148,11 +1137,6 @@
 
   /** Where the dragged piece is now: its original place moved (or stretched) by (dx, dy), snapped. */
   function applyDrag(type, item, original, mode, dx, dy) {
-    if (mode === 'resize-bottom') {
-      // Thicker as the bottom edge is dragged down
-      item.thickness = Math.round(thicknessFor(item, snap(ledgeDepth(original) - dy)) * 1000) / 1000;
-      return;
-    }
     if (mode === 'resize-left' || mode === 'resize-right') {
       if (type === 'ground') {
         if (mode === 'resize-left') item[0] = Math.min(snap(original[0] + dx), item[1] - 0.5);

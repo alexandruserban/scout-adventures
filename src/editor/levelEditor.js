@@ -508,6 +508,19 @@
     });
     (lv.enemies || []).forEach(enemy => {
       const top = enemyTop(enemy);
+      // Above a ledge or the ground: a dotted line shows where it will land in the game
+      const landing = standingTopBelow(enemy.x, top);
+      if (top - landing > 0.05) {
+        context.setLineDash([3, 3]);
+        context.strokeStyle = '#9ad0ff';
+        context.beginPath();
+        context.moveTo(toScreenX(enemy.x) + 0.5, toScreenY(top));
+        context.lineTo(toScreenX(enemy.x) + 0.5, toScreenY(landing));
+        context.moveTo(toScreenX(enemy.x - 0.4), toScreenY(landing) + 0.5);
+        context.lineTo(toScreenX(enemy.x + 0.4), toScreenY(landing) + 0.5);
+        context.stroke();
+        context.setLineDash([]);
+      }
       const picture = pictureOf(enemy.kind);
       if (picture) {
         context.imageSmoothingEnabled = false;
@@ -821,7 +834,7 @@
       item.y = surfaceBelow(item.x, atPointer ? y : item.y + 0.5);
     } else {
       item.x = atPointer ? snap(x) : item.x + 1;
-      if (type === 'enemy') item.y = standingTopBelow(item.x, atPointer ? y : enemyTop(item) + 0.5);
+      if (type === 'enemy' && atPointer) item.y = snap(y);
     }
     edit(() => {
       const list = listOf(type);
@@ -875,16 +888,9 @@
         item.x += dx;
         if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
         // A monster hops to the next surface up or down, or stays on its own as it slides along
-        if (type === 'enemy') item.y = dy ? nextSurface(item.x, enemyTop(item), dy) : standingTopBelow(item.x, enemyTop(item));
+        if (type === 'enemy') item.y = snap(enemyTop(item) + dy);
       }
     });
-  }
-
-  /** The next surface a monster can stand on above (direction > 0) or below the height `top` at x. */
-  function nextSurface(x, top, direction) {
-    const tops = standingSurfacesAt(x);
-    const next = direction > 0 ? tops.find(other => other > top + 0.01) : [...tops].reverse().find(other => other < top - 0.01);
-    return next !== undefined ? next : top;
   }
 
   /** Put a new piece of the current tool's kind at (x, y). */
@@ -899,7 +905,8 @@
     else if (tool === 'enemy') {
       const kind = enemyKindSelect.value;
       // It stands on the ledge (or the ground) under where it was put
-      item = { kind, x: snap(x), y: standingTopBelow(x, y) };
+      // Anywhere: in the game it drops from the sky onto the first surface below this spot
+      item = { kind, x: snap(x), y: snap(y) };
       if (kind === 'mutant') item.power = defaultPower(x);
     } else if (tool === 'spike') item = { x: snap(x - 1), width: 2, height: top, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
     else if (tool === 'special') item = { x: snap(x), phase: Math.round(Math.random() * 100) / 100 };
@@ -1040,9 +1047,9 @@
         break;
       }
       case 'enemy':
-        // Onto whatever ledge (or ground) is under the pointer
+        // Anywhere, on both axes (it lands on the first surface below, see drawThings)
         item.x = snap(original.x + dx);
-        item.y = standingTopBelow(item.x, enemyTop(original) + dy + 0.5);
+        item.y = snap(enemyTop(original) + dy);
         delete item.allowLedges;
         break;
       default:

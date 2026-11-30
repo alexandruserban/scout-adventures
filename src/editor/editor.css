@@ -1,0 +1,125 @@
+/* The campaign level editor (editor.html) */
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #14181f;
+  color: #e6edf3;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+button, select, input, textarea {
+  font: inherit;
+  color: inherit;
+  background: #232a35;
+  border: 1px solid #3a4452;
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+button { cursor: pointer; }
+button:hover { background: #2e3746; }
+button.active { background: #2f5d9e; border-color: #4f8ad8; }
+button.accent { background: #2f6a3a; border-color: #4fa354; }
+button.accent:hover { background: #3a7f47; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 8px;
+  background: #1b212b;
+  border-bottom: 1px solid #2a323e;
+}
+
+.toolbar .group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#level-select { max-width: 260px; }
+
+main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#view {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+#side {
+  width: 300px;
+  overflow-y: auto;
+  background: #1b212b;
+  border-left: 1px solid #2a323e;
+  padding: 8px 10px;
+}
+
+#side h2 {
+  font-size: 13px;
+  margin: 10px 0 6px;
+  color: #9fb3c8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#side section + section { border-top: 1px solid #2a323e; }
+
+.info { color: #c9d4df; }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.field span { color: #9fb3c8; }
+.field input[type="number"], .field input[type="text"], .field select { width: 140px; }
+.field textarea { width: 100%; height: 60px; font-family: monospace; font-size: 12px; }
+
+.help p { margin: 6px 0; color: #9fb3c8; }
+.help code { color: #e6edf3; }
+
+#status {
+  display: flex;
+  gap: 18px;
+  padding: 4px 10px;
+  background: #1b212b;
+  border-top: 1px solid #2a323e;
+  color: #9fb3c8;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#status .dirty { color: #ffcf5a; }
+#status .message { color: #8fe08f; }
+#status .error { color: #ff8a8a; }

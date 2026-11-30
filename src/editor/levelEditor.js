@@ -1,0 +1,1086 @@
+/**
+ * The campaign level editor (editor.html): the campaign's levels (Forest.CampaignLevels) drawn side
+ * on, to move, resize, add and remove what's in them: ground, ledges, coins, hearts, monsters,
+ * spikes, the world's own trap and alien eggs, the boss arena and where the boy starts.
+ *
+ * Edits are kept in the browser as a draft (so nothing is lost on a reload) until SAVE writes the
+ * whole campaign into src/campaign/campaignLevels.js (with the browser's File System Access: pick
+ * that file once; DOWNLOAD is the fallback). PLAY TEST hands the draft to the game in a new tab
+ * (index.html?campaignTest=<level>), which plays that level as it is right now.
+ *
+ * Positions are in world units, like the game: x along the level, y up from the grass line (0).
+ */
+(function (Forest) {
+  const { Levels, CampaignFormat } = Forest;
+
+  /** Shared with the game (see main.js): the levels a PLAY TEST plays. */
+  const DRAFT_STORAGE_KEY = 'forest-pixel-adventure.campaignDraft';
+  const FILE_NAME = 'campaignLevels.js';
+  /** Pixels per world unit: the zoom. */
+  const ZOOM_LEVELS = [8, 12, 16, 24, 32, 40, 48, 64];
+  /** The ground's earth is drawn this deep under its grass line. */
+  const EARTH_DEPTH = 3;
+  /** Grab an end within this many pixels to resize instead of moving. */
+  const EDGE_GRAB_PX = 7;
+  const UNDO_LIMIT = 200;
+  /** Ledges are drawn this thick (world units). */
+  const LEDGE_THICKNESS = 0.35;
+  /** Where the ARENA handle sits (world units up). */
+  const ARENA_HANDLE_Y = 13;
+  /** The Monster Forge monsters' power never goes above this (see Forest.Levels). */
+  const MAX_POWER = 10;
+  const SKY_KINDS = ['nutling', 'thornback', 'gloomwing', 'jelly'];
+
+  const canvas = document.getElementById('canvas');
+  const context = canvas.getContext('2d');
+  const view = document.getElementById('view');
+  const levelSelect = document.getElementById('level-select');
+  const enemyKindSelect = document.getElementById('enemy-kind');
+  const snapSelect = document.getElementById('snap');
+  const propertiesElement = document.getElementById('properties');
+  const levelTitle = document.getElementById('level-title');
+  const levelInfo = document.getElementById('level-info');
+  const statusElement = document.getElementById('status');
+
+  const themeOf = id => Levels.themes.find(theme => theme.id === id);
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const fileLevels = () => clone((Forest.CampaignLevels && Forest.CampaignLevels.levels) || []);
+
+  // ==========================================
+  // State
+  // ==========================================
+  const state = {
+    levels: fileLevels(),
+    index: 0,
+    tool: 'select',
+    selection: null,
+    zoom: 32,
+    camX: -2,
+    camY: -3,
+    undo: [],
+    redo: [],
+    drag: null,
+    pointer: { x: 0, y: 0 },
+    message: '',
+    messageClass: 'message'
+  };
+
+  /** The level being edited. */
+  const level = () => state.levels[state.index];
+  const theme = () => themeOf(level().world);
+  const snapStep = () => Number(snapSelect.value);
+  const snap = value => Math.round(value / snapStep()) * snapStep();
+
+  function say(message, messageClass = 'message') {
+    state.message = message;
+    state.messageClass = messageClass;
+    refreshStatus();
+  }
+
+  // ==========================================
+  // Drafts (kept in the browser) and saving
+  // ==========================================
+  function fileText() {
+    return CampaignFormat.toFileText({ version: (Forest.CampaignLevels && Forest.CampaignLevels.version) || 1, levels: state.levels });
+  }
+
+  /** True while there are edits the saved file doesn't have yet. */
+  let savedText = CampaignFormat.toFileText({ version: (Forest.CampaignLevels && Forest.CampaignLevels.version) || 1, levels: fileLevels() });
+  const isDirty = () => fileText() !== savedText;
+
+  /** A short fingerprint of a text (to notice the saved file changing under a draft). */
+  function fingerprint(text) {
+    let hash = 5381;
+    for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${text.length}:${hash}`;
+  }
+
+  function storeDraft() {
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ levels: state.levels, savedFingerprint: fingerprint(savedText) }));
+    } catch (error) {
+      say('Could not keep the draft in the browser (storage full?)', 'error');
+    }
+  }
+
+  function loadDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY));
+      return draft && Array.isArray(draft.levels) ? draft : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /** The file picked to save into, remembered between visits (IndexedDB). */
+  const handleStore = {
+    open() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('pixel-scott-editor', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('handles');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    },
+    async get() {
+      try {
+        const db = await this.open();
+        return await new Promise(resolve => {
+          const request = db.transaction('handles').objectStore('handles').get('campaign');
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => resolve(null);
+        });
+      } catch (error) {
+        return null;
+      }
+    },
+    async set(handle) {
+      try {
+        const db = await this.open();
+        db.transaction('handles', 'readwrite').objectStore('handles').put(handle, 'campaign');
+      } catch (error) {
+        // Not remembered: the file is asked for again next time
+      }
+    }
+  };
+
+  async function saveToFile() {
+    const text = fileText();
+    if (!window.showSaveFilePicker) {
+      download(text);
+      say('This browser can\'t save into files: downloaded instead. Put it in src/campaign/.');
+      return;
+    }
+    try {
+      let handle = await handleStore.get();
+      if (handle && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted'
+        && (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') handle = null;
+      if (!handle) {
+        handle = await window.showSaveFilePicker({
+          suggestedName: FILE_NAME,
+          types: [{ description: 'Campaign levels', accept: { 'text/javascript': ['.js'] } }]
+        });
+        await handleStore.set(handle);
+      }
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      savedText = text;
+      storeDraft();
+      say(`Saved ${state.levels.length} levels into ${handle.name}.`);
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      say(`Could not save: ${error && error.message}`, 'error');
+    }
+  }
+
+  function download(text = fileText()) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    link.download = FILE_NAME;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function playTest(toBoss) {
+    storeDraft();
+    window.open(`index.html?campaignTest=${state.index + 1}${toBoss ? '&toBoss=1' : ''}`, 'pixel-scott-test');
+  }
+
+  // ==========================================
+  // Undo
+  // ==========================================
+  /** Call before changing the level: the change can then be undone. */
+  function remember() {
+    state.undo.push({ index: state.index, level: clone(level()) });
+    if (state.undo.length > UNDO_LIMIT) state.undo.shift();
+    state.redo = [];
+  }
+
+  /** After a change: keep the draft and redraw. */
+  function changed() {
+    storeDraft();
+    refreshAll();
+  }
+
+  function undo() {
+    const entry = state.undo.pop();
+    if (!entry) return;
+    state.redo.push({ index: entry.index, level: clone(state.levels[entry.index]) });
+    state.levels[entry.index] = entry.level;
+    goToLevel(entry.index, { keepCamera: entry.index === state.index });
+    state.selection = null;
+    changed();
+  }
+
+  function redo() {
+    const entry = state.redo.pop();
+    if (!entry) return;
+    state.undo.push({ index: entry.index, level: clone(state.levels[entry.index]) });
+    state.levels[entry.index] = entry.level;
+    goToLevel(entry.index, { keepCamera: entry.index === state.index });
+    state.selection = null;
+    changed();
+  }
+
+  // ==========================================
+  // The level's pieces
+  // ==========================================
+  /** The lists a selection can point into, by type. */
+  const LISTS = {
+    ground: 'ground', platform: 'platforms', coin: 'coins', heart: 'heartSpots',
+    enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs'
+  };
+  const NAMES = {
+    ground: 'Ground', platform: 'Ledge', coin: 'Coin', heart: 'Heart', enemy: 'Monster', spike: 'Spikes',
+    special: 'Trap', egg: 'Alien egg', arena: 'Boss arena', start: 'Start'
+  };
+
+  function listOf(type) {
+    const key = LISTS[type];
+    if (!key) return null;
+    if (!level()[key]) level()[key] = [];
+    return level()[key];
+  }
+
+  function selected() {
+    const { selection } = state;
+    if (!selection) return null;
+    if (selection.type === 'arena') return level().arena;
+    if (selection.type === 'start') return level();
+    const list = listOf(selection.type);
+    return list ? list[selection.index] : null;
+  }
+
+  /** The highest grass line under x (null over a pit). */
+  function groundTopAt(x) {
+    let top = null;
+    level().ground.forEach(([left, right, height = 0]) => {
+      if (x >= left && x <= right && (top === null || height > top)) top = height;
+    });
+    return top;
+  }
+
+  /** The highest surface (ground or ledge top) at x below y, for hearts. */
+  function surfaceBelow(x, y) {
+    let best = groundTopAt(x);
+    level().platforms.forEach(platform => {
+      if (x >= platform.x && x <= platform.x + platform.width && platform.y <= y + 0.3 && (best === null || platform.y > best)) best = platform.y;
+    });
+    return best === null ? 0 : best;
+  }
+
+  /** The box (world units) a piece takes up, for clicking and outlining it. */
+  function boxOf(type, item) {
+    const ground = x => groundTopAt(x) ?? 0;
+    switch (type) {
+      case 'ground': return { left: item[0], right: item[1], bottom: Math.min(0, item[2] || 0) - EARTH_DEPTH, top: item[2] || 0 };
+      case 'platform': return { left: item.x, right: item.x + item.width, bottom: item.y - LEDGE_THICKNESS, top: item.y + 0.05 };
+      case 'coin': return { left: item.x - 0.25, right: item.x + 0.25, bottom: item.y - 0.25, top: item.y + 0.25 };
+      case 'heart': return { left: item.x - 0.3, right: item.x + 0.3, bottom: item.y + 0.3, top: item.y + 0.9 };
+      case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: ground(item.x), top: ground(item.x) + 1 };
+      case 'spike': return { left: item.x, right: item.x + item.width, bottom: ground(item.x + item.width / 2), top: ground(item.x + item.width / 2) + 0.5 };
+      case 'special': return { left: item.x - 0.45, right: item.x + 0.45, bottom: ground(item.x), top: ground(item.x) + 1.4 };
+      case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: ground(item.x), top: ground(item.x) + 0.9 };
+      case 'start': return { left: item.playerStartX - 0.35, right: item.playerStartX + 0.35, bottom: ground(item.playerStartX), top: ground(item.playerStartX) + 1.3 };
+      case 'arena': return { left: item.start, right: item.end, bottom: ARENA_HANDLE_Y, top: ARENA_HANDLE_Y + 0.8 };
+      default: return null;
+    }
+  }
+
+  /** What's under a world point: the smallest things first. */
+  function hitTest(x, y) {
+    const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
+    const order = ['coin', 'heart', 'enemy', 'egg', 'special', 'spike'];
+    for (const type of order) {
+      const list = listOf(type);
+      for (let i = list.length - 1; i >= 0; i--) if (inside(boxOf(type, list[i]))) return { type, index: i };
+    }
+    if (inside(boxOf('start', level()))) return { type: 'start' };
+    if (inside(boxOf('arena', level().arena))) return { type: 'arena' };
+    const platforms = listOf('platform');
+    for (let i = platforms.length - 1; i >= 0; i--) if (inside(boxOf('platform', platforms[i]))) return { type: 'platform', index: i };
+    const ground = listOf('ground');
+    // The highest stretch wins where hills overlap
+    let best = null;
+    ground.forEach((segment, i) => {
+      if (inside(boxOf('ground', segment)) && (!best || (segment[2] || 0) > (ground[best.index][2] || 0))) best = { type: 'ground', index: i };
+    });
+    return best;
+  }
+
+  // ==========================================
+  // Drawing
+  // ==========================================
+  function resize() {
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(view.clientWidth * ratio);
+    canvas.height = Math.round(view.clientHeight * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw();
+  }
+
+  const width = () => view.clientWidth;
+  const height = () => view.clientHeight;
+  const toScreenX = x => (x - state.camX) * state.zoom;
+  const toScreenY = y => height() - (y - state.camY) * state.zoom;
+  const toWorldX = px => px / state.zoom + state.camX;
+  const toWorldY = py => (height() - py) / state.zoom + state.camY;
+
+  function rect(left, bottom, right, top, fill, stroke) {
+    const x = toScreenX(left);
+    const y = toScreenY(top);
+    const w = (right - left) * state.zoom;
+    const h = (top - bottom) * state.zoom;
+    if (fill) {
+      context.fillStyle = fill;
+      context.fillRect(x, y, w, h);
+    }
+    if (stroke) {
+      context.strokeStyle = stroke;
+      context.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    }
+  }
+
+  function text(label, x, y, color = '#e6edf3', align = 'center', size = 11) {
+    context.fillStyle = color;
+    context.font = `${size}px system-ui, sans-serif`;
+    context.textAlign = align;
+    context.fillText(label, toScreenX(x), toScreenY(y));
+  }
+
+  /** Creature pictures, painted once from their pixel art. */
+  const pictures = new Map();
+  function pictureOf(kind) {
+    if (pictures.has(kind)) return pictures.get(kind);
+    let picture = null;
+    const art = Forest.SkyCreatureSprites && Forest.SkyCreatureSprites.creatures[kind];
+    if (art) {
+      const rows = art.frames.walk1 || art.frames.hop1 || Object.values(art.frames)[0];
+      const picked = Array.isArray(rows) ? rows : rows.rows;
+      if (picked) {
+        picture = document.createElement('canvas');
+        picture.width = Math.max(...picked.map(row => row.length));
+        picture.height = picked.length;
+        const paint = picture.getContext('2d');
+        picked.forEach((row, y) => [...row].forEach((code, x) => {
+          if (!art.palette[code]) return;
+          paint.fillStyle = art.palette[code];
+          paint.fillRect(x, y, 1, 1);
+        }));
+      }
+    }
+    pictures.set(kind, picture);
+    return picture;
+  }
+
+  function drawGrid() {
+    const left = Math.floor(toWorldX(0));
+    const right = Math.ceil(toWorldX(width()));
+    const bottom = Math.floor(toWorldY(height()));
+    const top = Math.ceil(toWorldY(0));
+    for (let x = left; x <= right; x++) {
+      context.strokeStyle = x % 10 === 0 ? '#34404f' : x % 5 === 0 ? '#262f3b' : '#1d242e';
+      context.beginPath();
+      context.moveTo(toScreenX(x) + 0.5, 0);
+      context.lineTo(toScreenX(x) + 0.5, height());
+      context.stroke();
+      if (x % 10 === 0) text(String(x), x, top - 0.6, '#5c6b7c', 'left');
+    }
+    for (let y = bottom; y <= top; y++) {
+      context.strokeStyle = y === 0 ? '#3d5a3d' : y % 5 === 0 ? '#262f3b' : '#1d242e';
+      context.beginPath();
+      context.moveTo(0, toScreenY(y) + 0.5);
+      context.lineTo(width(), toScreenY(y) + 0.5);
+      context.stroke();
+    }
+  }
+
+  function drawArena() {
+    const { arena } = level();
+    rect(arena.start, -EARTH_DEPTH, arena.end, ARENA_HANDLE_Y + 0.8, 'rgba(200, 60, 60, 0.08)');
+    rect(arena.start, ARENA_HANDLE_Y, arena.end, ARENA_HANDLE_Y + 0.8, 'rgba(200, 60, 60, 0.45)');
+    text('BOSS ARENA (drag to move)', (arena.start + arena.end) / 2, ARENA_HANDLE_Y + 0.25);
+    const bossX = arena.start + Levels.BOSS_OFFSET;
+    const boss = theme().boss;
+    const picture = boss ? pictureOf(boss.kind) : null;
+    const size = 2.2;
+    if (picture) {
+      context.globalAlpha = 0.6;
+      context.imageSmoothingEnabled = false;
+      const h = size * state.zoom;
+      const w = (picture.width / picture.height) * h;
+      context.drawImage(picture, toScreenX(bossX) - w / 2, toScreenY(size), w, h);
+      context.globalAlpha = 1;
+    }
+    text(boss ? boss.name : 'BOSS', bossX, size + 0.4, '#ff9a9a');
+  }
+
+  function drawGround() {
+    level().ground.forEach(([left, right, h = 0]) => {
+      rect(left, Math.min(0, h) - EARTH_DEPTH, right, h, '#5a3a22');
+      rect(left, h - 0.18, right, h, '#4fa354');
+    });
+  }
+
+  function drawPlatforms() {
+    level().platforms.forEach(platform => {
+      let fill = '#c8a070';
+      if (platform.island) fill = '#7c8aa8';
+      if (platform.arenaLedge) fill = '#b07ad8';
+      if (platform.crumble) fill = '#d8884a';
+      if (platform.bouncy) fill = '#ff7ad9';
+      rect(platform.x, platform.y - LEDGE_THICKNESS, platform.x + platform.width, platform.y, fill);
+      if (platform.move) {
+        const { dx = 0, dy = 0, rise } = platform.move;
+        const toX = platform.x + dx;
+        const toY = platform.y + (rise !== undefined ? rise : dy);
+        context.setLineDash([4, 3]);
+        rect(toX, toY - LEDGE_THICKNESS, toX + platform.width, toY, null, fill);
+        context.setLineDash([]);
+        context.strokeStyle = fill;
+        context.beginPath();
+        context.moveTo(toScreenX(platform.x + platform.width / 2), toScreenY(platform.y));
+        context.lineTo(toScreenX(toX + platform.width / 2), toScreenY(toY));
+        context.stroke();
+      }
+    });
+  }
+
+  function drawThings() {
+    const ground = x => groundTopAt(x) ?? 0;
+    const lv = level();
+    (lv.traps || []).forEach(trap => {
+      const top = ground(trap.x + trap.width / 2);
+      context.fillStyle = '#c3ccd6';
+      const count = Math.max(1, Math.round(trap.width / 0.4));
+      for (let i = 0; i < count; i++) {
+        const left = trap.x + (trap.width * i) / count;
+        const right = left + trap.width / count;
+        context.beginPath();
+        context.moveTo(toScreenX(left), toScreenY(top));
+        context.lineTo(toScreenX((left + right) / 2), toScreenY(top + 0.5));
+        context.lineTo(toScreenX(right), toScreenY(top));
+        context.fill();
+      }
+    });
+    (lv.specialTraps || []).forEach(spot => {
+      const top = ground(spot.x);
+      rect(spot.x - 0.45, top, spot.x + 0.45, top + 1.4, 'rgba(255, 150, 40, 0.5)', '#ff9628');
+      text('⚠', spot.x, top + 0.55, '#fff', 'center', Math.max(9, state.zoom * 0.45));
+    });
+    (lv.eggs || []).forEach(egg => {
+      const top = ground(egg.x);
+      context.fillStyle = '#7ac84a';
+      context.beginPath();
+      context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
+      context.fill();
+    });
+    (lv.enemies || []).forEach(enemy => {
+      const top = ground(enemy.x);
+      const picture = pictureOf(enemy.kind);
+      if (picture) {
+        context.imageSmoothingEnabled = false;
+        const h = 0.95 * state.zoom;
+        const w = (picture.width / picture.height) * h;
+        context.drawImage(picture, toScreenX(enemy.x) - w / 2, toScreenY(top + 0.95), w, h);
+      } else {
+        const color = enemy.kind === 'mushroom' ? '#e0442f' : '#a066e0';
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(toScreenX(enemy.x), toScreenY(top + 0.45), 0.42 * state.zoom, 0, Math.PI * 2);
+        context.fill();
+        text(enemy.kind === 'mutant' ? `M${enemy.power || ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
+      }
+      if (enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
+    });
+    (lv.heartSpots || []).forEach(spot => text('♥', spot.x, spot.y + 0.35, '#ff5a72', 'center', Math.max(10, state.zoom * 0.6)));
+    context.fillStyle = '#ffd84a';
+    (lv.coins || []).forEach(coin => {
+      context.beginPath();
+      context.arc(toScreenX(coin.x), toScreenY(coin.y), Math.max(2, 0.2 * state.zoom), 0, Math.PI * 2);
+      context.fill();
+    });
+    // Where the boy starts
+    const startX = lv.playerStartX ?? 2;
+    const top = ground(startX);
+    rect(startX - 0.3, top, startX + 0.3, top + 1.3, '#4f8ad8', '#9ad0ff');
+    text('START', startX, top + 1.5, '#9ad0ff');
+  }
+
+  function drawSelection() {
+    const item = selected();
+    if (!item) return;
+    const box = boxOf(state.selection.type, item);
+    context.lineWidth = 2;
+    rect(box.left - 0.05, box.bottom - 0.05, box.right + 0.05, box.top + 0.05, null, '#ffffff');
+    context.lineWidth = 1;
+  }
+
+  function draw() {
+    context.fillStyle = '#10141a';
+    context.fillRect(0, 0, width(), height());
+    if (!level()) return;
+    drawGrid();
+    drawArena();
+    drawGround();
+    drawPlatforms();
+    drawThings();
+    drawSelection();
+  }
+
+  // ==========================================
+  // The side panel and status line
+  // ==========================================
+  function refreshLevelPanel() {
+    const lv = level();
+    const th = theme();
+    levelTitle.textContent = `${state.index + 1}. ${th.icon} ${th.name}`;
+    const count = key => (lv[key] || []).length;
+    levelInfo.innerHTML = `World: <b>${lv.world}</b> &middot; trap: ${th.trap || 'none'}<br>`
+      + `Boss: ${th.boss ? th.boss.name : 'none'}<br>`
+      + `${count('platforms')} ledges &middot; ${count('enemies')} monsters &middot; ${count('coins')} coins<br>`
+      + `${count('traps')} spikes &middot; ${count('specialTraps')} traps &middot; ${count('heartSpots')} hearts${th.eggs ? ` &middot; ${count('eggs')} eggs` : ''}`;
+    document.getElementById('tool-special').disabled = !th.trap;
+    document.getElementById('tool-egg').disabled = !th.eggs;
+  }
+
+  function field(label, input) {
+    const row = document.createElement('label');
+    row.className = 'field';
+    const name = document.createElement('span');
+    name.textContent = label;
+    row.append(name, input);
+    return row;
+  }
+
+  /** Apply a change to the selection (undoable). */
+  function edit(apply) {
+    remember();
+    apply();
+    changed();
+  }
+
+  function numberInput(value, onChange, step = 0.1) {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = String(step);
+    input.value = String(value);
+    input.addEventListener('change', () => {
+      const number = Number(input.value);
+      if (Number.isFinite(number)) edit(() => onChange(number));
+    });
+    return input;
+  }
+
+  function checkbox(value, onChange) {
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = Boolean(value);
+    input.addEventListener('change', () => edit(() => onChange(input.checked)));
+    return input;
+  }
+
+  function kindSelect(value, onChange) {
+    const select = document.createElement('select');
+    enemyKinds().forEach(kind => select.add(new Option(kind, kind)));
+    select.value = value;
+    select.addEventListener('change', () => edit(() => onChange(select.value)));
+    return select;
+  }
+
+  function refreshProperties() {
+    propertiesElement.innerHTML = '';
+    const item = selected();
+    if (!item) {
+      propertiesElement.textContent = 'Click something in the level.';
+      return;
+    }
+    const { type } = state.selection;
+    const title = document.createElement('div');
+    title.innerHTML = `<b>${NAMES[type]}</b>`;
+    propertiesElement.append(title);
+    if (type === 'ground') {
+      propertiesElement.append(
+        field('left', numberInput(item[0], value => { item[0] = Math.min(value, item[1] - 0.5); })),
+        field('right', numberInput(item[1], value => { item[1] = Math.max(value, item[0] + 0.5); })),
+        field('height', numberInput(item[2] || 0, value => { item[2] = value; }))
+      );
+    } else if (type === 'start') {
+      propertiesElement.append(field('x', numberInput(item.playerStartX ?? 2, value => { item.playerStartX = value; })));
+    } else if (type === 'arena') {
+      propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
+    } else {
+      Object.entries(item).forEach(([key, value]) => {
+        if (key === 'kind' && type === 'enemy') {
+          propertiesElement.append(field(key, kindSelect(value, kind => {
+            item.kind = kind;
+            if (kind === 'mutant' && !item.power) item.power = defaultPower(item.x);
+            if (kind !== 'mutant') delete item.power;
+          })));
+        } else if (typeof value === 'number') {
+          propertiesElement.append(field(key, numberInput(value, number => { item[key] = number; })));
+        } else if (typeof value === 'boolean') {
+          propertiesElement.append(field(key, checkbox(value, checked => { item[key] = checked; })));
+        } else if (value && typeof value === 'object') {
+          const area = document.createElement('textarea');
+          area.value = JSON.stringify(value);
+          area.addEventListener('change', () => {
+            try {
+              const parsed = JSON.parse(area.value);
+              edit(() => { item[key] = parsed; });
+            } catch (error) {
+              say(`${key}: not valid JSON`, 'error');
+            }
+          });
+          propertiesElement.append(field(key, area));
+        }
+      });
+      if (type === 'enemy' && item.allowLedges === undefined) {
+        propertiesElement.append(field('allowLedges', checkbox(false, checked => { item.allowLedges = checked; })));
+      }
+      if (type === 'platform') {
+        ['bouncy', 'crumble'].filter(key => item[key] === undefined).forEach(key => {
+          propertiesElement.append(field(key, checkbox(false, checked => { item[key] = checked; })));
+        });
+        if (!item.move) {
+          const button = document.createElement('button');
+          button.textContent = 'Make it move';
+          button.addEventListener('click', () => edit(() => { item.move = { dx: 4, dy: 0, period: 4, phase: 0 }; }));
+          propertiesElement.append(button);
+        } else {
+          const button = document.createElement('button');
+          button.textContent = 'Stop it moving';
+          button.addEventListener('click', () => edit(() => { delete item.move; }));
+          propertiesElement.append(button);
+        }
+      }
+    }
+    if (LISTS[type]) {
+      const remove = document.createElement('button');
+      remove.textContent = 'Delete (Del)';
+      remove.style.marginTop = '8px';
+      remove.addEventListener('click', deleteSelection);
+      propertiesElement.append(document.createElement('br'), remove);
+    }
+  }
+
+  function refreshStatus() {
+    const lv = level();
+    const parts = [
+      `x ${state.pointer.x.toFixed(2)}  y ${state.pointer.y.toFixed(2)}`,
+      `zoom ${state.zoom}px`,
+      lv ? `level ${state.index + 1} of ${state.levels.length}` : ''
+    ];
+    statusElement.innerHTML = parts.map(part => `<span>${part}</span>`).join('')
+      + (isDirty() ? '<span class="dirty">● unsaved changes</span>' : '<span>saved</span>')
+      + (state.message ? `<span class="${state.messageClass}">${state.message}</span>` : '');
+    document.getElementById('btn-undo').disabled = state.undo.length === 0;
+    document.getElementById('btn-redo').disabled = state.redo.length === 0;
+  }
+
+  function refreshAll() {
+    refreshLevelPanel();
+    refreshProperties();
+    refreshStatus();
+    draw();
+  }
+
+  // ==========================================
+  // Levels and monsters
+  // ==========================================
+  function fillLevelSelect() {
+    levelSelect.innerHTML = '';
+    state.levels.forEach((entry, index) => {
+      const th = themeOf(entry.world);
+      levelSelect.add(new Option(`${index + 1}. ${th ? th.icon : '?'} ${th ? th.name : entry.world}`, String(index)));
+    });
+    levelSelect.value = String(state.index);
+  }
+
+  /** Monster kinds: the world's own first, then the forest's, then everyone else's. */
+  function enemyKinds() {
+    const natives = (theme().natives && theme().natives.kinds) || [];
+    const all = Object.keys((Forest.SkyCreatureSprites && Forest.SkyCreatureSprites.creatures) || {});
+    return [...new Set([...natives, 'mutant', 'mushroom', ...SKY_KINDS, ...all])];
+  }
+
+  function fillEnemyKinds() {
+    const previous = enemyKindSelect.value;
+    enemyKindSelect.innerHTML = '';
+    enemyKinds().forEach(kind => enemyKindSelect.add(new Option(kind, kind)));
+    enemyKindSelect.value = enemyKinds().includes(previous) ? previous : enemyKinds()[0];
+  }
+
+  /** A Monster Forge monster's power at x, as a generated level would have it. */
+  function defaultPower(x) {
+    const base = 1 + Math.floor(state.index * 0.55);
+    return Math.min(MAX_POWER, base + Math.floor((x / level().arena.start) * 2.5));
+  }
+
+  function goToLevel(index, { keepCamera = false } = {}) {
+    state.index = Math.max(0, Math.min(state.levels.length - 1, index));
+    levelSelect.value = String(state.index);
+    state.selection = null;
+    if (!keepCamera) {
+      state.camX = -2;
+      state.camY = -EARTH_DEPTH;
+    }
+    fillEnemyKinds();
+    refreshAll();
+  }
+
+  // ==========================================
+  // Changing things
+  // ==========================================
+  function moveArena(dx) {
+    const lv = level();
+    lv.arena.start += dx;
+    lv.arena.end += dx;
+    lv.platforms.forEach(platform => {
+      if (platform.arenaLedge) platform.x += dx;
+    });
+  }
+
+  function deleteSelection() {
+    const { selection } = state;
+    if (!selection || !LISTS[selection.type]) return;
+    edit(() => {
+      listOf(selection.type).splice(selection.index, 1);
+      state.selection = null;
+    });
+  }
+
+  function duplicateSelection() {
+    const { selection } = state;
+    if (!selection || !LISTS[selection.type]) return;
+    const copy = clone(selected());
+    if (selection.type === 'ground') {
+      const length = copy[1] - copy[0];
+      copy[0] += length + 2;
+      copy[1] += length + 2;
+    } else {
+      copy.x += selection.type === 'platform' ? copy.width + 1 : 1;
+    }
+    edit(() => {
+      const list = listOf(selection.type);
+      list.push(copy);
+      state.selection = { type: selection.type, index: list.length - 1 };
+    });
+  }
+
+  /** Move the selection by (dx, dy) world units (arrow keys). */
+  function nudge(dx, dy) {
+    const item = selected();
+    if (!item) return;
+    const { type } = state.selection;
+    edit(() => {
+      if (type === 'ground') {
+        item[0] += dx;
+        item[1] += dx;
+        item[2] = (item[2] || 0) + dy;
+      } else if (type === 'start') {
+        item.playerStartX = (item.playerStartX ?? 2) + dx;
+      } else if (type === 'arena') {
+        moveArena(dx);
+      } else {
+        item.x += dx;
+        if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
+      }
+    });
+  }
+
+  /** Put a new piece of the current tool's kind at (x, y). */
+  function addAt(x, y) {
+    const tool = state.tool;
+    const top = groundTopAt(x) ?? 0;
+    let item;
+    if (tool === 'ground') item = [snap(x - 2), snap(x + 2), Math.max(0, snap(y))];
+    else if (tool === 'platform') item = { x: snap(x - 1.5), y: snap(y), width: 3 };
+    else if (tool === 'coin') item = { x: snap(x), y: snap(y) };
+    else if (tool === 'heart') item = { x: snap(x), y: surfaceBelow(x, y) };
+    else if (tool === 'enemy') {
+      const kind = enemyKindSelect.value;
+      item = { kind, x: snap(x) };
+      if (kind === 'mutant') item.power = defaultPower(x);
+      if (y > top + 1.5) item.allowLedges = true;
+    } else if (tool === 'spike') item = { x: snap(x - 1), width: 2, height: top, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
+    else if (tool === 'special') item = { x: snap(x), phase: Math.round(Math.random() * 100) / 100 };
+    else if (tool === 'egg') item = { x: snap(x) };
+    if (!item) return;
+    const type = tool;
+    edit(() => {
+      const list = listOf(type);
+      list.push(item);
+      state.selection = { type, index: list.length - 1 };
+    });
+  }
+
+  function setTool(tool) {
+    state.tool = tool;
+    document.querySelectorAll('#tools [data-tool]').forEach(button => button.classList.toggle('active', button.dataset.tool === tool));
+    canvas.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+  }
+
+  // ==========================================
+  // Mouse
+  // ==========================================
+  /** Which end of a resizable piece is under the pointer (px), if any. */
+  function edgeUnder(type, item, px) {
+    let left;
+    let right;
+    if (type === 'ground') [left, right] = item;
+    else if (type === 'platform' || type === 'spike') {
+      left = item.x;
+      right = item.x + item.width;
+    } else return null;
+    if (Math.abs(px - toScreenX(left)) <= EDGE_GRAB_PX) return 'left';
+    if (Math.abs(px - toScreenX(right)) <= EDGE_GRAB_PX) return 'right';
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Not a real pointer (e.g. a scripted event): dragging still works while it stays over the canvas
+    }
+    const x = toWorldX(event.offsetX);
+    const y = toWorldY(event.offsetY);
+    // Middle or right button always scrolls
+    if (event.button !== 0) {
+      state.drag = { mode: 'pan', startPx: event.offsetX, startPy: event.offsetY, camX: state.camX, camY: state.camY };
+      return;
+    }
+    if (state.tool !== 'select') {
+      addAt(x, y);
+      return;
+    }
+    const hit = hitTest(x, y);
+    state.selection = hit;
+    if (!hit) {
+      state.drag = { mode: 'pan', startPx: event.offsetX, startPy: event.offsetY, camX: state.camX, camY: state.camY };
+      refreshAll();
+      return;
+    }
+    const item = selected();
+    const edge = edgeUnder(hit.type, item, event.offsetX);
+    state.drag = { mode: edge ? `resize-${edge}` : 'move', startX: x, startY: y, before: clone(level()), original: clone(item), moved: false };
+    refreshAll();
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    const x = toWorldX(event.offsetX);
+    const y = toWorldY(event.offsetY);
+    state.pointer = { x, y };
+    const { drag } = state;
+    if (!drag) {
+      // Show where an end can be grabbed
+      if (state.tool === 'select') {
+        const hit = hitTest(x, y);
+        const edge = hit && edgeUnder(hit.type, hit.type === 'start' || hit.type === 'arena' ? null : listOf(hit.type)[hit.index], event.offsetX);
+        canvas.style.cursor = edge ? 'ew-resize' : hit ? 'move' : 'default';
+      }
+      refreshStatus();
+      return;
+    }
+    if (drag.mode === 'pan') {
+      state.camX = drag.camX - (event.offsetX - drag.startPx) / state.zoom;
+      state.camY = drag.camY + (event.offsetY - drag.startPy) / state.zoom;
+      draw();
+      refreshStatus();
+      return;
+    }
+    const item = selected();
+    if (!item) return;
+    const dx = x - drag.startX;
+    const dy = y - drag.startY;
+    if (!drag.moved && Math.abs(dx) * state.zoom < 3 && Math.abs(dy) * state.zoom < 3) return;
+    drag.moved = true;
+    applyDrag(state.selection.type, item, drag.original, drag.mode, dx, dy);
+    draw();
+    refreshStatus();
+  });
+
+  /** Where the dragged piece is now: its original place moved (or stretched) by (dx, dy), snapped. */
+  function applyDrag(type, item, original, mode, dx, dy) {
+    if (mode === 'resize-left' || mode === 'resize-right') {
+      if (type === 'ground') {
+        if (mode === 'resize-left') item[0] = Math.min(snap(original[0] + dx), item[1] - 0.5);
+        else item[1] = Math.max(snap(original[1] + dx), item[0] + 0.5);
+      } else if (mode === 'resize-left') {
+        const right = original.x + original.width;
+        item.x = Math.min(snap(original.x + dx), right - 0.5);
+        item.width = right - item.x;
+      } else {
+        item.width = Math.max(0.5, snap(original.x + original.width + dx) - original.x);
+      }
+      return;
+    }
+    switch (type) {
+      case 'ground': {
+        const shift = snap(original[0] + dx) - original[0];
+        item[0] = original[0] + shift;
+        item[1] = original[1] + shift;
+        item[2] = snap((original[2] || 0) + dy);
+        break;
+      }
+      case 'platform':
+      case 'coin':
+        item.x = snap(original.x + dx);
+        item.y = snap(original.y + dy);
+        break;
+      case 'heart':
+        item.x = snap(original.x + dx);
+        item.y = surfaceBelow(item.x, original.y + dy + 0.5);
+        break;
+      case 'start':
+        item.playerStartX = snap((original.playerStartX ?? 2) + dx);
+        break;
+      case 'arena': {
+        const shift = snap(original.start + dx) - level().arena.start;
+        moveArena(shift);
+        break;
+      }
+      default:
+        item.x = snap(original.x + dx);
+    }
+  }
+
+  canvas.addEventListener('pointerup', () => {
+    const { drag } = state;
+    state.drag = null;
+    if (!drag || drag.mode === 'pan' || !drag.moved) return;
+    // One undo step for the whole drag
+    state.undo.push({ index: state.index, level: drag.before });
+    if (state.undo.length > UNDO_LIMIT) state.undo.shift();
+    state.redo = [];
+    // A dragged arena drags its own copy of the selection object, so look it up again
+    changed();
+  });
+
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    if (event.ctrlKey) {
+      const before = toWorldX(event.offsetX);
+      const index = ZOOM_LEVELS.indexOf(state.zoom);
+      const next = ZOOM_LEVELS[Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index + (event.deltaY < 0 ? 1 : -1)))];
+      setZoom(next, event.offsetX, before);
+      return;
+    }
+    // The wheel scrolls along the level (Shift or a sideways wheel too)
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    state.camX += delta / state.zoom;
+    draw();
+  }, { passive: false });
+
+  canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+  function setZoom(zoom, anchorPx = width() / 2, anchorX = toWorldX(width() / 2)) {
+    state.zoom = zoom;
+    state.camX = anchorX - anchorPx / zoom;
+    draw();
+    refreshStatus();
+  }
+
+  // ==========================================
+  // Keys and buttons
+  // ==========================================
+  window.addEventListener('keydown', event => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+    const ctrl = event.ctrlKey || event.metaKey;
+    const step = snapStep() * (event.shiftKey ? 10 : 1);
+    if (ctrl && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+    } else if (ctrl && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      redo();
+    } else if (ctrl && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      saveToFile();
+    } else if (ctrl && event.key.toLowerCase() === 'd') {
+      event.preventDefault();
+      duplicateSelection();
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      deleteSelection();
+    } else if (event.key === 'Escape') {
+      setTool('select');
+      state.selection = null;
+      refreshAll();
+    } else if (event.key.startsWith('Arrow') && state.selection) {
+      event.preventDefault();
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+      nudge(...moves[event.key]);
+    }
+  });
+
+  document.querySelectorAll('#tools [data-tool]').forEach(button => button.addEventListener('click', () => setTool(button.dataset.tool)));
+  enemyKindSelect.addEventListener('change', () => setTool('enemy'));
+  levelSelect.addEventListener('change', () => goToLevel(Number(levelSelect.value)));
+  document.getElementById('btn-prev-level').addEventListener('click', () => goToLevel(state.index - 1));
+  document.getElementById('btn-next-level').addEventListener('click', () => goToLevel(state.index + 1));
+  document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(ZOOM_LEVELS[Math.min(ZOOM_LEVELS.length - 1, ZOOM_LEVELS.indexOf(state.zoom) + 1)]));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(ZOOM_LEVELS[Math.max(0, ZOOM_LEVELS.indexOf(state.zoom) - 1)]));
+  document.getElementById('btn-undo').addEventListener('click', undo);
+  document.getElementById('btn-redo').addEventListener('click', redo);
+  document.getElementById('btn-save').addEventListener('click', saveToFile);
+  document.getElementById('btn-download').addEventListener('click', () => download());
+  document.getElementById('btn-play').addEventListener('click', () => playTest(false));
+  document.getElementById('btn-play-boss').addEventListener('click', () => playTest(true));
+  document.getElementById('btn-coins').addEventListener('click', () => {
+    if (!confirm('Throw away every coin in this level and lay them out again automatically?')) return;
+    edit(() => { level().coins = Levels.autoCoinsFor(theme(), level()); });
+    say(`${level().coins.length} coins laid out.`);
+  });
+  document.getElementById('btn-regenerate').addEventListener('click', () => {
+    if (!confirm('Throw this level away and roll a brand new random one? (Undo brings it back.)')) return;
+    const seed = Math.floor(Math.random() * 0x7fffffff);
+    const generated = Levels.generate(theme(), { position: state.index, seed });
+    edit(() => {
+      state.levels[state.index] = { world: level().world, seed, ...Levels.layoutOf(generated) };
+      state.selection = null;
+    });
+    say(`New layout (seed ${seed}).`);
+  });
+  document.getElementById('btn-revert').addEventListener('click', () => {
+    const saved = fileLevels()[state.index];
+    if (!saved) return;
+    if (!confirm('Undo every unsaved change to this level?')) return;
+    edit(() => {
+      state.levels[state.index] = saved;
+      state.selection = null;
+    });
+  });
+  snapSelect.addEventListener('change', () => snapSelect.blur());
+  window.addEventListener('resize', resize);
+  window.addEventListener('beforeunload', event => {
+    // The draft is kept anyway; this is just a reminder that the file isn't saved yet
+    if (isDirty()) event.preventDefault();
+  });
+
+  // ==========================================
+  // Start
+  // ==========================================
+  const draft = loadDraft();
+  if (draft && draft.levels.length > 0) {
+    const draftText = CampaignFormat.toFileText({ version: 1, levels: draft.levels });
+    if (draftText !== savedText) {
+      // Unsaved edits from last time, made on top of the file as it is now
+      if (draft.savedFingerprint === fingerprint(savedText) || confirm('The browser has unsaved edits, but the level file has changed since they were made. Keep the edits? (Cancel loads the file instead.)')) {
+        state.levels = draft.levels;
+        say('Unsaved edits from last time are back (Save to keep them in the file).');
+      }
+    }
+  }
+  if (state.levels.length === 0) {
+    say('No campaign levels found (src/campaign/campaignLevels.js).', 'error');
+  } else {
+    fillLevelSelect();
+    goToLevel(0);
+  }
+  setTool('select');
+  resize();
+})(window.Forest);

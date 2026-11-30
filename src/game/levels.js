@@ -1364,10 +1364,87 @@
     });
   }
 
+  // ==========================================
+  // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
+  // ==========================================
+  /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX'];
+
+  /** A level's layout, ready to store (plain data, a deep copy). */
+  function layoutOf(level) {
+    const layout = {};
+    LAYOUT_KEYS.forEach(key => {
+      if (level[key] !== undefined) layout[key] = JSON.parse(JSON.stringify(level[key]));
+    });
+    return layout;
+  }
+
+  /** The highest stretch of ground under x, or null over a pit. */
+  function groundUnder(ground, x) {
+    let best = null;
+    ground.forEach(segment => {
+      const [left, right, height = 0] = segment;
+      if (x >= left && x <= right && (!best || height > (best[2] || 0))) best = segment;
+    });
+    return best;
+  }
+
+  /**
+   * A playable level from a stored layout (see layoutOf). Traps and eggs stand on the ground under
+   * them, wherever they were moved to; the boss is the world's own, as tough as the level's place.
+   * @param {object} theme an entry of themes
+   * @param {object} layout
+   * @param {number} position how many levels come before it (0 = first)
+   */
+  function fromLayout(theme, layout, position = 0) {
+    const copy = layoutOf(layout);
+    const standOnGround = spot => {
+      const segment = groundUnder(copy.ground, spot.x);
+      return segment ? { ...spot, height: segment[2] || 0, left: segment[0], right: segment[1] } : spot;
+    };
+    const specialTraps = (copy.specialTraps || []).map(standOnGround).sort((a, b) => a.x - b.x);
+    const traps = (copy.traps || []).map(trap => {
+      const segment = groundUnder(copy.ground, trap.x + trap.width / 2);
+      return segment ? { ...trap, height: segment[2] || 0 } : trap;
+    });
+    const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: (standOnGround(egg).height) || 0 }));
+    const enemies = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
+    const boss = theme.boss && {
+      ...theme.boss,
+      hp: Math.round(BOSS_FIRST_HP + position * BOSS_HP_PER_LEVEL),
+      x: copy.arena.start + BOSS_OFFSET
+    };
+    return Object.freeze({
+      ...theme,
+      ...copy,
+      traps, specialTraps, eggs, enemies,
+      coins: copy.coins || [],
+      heartSpots: (copy.heartSpots || []).slice().sort((a, b) => a.x - b.x),
+      playerStartX: copy.playerStartX !== undefined ? copy.playerStartX : 2,
+      number: position + 1,
+      seed: layout.seed || 0,
+      boss
+    });
+  }
+
+  /** Coins laid out automatically for a layout (as a generated level gets them, without the high routes'). */
+  function autoCoinsFor(theme, layout) {
+    return autoCoins(layout, jumpScaleOf(theme));
+  }
+
   Forest.Levels = Object.freeze({
     themes: Object.freeze(THEMES),
     generate,
     createRun,
-    trainingGround
+    trainingGround,
+    LAYOUT_KEYS,
+    layoutOf,
+    fromLayout,
+    autoCoinsFor,
+    /** The order the worlds come in (ids), the campaign's too. */
+    runOrder: Object.freeze(RUN_ORDER.slice()),
+    /** The boss arena's width, and how far into it the boss lands. */
+    ARENA_WIDTH,
+    BOSS_OFFSET
   });
 })(window.Forest);

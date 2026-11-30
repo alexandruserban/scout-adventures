@@ -98,6 +98,13 @@
   /** The adventure in progress, saved at the start of every level so it can be continued after the game is closed. */
   const SAVED_RUN_STORAGE_KEY = 'forest-pixel-adventure.savedRun';
   const SAVED_RUN_VERSION = 1;
+  /** The campaign in progress (saved like the adventure, separately). */
+  const SAVED_CAMPAIGN_STORAGE_KEY = 'forest-pixel-adventure.savedCampaign';
+  /**
+   * The level editor's unsaved levels (editor.html): its PLAY TEST opens the game with
+   * ?campaignTest=<level number> (and &toBoss=1), which plays that level from here.
+   */
+  const CAMPAIGN_DRAFT_STORAGE_KEY = 'forest-pixel-adventure.campaignDraft';
 
   /** Each coin is cashed in for this many points once the level's boss is beaten. */
   const COIN_POINTS = 20;
@@ -367,6 +374,14 @@
   let levelIndex = 0;
   /** The worlds of this adventure in the order they are played (indices into Levels.themes). */
   let runOrder = Levels.createRun();
+  /**
+   * Playing the campaign: the hand-made levels of Forest.CampaignLevels (see editor.html) instead of
+   * freshly rolled courses. `campaignLevels` are its levels (the editor's draft when test-playing).
+   */
+  let isCampaign = false;
+  let campaignLevels = [];
+  /** Test-playing one campaign level from the editor: nothing is saved, and winning it goes back to the title screen. */
+  let isCampaignTest = false;
   /** Coins laid out in every level played so far this adventure (for the victory screen). */
   let coinsOffered = 0;
   let scenery = null;
@@ -586,12 +601,14 @@
       minSeconds: course ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
-        const levelData = course || Levels.generate(worldTheme, { position: index, seed });
+        const levelData = course || (isCampaign
+          ? Levels.fromLayout(worldTheme, campaignLevels[index], index)
+          : Levels.generate(worldTheme, { position: index, seed }));
         buildLevel(levelData, { hp, maxHp });
         if (toBoss) skipToArena();
         // A test level has its own save, so it never overwrites the saved adventure
         if (isTestLevel) saveTestLevel();
-        else saveRun(Math.min(hp, maxHp), maxHp);
+        else if (!isCampaignTest) saveRun(Math.min(hp, maxHp), maxHp);
         coinsOffered = levelStart.coinsOffered + level.coins.length;
         refreshScore();
         refreshPoints();
@@ -637,6 +654,8 @@
    */
   function startAdventure(note = '') {
     isTestLevel = false;
+    isCampaign = false;
+    isCampaignTest = false;
     points = 0;
     coinsCollected = 0;
     coinsOffered = 0;
@@ -651,7 +670,7 @@
   /** Remember where the adventure is: the level just started, with the score, coins and hearts it started with. */
   function saveRun(hp, maxHp) {
     try {
-      localStorage.setItem(SAVED_RUN_STORAGE_KEY, JSON.stringify({
+      localStorage.setItem(isCampaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY, JSON.stringify({
         version: SAVED_RUN_VERSION,
         difficultyId: Difficulty.current.id,
         runOrder,
@@ -668,17 +687,22 @@
     }
   }
 
-  /** The saved adventure, or null if there isn't one (or it's from an older version of the game). */
-  function loadSavedRun() {
+  /**
+   * The saved adventure (or with `campaign`, the saved campaign), or null if there isn't one (or
+   * it's from an older version of the game, or the campaign's worlds have changed since).
+   */
+  function loadSavedRun({ campaign = false } = {}) {
     try {
-      const saved = JSON.parse(localStorage.getItem(SAVED_RUN_STORAGE_KEY));
+      const saved = JSON.parse(localStorage.getItem(campaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY));
       const themeCount = Levels.themes.length;
+      const expectedOrder = campaign ? campaignRunOrder(loadCampaignLevels()) : null;
+      const length = campaign ? expectedOrder.length : themeCount;
       const isValid = saved && saved.version === SAVED_RUN_VERSION
         && Difficulty.LEVELS[saved.difficultyId]
-        && Array.isArray(saved.runOrder) && saved.runOrder.length === themeCount
-        && new Set(saved.runOrder).size === themeCount
+        && Array.isArray(saved.runOrder) && saved.runOrder.length === length && length > 0
+        && (campaign ? saved.runOrder.every((index, i) => index === expectedOrder[i]) : new Set(saved.runOrder).size === themeCount)
         && saved.runOrder.every(index => Number.isInteger(index) && index >= 0 && index < themeCount)
-        && Number.isInteger(saved.levelIndex) && saved.levelIndex >= 0 && saved.levelIndex < themeCount
+        && Number.isInteger(saved.levelIndex) && saved.levelIndex >= 0 && saved.levelIndex < length
         && ['seed', 'points', 'coins', 'coinsOffered', 'hp', 'maxHp'].every(key => Number.isFinite(saved[key]))
         && saved.hp > 0 && saved.maxHp > 0;
       return isValid ? saved : null;
@@ -689,27 +713,109 @@
 
   function clearSavedRun() {
     try {
-      localStorage.removeItem(SAVED_RUN_STORAGE_KEY);
+      localStorage.removeItem(isCampaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY);
     } catch (error) {
       // Nothing to clear
     }
   }
 
-  /** A saved adventure that can be continued at the current difficulty (picking another one means a new game). */
-  function continuableRun() {
-    const saved = loadSavedRun();
+  /** A saved adventure (or campaign) that can be continued at the current difficulty (picking another one means a new game). */
+  function continuableRun({ campaign = false } = {}) {
+    const saved = loadSavedRun({ campaign });
     return saved && saved.difficultyId === Difficulty.current.id ? saved : null;
   }
 
   /** Pick the saved adventure up again at the start of the level it was on. */
   function continueAdventure(saved) {
     isTestLevel = false;
+    isCampaign = false;
+    isCampaignTest = false;
     points = saved.points;
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
     runOrder = saved.runOrder.slice();
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.seed, note: '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE' });
+  }
+
+  // --- The campaign: the hand-made levels (see editor.html) ---
+  /** The campaign's levels (Forest.CampaignLevels), leaving out any of a world the game doesn't have. */
+  function loadCampaignLevels() {
+    const levels = (Forest.CampaignLevels && Forest.CampaignLevels.levels) || [];
+    return levels.filter(entry => entry && Levels.themes.some(theme => theme.id === entry.world) && Array.isArray(entry.ground) && entry.arena);
+  }
+
+  /** The editor's draft levels (for a test play), or null. */
+  function loadCampaignDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(CAMPAIGN_DRAFT_STORAGE_KEY));
+      return draft && Array.isArray(draft.levels) ? draft.levels : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /** The worlds of the campaign's levels, as indices into Levels.themes. */
+  function campaignRunOrder(levels) {
+    return levels.map(entry => Levels.themes.findIndex(theme => theme.id === entry.world));
+  }
+
+  /** Get ready to play these campaign levels. Returns false when there are none. */
+  function enterCampaign(levels) {
+    campaignLevels = levels;
+    if (campaignLevels.length === 0) return false;
+    isTestLevel = false;
+    isCampaign = true;
+    runOrder = campaignRunOrder(campaignLevels);
+    return true;
+  }
+
+  /** A brand new campaign from its first level. */
+  function startCampaign(note = '') {
+    isCampaignTest = false;
+    if (!enterCampaign(loadCampaignLevels())) return;
+    points = 0;
+    coinsCollected = 0;
+    coinsOffered = 0;
+    bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
+    const { startHearts } = Difficulty.current;
+    startLevel(0, startHearts, startHearts, { note: note || '🏰 CAMPAIGN' });
+  }
+
+  /** Pick the saved campaign up again at the start of the level it was on. */
+  function continueCampaign(saved) {
+    isCampaignTest = false;
+    if (!enterCampaign(loadCampaignLevels())) return;
+    points = saved.points;
+    coinsCollected = saved.coins;
+    coinsOffered = saved.coinsOffered;
+    bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
+    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note: '🏰 WELCOME BACK! CONTINUING THE CAMPAIGN' });
+  }
+
+  /**
+   * Test-play one campaign level from the editor (its draft if it has one): full hearts, nothing
+   * saved; winning it goes back to the title screen.
+   * @param {number} number the level's number (1 = first)
+   */
+  function playCampaignTest(number, { toBoss = false } = {}) {
+    const levels = loadCampaignDraft() || loadCampaignLevels();
+    if (!enterCampaign(levels)) return false;
+    isCampaignTest = true;
+    const index = Math.max(0, Math.min(levels.length - 1, number - 1));
+    points = 0;
+    coinsCollected = 0;
+    coinsOffered = 0;
+    bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
+    const { maxHearts } = Difficulty.current;
+    startLevel(index, maxHearts, maxHearts, { note: `\u270F\uFE0F EDITOR TEST \u00B7 LEVEL ${index + 1}${toBoss ? ' \u00B7 BOSS FIGHT' : ''}`, toBoss });
+    return true;
+  }
+
+  /** A fresh run of whatever is being played: the campaign again, or a new adventure. */
+  function startNewRun(note = '') {
+    if (isCampaign && !isCampaignTest) startCampaign(note);
+    else startAdventure(note);
   }
 
   /** The title screen's big button: CONTINUE when there's a saved adventure at this difficulty, otherwise PLAY. */
@@ -739,7 +845,7 @@
   function playFromPauseMenu() {
     if (Difficulty.current.id !== pausedDifficultyId) {
       if (isTraining) startTrainingSession(difficultyNote());
-      else startAdventure(difficultyNote());
+      else startNewRun(difficultyNote());
     }
     closeMainMenu();
   }
@@ -755,7 +861,7 @@
       onPlay: playFromPauseMenu,
       onNewGame: () => {
         if (isTraining) Forest.Game.endTraining();
-        else startAdventure(); // pauses for its loading screen before the menu lets go
+        else startNewRun(); // pauses for its loading screen before the menu lets go
         closeMainMenu();
       },
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
@@ -1215,7 +1321,7 @@
    */
   function showLevelEndStory() {
     arenaState = ArenaState.STORY;
-    if (isTestLevel) {
+    if (isTestLevel || isCampaignTest) {
       finishTestLevel();
       return;
     }
@@ -1276,6 +1382,8 @@
     const index = order.indexOf(Levels.themes.findIndex(theme => theme.id === worldId));
     if (index < 0) return;
     isTestLevel = true;
+    isCampaign = false;
+    isCampaignTest = false;
     testBossSetting = BOSS_SETTINGS[boss] ? boss : null;
     points = 0;
     coinsCollected = 0;
@@ -1351,7 +1459,7 @@
     const previousBest = loadBest(BEST_POINTS_STORAGE_KEY);
     const isNewBestPoints = points > previousBest;
     if (isNewBestPoints) saveBest(BEST_POINTS_STORAGE_KEY, points);
-    hud.showVictory(startAdventure, {
+    hud.showVictory(() => startNewRun(), {
       points,
       coins: coinsCollected,
       totalCoins,
@@ -1894,6 +2002,38 @@
       playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss, boss });
     },
 
+    /**
+     * The main menu's CAMPAIGN button: carry on with the saved campaign (at this difficulty), or
+     * start it from its first level.
+     */
+    playCampaign() {
+      const saved = continuableRun({ campaign: true });
+      if (saved) continueCampaign(saved);
+      else startCampaign();
+      closeMainMenu();
+    },
+
+    /** Start the campaign over from its first level. */
+    newCampaign() {
+      startCampaign();
+      closeMainMenu();
+    },
+
+    /** The level number the saved campaign is on (at this difficulty), or 0. */
+    get savedCampaignLevel() {
+      const saved = continuableRun({ campaign: true });
+      return saved ? saved.levelIndex + 1 : 0;
+    },
+
+    /** How many levels the campaign has. */
+    get campaignLength() {
+      return loadCampaignLevels().length;
+    },
+
+    get isCampaign() {
+      return isCampaign;
+    },
+
     /** TESTING ONLY: the boss settings a test level can pick, easiest first. */
     get bossSettingIds() {
       return Object.keys(BOSS_SETTINGS);
@@ -1995,7 +2135,20 @@
     });
   }
 
-  // Everything has loaded: up comes the title screen
-  Forest.LoadingScreen.finishBoot(showTitleScreen);
+  /** Opened by the level editor's PLAY TEST (?campaignTest=<level>[&toBoss=1]): straight into that level. */
+  function startFromAddress() {
+    const params = new URLSearchParams(window.location.search);
+    const number = Number(params.get('campaignTest'));
+    if (!number) return false;
+    if (!playCampaignTest(number, { toBoss: params.get('toBoss') === '1' })) return false;
+    closeMainMenu();
+    return true;
+  }
+
+  // Everything has loaded: up comes the title screen (or the editor's test level)
+  Forest.LoadingScreen.finishBoot(() => {
+    showTitleScreen();
+    startFromAddress();
+  });
   requestAnimationFrame(runFrame);
 })(window.Forest);

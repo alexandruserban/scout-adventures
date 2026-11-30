@@ -9,6 +9,7 @@
   const screen = document.getElementById('main-menu');
   const playButton = document.getElementById('menu-play');
   const newGameButton = document.getElementById('menu-new');
+  const campaignButton = document.getElementById('menu-campaign');
   const subtitleElement = document.getElementById('menu-subtitle');
   const crtButton = document.getElementById('menu-crt');
   const difficultyButton = document.getElementById('menu-difficulty');
@@ -47,9 +48,19 @@
     musicButton.textContent = Music.isPlaying || !hasInteracted ? '🎵 MUSIC: ON' : '🎵 MUSIC: OFF';
     soundButton.textContent = Synth.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
     crtButton.textContent = document.getElementById('btn-crt').textContent;
+    refreshCampaignButton();
     const best = getBestPoints();
     bestElement.textContent = best > 0 ? `HIGH SCORE (${level.label}): ${best.toLocaleString()}` : '';
     fitCard();
+  }
+
+  /** CAMPAIGN, with the level a saved campaign is on (hidden when there are no campaign levels). */
+  function refreshCampaignButton() {
+    const game = Forest.Game;
+    const length = game ? game.campaignLength : 0;
+    campaignButton.style.display = length > 0 ? '' : 'none';
+    const savedLevel = game ? game.savedCampaignLevel : 0;
+    campaignButton.textContent = savedLevel ? `🏰 CAMPAIGN · LEVEL ${savedLevel}` : '🏰 CAMPAIGN';
   }
 
   /**
@@ -135,6 +146,10 @@
   newGameButton.addEventListener('click', () => {
     newGameButton.blur();
     if (isOpen() && onNewGame) onNewGame();
+  });
+  campaignButton.addEventListener('click', () => {
+    campaignButton.blur();
+    if (isOpen() && Forest.Game) Forest.Game.playCampaign();
   });
   difficultyButton.addEventListener('click', () => {
     Difficulty.cycle();

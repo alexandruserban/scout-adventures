@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixel Scott: Worlds - Campaign Level Editor</title>
+  <link rel="stylesheet" href="src/editor/editor.css">
+</head>
+<body>
+  <!--
+    The campaign level editor (for a desktop browser: Chrome or Edge). Open it from the same place as
+    the game (the same folder or the same local server) so PLAY TEST can hand it the levels.
+    See src/editor/levelEditor.js.
+  -->
+  <header class="toolbar">
+    <div class="group">
+      <select id="level-select" title="Level"></select>
+      <button id="btn-prev-level" title="Previous level">◀</button>
+      <button id="btn-next-level" title="Next level">▶</button>
+    </div>
+    <div class="group" id="tools">
+      <button data-tool="select" class="active" title="Select and drag (Esc)">↖ Select</button>
+      <button data-tool="ground" title="Add ground">▬ Ground</button>
+      <button data-tool="platform" title="Add a ledge">═ Ledge</button>
+      <button data-tool="coin" title="Add coins (click, click, click...)">● Coin</button>
+      <button data-tool="heart" title="Add a heart">♥ Heart</button>
+      <button data-tool="enemy" title="Add a monster">👾 Monster</button>
+      <select id="enemy-kind" title="Which monster"></select>
+      <button data-tool="spike" title="Add spikes">▲ Spikes</button>
+      <button data-tool="special" id="tool-special" title="Add the world's own trap">⚠ Trap</button>
+      <button data-tool="egg" id="tool-egg" title="Add an alien egg">🥚 Egg</button>
+    </div>
+    <div class="group">
+      <label title="Snap positions to this step">Snap <select id="snap">
+        <option value="0.05">0.05</option>
+        <option value="0.1" selected>0.1</option>
+        <option value="0.25">0.25</option>
+        <option value="0.5">0.5</option>
+        <option value="1">1</option>
+      </select></label>
+      <button id="btn-zoom-out" title="Zoom out (Ctrl + wheel)">−</button>
+      <button id="btn-zoom-in" title="Zoom in (Ctrl + wheel)">+</button>
+      <button id="btn-undo" title="Undo (Ctrl+Z)">↶</button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)">↷</button>
+    </div>
+    <div class="group">
+      <button id="btn-play" class="accent" title="Play this level in the game (a new tab)">▶ Play test</button>
+      <button id="btn-play-boss" title="Play this level's boss fight">⚔ Boss</button>
+      <button id="btn-save" class="accent" title="Save every level into src/campaign/campaignLevels.js (Ctrl+S)">💾 Save</button>
+      <button id="btn-download" title="Download campaignLevels.js instead">⬇</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="view">
+      <canvas id="canvas"></canvas>
+    </div>
+    <aside id="side">
+      <section>
+        <h2 id="level-title"></h2>
+        <div id="level-info" class="info"></div>
+        <div class="buttons">
+          <button id="btn-coins" title="Throw away every coin and lay them out again along the ledges and over the pits">Re-place coins</button>
+          <button id="btn-regenerate" title="Roll a brand new random layout for this level">Regenerate</button>
+          <button id="btn-revert" title="Back to this level as it is in the saved file">Revert level</button>
+        </div>
+      </section>
+      <section>
+        <h2>Selected</h2>
+        <div id="properties" class="info">Click something in the level.</div>
+      </section>
+      <section class="help">
+        <h2>How to</h2>
+        <p><b>Drag</b> things to move them; drag the <b>ends</b> of ground, ledges and spikes to resize.
+        <b>Drag empty space</b> (or the wheel) to scroll, <b>Ctrl + wheel</b> to zoom.</p>
+        <p><b>Del</b> removes, <b>Ctrl+D</b> duplicates, <b>arrows</b> nudge (<b>Shift</b>: ×10), <b>Esc</b> back to Select.</p>
+        <p>Monsters drop in from the sky when the boy gets near; ticked <b>allowLedges</b> they may land on a ledge. Traps and eggs always stand on the ground below them.</p>
+        <p><b>Save</b> writes <code>src/campaign/campaignLevels.js</code> (pick that file the first time). Unsaved edits are kept in the browser.</p>
+      </section>
+    </aside>
+  </main>
+  <footer id="status"></footer>
+
+  <script src="three.min.js"></script>
+  <script src="src/namespace.js"></script>
+  <script src="src/core/config.js"></script>
+  <script src="src/core/mathUtils.js"></script>
+  <script src="src/core/graphics.js"></script>
+  <script src="src/art/palette.js"></script>
+  <script src="src/art/pixelCanvas.js"></script>
+  <script src="src/art/skyCreatureSprites.js"></script>
+  <script src="src/art/strangeCreatureSprites.js"></script>
+  <script src="src/art/worldCreatureSprites.js"></script>
+  <script src="src/game/levelScenery.js"></script>
+  <script src="src/game/levels.js"></script>
+  <script src="src/campaign/campaignFormat.js"></script>
+  <script src="src/campaign/campaignLevels.js"></script>
+  <script src="src/editor/levelEditor.js"></script>
+</body>
+</html>

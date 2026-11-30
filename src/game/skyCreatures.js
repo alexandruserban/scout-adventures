@@ -1551,7 +1551,7 @@
      * @param {boolean} [style.passesPlatforms] flies through ledges and sky islands (everything a boss
      *   throws, so a ledge never stops its attacks)
      */
-    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false } = {}) {
+    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false, spin = true } = {}) {
       let sprite = customSprite || this.sprite;
       let burstColors = customSprite ? [trail[0], trail[trail.length - 1]] : ['#ffb347', '#ff5a1f'];
       const pickedIndex = colorIndex !== undefined ? colorIndex : (randomColor ? Math.floor(Math.random() * this.variants.length) : -1);
@@ -1587,6 +1587,8 @@
         /** Passes through the boy (e.g. one he swatted back at the boss). */
         harmless,
         passesPlatforms,
+        /** It tumbles as it flies (false: it keeps pointing the way it was drawn, e.g. an icicle). */
+        spin,
         trail,
         burstColors
       });
@@ -1601,7 +1603,7 @@
         fireball.x += fireball.velocityX * deltaSeconds;
         fireball.y += fireball.velocityY * deltaSeconds;
         fireball.mesh.position.set(fireball.x, fireball.y, FIREBALL_Z);
-        fireball.mesh.rotation.z += FIREBALL_SPIN_SPEED * deltaSeconds;
+        if (fireball.spin) fireball.mesh.rotation.z += FIREBALL_SPIN_SPEED * deltaSeconds;
         fireball.age += deltaSeconds;
         if (fireball.marker) fireball.marker.material.opacity = Math.floor(fireball.age * 8) % 2 ? 0.9 : 0.35;
 

@@ -65,6 +65,9 @@
       /** The Giant Teddy's rolling cupcakes, and the alien crawlers' slime spit. */
       cupcake: createSprite(asciiToCanvas(Forest.WorldCreatureSprites.cupcake.rows, 1, Forest.WorldCreatureSprites.cupcake.palette)),
       slimeBall: createSprite(asciiToCanvas(Forest.WorldCreatureSprites.slimeBall.rows, 1, Forest.WorldCreatureSprites.slimeBall.palette)),
+      /** What the bosses throw, drop and raise (icicles, gears, eggs...), by name. */
+      bossProps: Object.fromEntries(Object.entries(Forest.WorldCreatureSprites.bossProps)
+        .map(([name, art]) => [name, createSprite(asciiToCanvas(art.rows, 1, art.palette))])),
       oakTree: createSprite(Environment.createOakTree()),
       grassTile: createSprite(Environment.createGrassTile()),
       flowerTuft: createSprite(Environment.createFlowerTuft())

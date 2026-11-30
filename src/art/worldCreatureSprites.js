@@ -557,5 +557,57 @@
     ]
   };
 
-  Forest.WorldCreatureSprites = Object.freeze({ star, cupcake, slimeBall });
+  /**
+   * What the bosses throw, drop and raise (see Forest.BossPowers), each in its world's own look
+   * instead of a coloured fireball or block.
+   */
+  const bossProps = {
+    /** The Frost Behemoth's icicles, point down. */
+    icicle: {
+      palette: { K: '#3a7ab8', w: '#ffffff', W: '#bfefff', b: '#7cc8ff' },
+      rows: ['KKKKKK', 'KwWWbK', 'KwWWbK', 'KwWbbK', '.KWWK.', '.KwbK.', '.KWbK.', '..KK..']
+    },
+    /** The Gloomwing Queen's sleepy dust. */
+    dustPuff: {
+      palette: { P: '#d7b6ff', p: '#a77bff', w: '#ffffff' },
+      rows: ['...PP...', '.PPPPPP.', 'PPwPPPPP', 'PPPPPwPP', 'pPPPPPPp', '.pPwPPp.', '..pPPp..', '...pp...']
+    },
+    /** The Shardback Colossus's crystal shards. */
+    crystalShard: {
+      palette: { K: '#1f6f8a', w: '#ffffff', C: '#7ff6ff', c: '#3fb8ff' },
+      rows: ['..KK..', '.KwCK.', '.KwCK.', 'KwCCcK', 'KwCCcK', 'KCCccK', '.KCcK.', '.KCcK.', '..KK..']
+    },
+    /** The Clockwork Mouse King's gear bombs. */
+    gear: {
+      palette: { K: '#5a3a12', G: '#e6b35a', g: '#ffe9a8' },
+      rows: ['.K.KKK.K.', 'KKKGGGKKK', '.KGgGgGK.', 'KGgKKKgGK', 'KGGK.KGGK', 'KGgKKKgGK', '.KGgGgGK.', 'KKKGGGKKK', '.K.KKK.K.']
+    },
+    /** The Pie Bandit King's blobs of ink. */
+    inkBlob: {
+      palette: { K: '#111111', w: '#ffffff', g: '#555555' },
+      rows: ['...KK...', '..KKKK..', '.KKwKKK.', 'KKwKKKKK', 'KKKKKKKK', 'KKKKKKgK', '.KKKKgK.', '..KKKK..']
+    },
+    /** The Hive Queen's eggs (like the ones on the mothership's deck). */
+    alienEgg: {
+      palette: { K: '#0a1a10', L: '#8adf6a', y: '#d4ff5a', G: '#5fae38', g: '#3f8a2a' },
+      rows: ['..KKKK..', '.KLLLLK.', 'KLLyLLLK', 'KLLyLLLK', 'KGLLLLGK', 'KGGGGGgK', 'KGGgGGGK', 'KgGGGgGK', '.KGGGGK.', '..KKKK..']
+    },
+    /** The Star Devourer's space rocks. */
+    spaceRock: {
+      palette: { K: '#2a2a3a', R: '#9a96aa', r: '#6a6680', c: '#4a4660' },
+      rows: ['..KKKK..', '.KRRRrK.', 'KRRcRRRK', 'KRRRRcRK', 'KRcRRRrK', 'KRRRRrrK', '.KrRrrK.', '..KKKK..']
+    },
+    /** The Gravity Thief's stolen little planets. */
+    planet: {
+      palette: { K: '#1a3a4a', P: '#67e8f9', p: '#2fa8c8', w: '#ffffff', R: '#ffd36b' },
+      rows: ['...KKKK...', '..KPPPpK..', '.KPPwPPpK.', 'RRRRRRRRRR', '.KPPPPppK.', '..KPPppK..', '...KKKK...']
+    },
+    /** The Dune Thornback's sand spikes (stretched up out of the floor). */
+    sandSpike: {
+      palette: { K: '#7a4a1a', w: '#fff1c2', S: '#e0a64a', s: '#b07a2a' },
+      rows: ['..KK..', '.KwsK.', '.KwsK.', 'KwSSsK', 'KwSSsK', 'KSSSsK', 'KSSssK', 'KSSssK']
+    }
+  };
+
+  Forest.WorldCreatureSprites = Object.freeze({ star, cupcake, slimeBall, bossProps });
 })(window.Forest);

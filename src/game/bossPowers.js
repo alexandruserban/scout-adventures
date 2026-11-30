@@ -220,6 +220,23 @@
       return mesh;
     }
 
+    /** A picture (one of the sprites) to stretch over a box like a quad (see placeQuad). */
+    spriteQuad(sprite, opacity = 1, z = HAZARD_Z) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: sprite.texture, transparent: true, opacity, depthWrite: false })
+      );
+      mesh.position.z = z;
+      this.context.scene.add(mesh);
+      return mesh;
+    }
+
+    /** One of the bosses' props (see Forest.WorldCreatureSprites.bossProps), or null. */
+    prop(name) {
+      const props = this.context.sprites && this.context.sprites.bossProps;
+      return (props && props[name]) || null;
+    }
+
     /** Stretch a quad over a box. */
     placeQuad(mesh, left, right, bottom, top) {
       mesh.position.x = (left + right) / 2;
@@ -260,13 +277,14 @@
      * A pillar that shoots up out of the floor (or comes down from the sky) after a blinking warning
      * on the ground: lightning bolts, lava geysers, sand spikes.
      */
-    pillar({ x, width, height, warn, active = 0.45, color, warnColor = color, sound, onStrike, alsoMarkY }) {
+    pillar({ x, width, height, warn, active = 0.45, color, warnColor = color, sound, onStrike, alsoMarkY, sprite = null }) {
       const marker = this.quad(warnColor, 0.4, MARKER_Z);
       this.placeQuad(marker, x - width / 2, x + width / 2, FLOOR_Y - 0.02, FLOOR_Y + 0.14);
       // A pillar shooting up through a ledge blinks on the ledge too (`alsoMarkY`), where he can see it
       const ledgeMarker = alsoMarkY === undefined ? null : this.quad(warnColor, 0.4, MARKER_Z);
       if (ledgeMarker) this.placeQuad(ledgeMarker, x - width / 2, x + width / 2, alsoMarkY - 0.02, alsoMarkY + 0.14);
-      const body = this.quad(color, 0);
+      // A picture (sand spikes) shoots up instead of a plain column
+      const body = sprite ? this.spriteQuad(sprite, 0) : this.quad(color, 0);
       let struck = false;
       this.add({
         meshes: ledgeMarker ? [marker, ledgeMarker, body] : [marker, body],
@@ -579,7 +597,7 @@
         const count = 3 + stage * 2;
         for (let i = 0; i < count; i++) {
           p.later(i * 0.25, () => p.drop(i % 2 === 0 ? p.player.x + randomBetween(-1.5, 1.5) : p.randomX(), {
-            seconds: 1.9, damage: stage >= 2 ? 1 : 0, marker: '#c58cff', tint: 0xd7b6ff,
+            seconds: 1.9, damage: stage >= 2 ? 1 : 0, marker: '#c58cff', sprite: p.prop('dustPuff'),
             trail: ['#f3e8ff', '#d7b6ff', '#a77bff'], entangle: { seconds: 2.2, speedFactor: 0.4 }
           }));
         }
@@ -595,7 +613,8 @@
           for (let step = 0, x = p.boss.x + direction * 1.4; x > p.left && x < p.right; step++, x += direction * 1.25) {
             const spikeX = x;
             p.later(lineIndex * 0.9 + step * (stage >= 2 ? 0.1 : 0.13), () => p.pillar({
-              x: spikeX, width: 0.9, height: 1.3, warn: 0.55, active: 0.4, color: '#e0a64a', warnColor: '#f2c46d', sound: () => Sfx.trapThump()
+              x: spikeX, width: 0.9, height: 1.3, warn: 0.55, active: 0.4, color: '#e0a64a', warnColor: '#f2c46d', sound: () => Sfx.trapThump(),
+              sprite: p.prop('sandSpike')
             }));
           }
         });
@@ -611,7 +630,7 @@
           p.later(i * 0.22, () => {
             const x = i === 0 ? p.player.x : p.randomX();
             p.drop(x, {
-              seconds: 1.2, marker: '#8fdcff', tint: 0xbfefff, trail: ['#ffffff', '#bfefff', '#7cc8ff'],
+              seconds: 1.2, marker: '#8fdcff', sprite: p.prop('icicle'), spin: false, trail: ['#ffffff', '#bfefff', '#7cc8ff'],
               entangle: { seconds: 1.2, speedFactor: 0.45 }
             });
             // One that comes down on the Behemoth itself knocks it out
@@ -675,7 +694,7 @@
           p.later(t, () => effects.spawnRing({ color: '#7c3aed', x: p.boss.x, y: p.boss.centerY, fromScale: reach * 2, toScale: 0.6, lifetime: 0.5, z: 0.6 }));
         }
         if (stage >= 2) {
-          for (let i = 0; i < stage; i++) p.later(0.6 + i * 0.6, () => p.lob(p.player.x, { randomColor: true, seconds: 1.2 }));
+          for (let i = 0; i < stage; i++) p.later(0.6 + i * 0.6, () => p.lob(p.player.x, { sprite: p.prop('spaceRock'), trail: ['#c8c4d8', '#9a96aa', '#6a6680'], seconds: 1.2 }));
         }
       }
     },
@@ -700,7 +719,7 @@
       cast(p, stage) {
         const count = 5 + stage * 2;
         p.slots(count, 1).forEach((x, i) => p.later(i * 0.06, () => p.lob(x + randomBetween(-0.4, 0.4), {
-          seconds: randomBetween(1.0, 1.4), tint: 0x9ffcff, trail: ['#ffffff', '#7ff6ff', '#3fb8ff'], marker: '#7ff6ff'
+          seconds: randomBetween(1.0, 1.4), sprite: p.prop('crystalShard'), trail: ['#ffffff', '#7ff6ff', '#3fb8ff'], marker: '#7ff6ff'
         })));
         Sfx.fireballLaunch();
       }
@@ -714,7 +733,7 @@
         for (let i = 0; i < count; i++) {
           const x = i === 0 ? p.clampX(p.player.x, 1.5) : p.randomX(1.5);
           p.later(i * 0.35, () => {
-            p.lob(x, { seconds: 1.0, damage: 0, tint: 0xd9a441, trail: ['#ffe9a8', '#d9a441', '#7a5a22'] });
+            p.lob(x, { seconds: 1.0, damage: 0, sprite: p.prop('gear'), trail: ['#ffe9a8', '#d9a441', '#7a5a22'] });
             p.later(1.0, () => p.blast({ x, radius: 1.5, height: 1.9, warn: 1.1, color: '#e6b35a', sound: () => Sfx.mushroomExplosion() }));
           });
         }
@@ -825,7 +844,7 @@
         for (let i = 0; i < count; i++) {
           const x = i === 0 ? p.clampX(p.player.x, 1.2) : p.randomX(1.2);
           p.later(i * 0.3, () => {
-            p.lob(x, { seconds: 1.1, tint: 0x222222, trail: ['#555555', '#222222', '#000000'] });
+            p.lob(x, { seconds: 1.1, sprite: p.prop('inkBlob'), trail: ['#555555', '#222222', '#000000'] });
             p.later(1.1, () => p.puddle({ x, width: 2.4, seconds: 5 + stage, color: '#111111', catchSource: 'ink' }));
           });
         }
@@ -840,15 +859,17 @@
         for (let i = 0; i < count; i++) {
           const x = p.randomX(2);
           p.later(i * 0.4, () => {
-            p.lob(x, { seconds: 1.0, tint: 0xb6f36b, trail: ['#ecfccb', '#a3e635', '#4d7c0f'] });
+            p.lob(x, { seconds: 1.0, sprite: p.prop('alienEgg'), trail: ['#ecfccb', '#a3e635', '#4d7c0f'] });
             // The egg wobbles on the floor, then hatches
             p.later(1.0, () => {
-              const egg = p.quad('#bef264', 0.95, MARKER_Z + 0.02);
+              const eggArt = p.prop('alienEgg');
+              const egg = eggArt ? p.spriteQuad(eggArt, 1, MARKER_Z + 0.02) : p.quad('#bef264', 0.95, MARKER_Z + 0.02);
               p.add({
                 meshes: [egg],
                 update: (dt, self) => {
                   const wobble = Math.sin(self.age * (6 + self.age * 6)) * 0.08;
-                  p.placeQuad(egg, x - 0.4 + wobble, x + 0.4 + wobble, FLOOR_Y, FLOOR_Y + 0.75);
+                  p.placeQuad(egg, x - 0.4, x + 0.4, FLOOR_Y, FLOOR_Y + 1.0);
+                  egg.rotation.z = wobble * 1.5;
                   // Smashed by the boy before it hatches: no minion, and the Queen shrieks (her weakness)
                   const { player } = p;
                   if (player.isAttacking && Math.abs(player.x - x) < 1.3 && player.y < FLOOR_Y + 1.6) {
@@ -902,7 +923,7 @@
         const seconds = 3.5 + stage;
         p.bendPhysics({ gravityScale: (physics.gravityScale || 1) * 0.45 }, seconds);
         for (let t = 0; t < seconds; t += 0.25) p.later(t, () => p.context.particles.burst(p.randomX(0.3), 0.2, 1, '#67e8f9', 0.4, 1.2));
-        for (let i = 0; i < stage + 1; i++) p.later(0.8 + i * 0.9, () => p.lob(p.player.x + randomBetween(-1, 1), { randomColor: true, seconds: 1.1 }));
+        for (let i = 0; i < stage + 1; i++) p.later(0.8 + i * 0.9, () => p.lob(p.player.x + randomBetween(-1, 1), { sprite: p.prop('planet'), trail: ['#e0fbff', '#67e8f9', '#ffd36b'], seconds: 1.1 }));
       }
     },
 

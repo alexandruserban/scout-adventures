@@ -478,7 +478,9 @@
     const bossX = arena.start + Levels.BOSS_OFFSET;
     const boss = theme().boss;
     const picture = boss ? pictureOf(boss.kind) : null;
-    const size = 2.2;
+    // About as tall as in the game: its picture's pixels, at a creature's usual scale, times its size
+    const bossScale = level().bossSize ?? (boss ? boss.sizeScale : 1);
+    const size = picture ? (picture.height / 16) * 0.8 * bossScale : 2.2;
     if (picture) {
       context.globalAlpha = 0.6;
       context.imageSmoothingEnabled = false;
@@ -724,7 +726,14 @@
         field('y', numberInput(startTop(item), value => { item.playerStartY = value; }))
       );
     } else if (type === 'arena') {
+      const boss = theme().boss;
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
+      if (boss) {
+        // How big this level's boss is (its world's usual size unless set)
+        propertiesElement.append(field('boss size', numberInput(level().bossSize ?? boss.sizeScale, value => {
+          if (value > 0) level().bossSize = Math.round(value * 100) / 100;
+        })));
+      }
     } else {
       Object.entries(item).forEach(([key, value]) => {
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;

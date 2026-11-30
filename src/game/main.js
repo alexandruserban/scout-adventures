@@ -53,10 +53,6 @@
     hard: { hpScale: 1.25, fewerMinions: -1, trickleScale: 0.85, castIntervalScale: 0.85 },
     hardest: { hpScale: 1.5, fewerMinions: -1, trickleScale: 0.7, castIntervalScale: 0.7 }
   };
-  /** The first bosses of an adventure go easier on a new player (level 1, level 2); then normal. */
-  const FIRST_BOSSES = ['easiest', 'easy'];
-  /** The adventure's final bosses go harder: the third-to-last, second-to-last and last level. */
-  const LAST_BOSSES = ['hard', 'hard', 'hardest'];
   /** Never more minions than this at once (egg hatchlings included). */
   const MAX_MINIONS = 4;
   /**
@@ -1081,14 +1077,16 @@
   }
 
   /**
-   * Which of BOSS_SETTINGS a level's boss gets in an adventure (see FIRST_BOSSES and LAST_BOSSES).
+   * Which of BOSS_SETTINGS a level's boss gets: its own (a campaign level's bossDifficulty), or
+   * the adventure's usual one for its place (see Levels.bossDifficultyFor).
    * @param {number} number the level's number (1 = first)
    * @param {number} total how many levels the adventure has
    */
   function bossSettingFor(number, total) {
-    const fromEnd = LAST_BOSSES.length - (total - number + 1);
-    if (fromEnd >= 0 && fromEnd < LAST_BOSSES.length) return LAST_BOSSES[fromEnd];
-    return FIRST_BOSSES[number - 1] || 'normal';
+    // A campaign level may set its own (in the level editor)
+    const own = isCampaign && campaignLevels[number - 1] && campaignLevels[number - 1].bossDifficulty;
+    if (BOSS_SETTINGS[own]) return own;
+    return Levels.bossDifficultyFor(number, total);
   }
 
   /** How much easier (or harder) this level's boss goes (see BOSS_SETTINGS). */
@@ -2042,7 +2040,9 @@
 
     /** TESTING ONLY: which boss setting a level number gets in an adventure of `total` levels. */
     bossSettingFor(number, total) {
-      return bossSettingFor(number, total);
+      // The level's own (set in the level editor), read from the level file
+      const own = (loadCampaignLevels()[number - 1] || {}).bossDifficulty;
+      return BOSS_SETTINGS[own] ? own : Levels.bossDifficultyFor(number, total);
     },
 
     /** TESTING ONLY: the world last played as a test level (its id), or null. */

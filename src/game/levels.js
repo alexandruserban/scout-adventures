@@ -1368,7 +1368,26 @@
   // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
   // ==========================================
   /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
-  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize'];
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty'];
+
+  /** How hard a boss fight can be, easiest first (what each means: BOSS_SETTINGS in main.js). */
+  const BOSS_DIFFICULTIES = ['easiest', 'easy', 'normal', 'hard', 'hardest'];
+  /** The first bosses of an adventure go easier on a new player (level 1, level 2); then normal. */
+  const FIRST_BOSSES = ['easiest', 'easy'];
+  /** The adventure's final bosses go harder: the third-to-last, second-to-last and last level. */
+  const LAST_BOSSES = ['hard', 'hard', 'hardest'];
+
+  /**
+   * How hard a level's boss fight is unless its level says otherwise (a campaign level's
+   * `bossDifficulty`, set in the level editor).
+   * @param {number} number the level's number (1 = first)
+   * @param {number} total how many levels the adventure has
+   */
+  function bossDifficultyFor(number, total) {
+    const fromEnd = LAST_BOSSES.length - (total - number + 1);
+    if (fromEnd >= 0 && fromEnd < LAST_BOSSES.length) return LAST_BOSSES[fromEnd];
+    return FIRST_BOSSES[number - 1] || 'normal';
+  }
 
   /** A level's layout, ready to store (plain data, a deep copy). */
   function layoutOf(level) {
@@ -1461,6 +1480,8 @@
     createRun,
     trainingGround,
     LAYOUT_KEYS,
+    BOSS_DIFFICULTIES,
+    bossDifficultyFor,
     layoutOf,
     fromLayout,
     autoCoinsFor,

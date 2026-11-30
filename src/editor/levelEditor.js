@@ -729,6 +729,16 @@
       const boss = theme().boss;
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
       if (boss) {
+        // How hard the boss fight is (the adventure's usual one for this level unless set)
+        const usual = Levels.bossDifficultyFor(state.index + 1, state.levels.length);
+        const difficulty = document.createElement('select');
+        Levels.BOSS_DIFFICULTIES.forEach(id => difficulty.add(new Option(id.toUpperCase(), id)));
+        difficulty.value = level().bossDifficulty || usual;
+        difficulty.addEventListener('change', () => edit(() => {
+          if (difficulty.value === usual) delete level().bossDifficulty;
+          else level().bossDifficulty = difficulty.value;
+        }));
+        propertiesElement.append(field('boss fight', difficulty));
         // How big this level's boss is (its world's usual size unless set)
         propertiesElement.append(field('boss size', numberInput(level().bossSize ?? boss.sizeScale, value => {
           if (value > 0) level().bossSize = Math.round(value * 100) / 100;

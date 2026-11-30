@@ -553,8 +553,8 @@
 
     /**
      * Walking into the end of its ledge, a creature that may (canDropOffLedges) steps off it, falls
-     * to the ground below and patrols that instead. Never into a pit, and never when it was its
-     * patch (leashTo) rather than the ledge that stopped it. Returns true if it stepped off.
+     * to the next ledge or the ground below and patrols that instead. Never into a pit, and never
+     * when it was its patch (leashTo) rather than the ledge that stopped it. Returns true if it stepped off.
      */
     dropOffLedge(direction) {
       const { surface, world } = this;
@@ -562,8 +562,9 @@
       const ledgeEnd = direction > 0 ? surface.right - LEVEL_MARGIN : surface.left + LEVEL_MARGIN;
       if (Math.abs(this.x - ledgeEnd) > 0.05) return false;
       const stepX = direction > 0 ? surface.right + 0.3 : surface.left - 0.3;
-      const below = world.terrain.landingSurfaceAt(stepX, surface.top - 0.1, false);
-      if (!below || !below.isGround) return false;
+      // The first still, solid surface below (a lower ledge or the ground); nothing there is a pit
+      const below = world.terrain.standingSurfaceAt(stepX, surface.top - 0.15);
+      if (!below || below === surface) return false;
       if (this.leash && Math.abs(stepX - this.leash.homeX) > this.leash.range) return false;
       this.surface = below;
       this.floorY = below.top;

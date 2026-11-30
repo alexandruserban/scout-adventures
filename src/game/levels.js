@@ -1368,7 +1368,7 @@
   // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
   // ==========================================
   /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
-  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX'];
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY'];
 
   /** A level's layout, ready to store (plain data, a deep copy). */
   function layoutOf(level) {
@@ -1378,6 +1378,9 @@
     });
     return layout;
   }
+
+  /** A trap or egg put at height y stands on a surface this far below it at most (it's snapped there in the editor). */
+  const STAND_TOLERANCE = 0.3;
 
   /** The highest stretch of ground under x, or null over a pit. */
   function groundUnder(ground, x) {
@@ -1398,16 +1401,34 @@
    */
   function fromLayout(theme, layout, position = 0) {
     const copy = layoutOf(layout);
-    const standOnGround = spot => {
-      const segment = groundUnder(copy.ground, spot.x);
-      return segment ? { ...spot, height: segment[2] || 0, left: segment[0], right: segment[1] } : spot;
+    // What traps and eggs can stand on: the ground and every still, solid ledge
+    const surfaces = [
+      ...copy.ground.map(([left, right, height = 0]) => ({ left, right, top: height })),
+      ...(copy.platforms || []).filter(platform => !platform.move && !platform.bouncy && !platform.crumble)
+        .map(platform => ({ left: platform.x, right: platform.x + platform.width, top: platform.y }))
+    ];
+    /** The surface under x at (or just below) height y; with no y, the ground (as older layouts had it). */
+    const surfaceAt = (x, y) => {
+      if (!Number.isFinite(y)) {
+        const segment = groundUnder(copy.ground, x);
+        return segment ? { left: segment[0], right: segment[1], top: segment[2] || 0 } : null;
+      }
+      let best = null;
+      surfaces.forEach(surface => {
+        if (x >= surface.left && x <= surface.right && surface.top <= y + STAND_TOLERANCE && (!best || surface.top > best.top)) best = surface;
+      });
+      return best || surfaceAt(x);
     };
-    const specialTraps = (copy.specialTraps || []).map(standOnGround).sort((a, b) => a.x - b.x);
+    const standOn = spot => {
+      const surface = surfaceAt(spot.x, spot.y);
+      return surface ? { ...spot, height: surface.top, left: surface.left, right: surface.right } : spot;
+    };
+    const specialTraps = (copy.specialTraps || []).map(standOn).sort((a, b) => a.x - b.x);
     const traps = (copy.traps || []).map(trap => {
-      const segment = groundUnder(copy.ground, trap.x + trap.width / 2);
-      return segment ? { ...trap, height: segment[2] || 0 } : trap;
+      const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
+      return surface ? { ...trap, height: surface.top } : trap;
     });
-    const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: (standOnGround(egg).height) || 0 }));
+    const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
     const enemies = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
     const boss = theme.boss && {
       ...theme.boss,

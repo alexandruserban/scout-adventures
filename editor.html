@@ -50,7 +50,7 @@
       <button id="btn-play" class="accent" title="Play this level in the game (a new tab)">▶ Play test</button>
       <button id="btn-play-boss" title="Play this level's boss fight">⚔ Boss</button>
       <button id="btn-save" class="accent" title="Save every level into src/campaign/campaignLevels.js (Ctrl+S)">💾 Save</button>
-      <button id="btn-download" title="Download campaignLevels.js instead">⬇</button>
+      <button id="btn-download" title="Save a copy somewhere else (downloads campaignLevels.js)">⬇ Save a copy</button>
     </div>
   </header>
 
@@ -78,8 +78,8 @@
         <b>Drag empty space</b> (or the wheel) to scroll, <b>Ctrl + wheel</b> to zoom.</p>
         <p><b>Ctrl+C</b> copies, <b>Ctrl+X</b> cuts, <b>Ctrl+V</b> pastes where the mouse points (even in another level).
         <b>Del</b> removes, <b>Ctrl+D</b> duplicates, <b>arrows</b> nudge (<b>Shift</b>: ×10), <b>Esc</b> back to Select.</p>
-        <p>Monsters go anywhere: drag them freely (or <b>arrows</b>). In the game each drops from the sky onto the first ledge or ground below its spot, shown by a dotted line. Traps and eggs always stand on the ground below them.</p>
-        <p><b>Save</b> writes <code>src/campaign/campaignLevels.js</code> (pick that file the first time). Unsaved edits are kept in the browser.</p>
+        <p>Monsters go anywhere: drag them freely (or <b>arrows</b>). In the game each drops from the sky onto the first ledge or ground below its spot, shown by a dotted line; <b>dropOffChance %</b> is how likely it is to step off the end of that ledge onto a lower one (never into a hole). Traps and eggs stand on the ledge or ground they're put on (drag them up onto a ledge, or <b>↑ / ↓</b>); hearts and the start go anywhere.</p>
+        <p><b>Save</b> writes the game's campaign (<code>src/campaign/campaignLevels.js</code>) straight away when the editor is opened through the game's server (<code>node tools/serve.js</code>, then <code>localhost:8080/editor.html</code>); opened as a file, it asks for that file once. Unsaved edits are kept in the browser.</p>
       </section>
     </aside>
   </main>

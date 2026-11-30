@@ -560,6 +560,11 @@
     nextLevelTimer = 0;
 
     player.reset(level.playerStartX, maxHp);
+    // A start set higher up (a campaign level): he drops in from there onto whatever is below
+    if (Number.isFinite(level.playerStartY)) {
+      player.y = Config.GROUND_Y + level.playerStartY;
+      player.isGrounded = false;
+    }
     player.hp = Math.min(hp, maxHp);
     player.setBounds(0, level.arena.end);
     cameraController.setBounds(0, level.arena.end);
@@ -904,8 +909,9 @@
     // Never right on top of the boy (he may have run ahead): a few steps further on (but one put
     // on a ledge by hand stays on it)
     if (Math.abs(entry.x - player.x) < SPAWN_MIN_DISTANCE && !Number.isFinite(entry.y)) entry = { ...entry, x: player.x + SPAWN_MIN_DISTANCE };
-    // A monster placed by hand (a campaign level) lands on the very ledge or ground it was put on
-    const standOnY = Number.isFinite(entry.y) ? Config.GROUND_Y + entry.y : undefined;
+    // A monster placed by hand (a campaign level) lands on the very ledge or ground it was put on,
+    // unless it isn't allowed on ledges: then it drops to the ground
+    const standOnY = Number.isFinite(entry.y) && entry.allowLedges !== false ? Config.GROUND_Y + entry.y : undefined;
     const options = { x: entry.x, onDefeated: onEnemyDefeated, allowLedges, standOnY };
     let enemy;
     if (entry.kind === 'mushroom') {
@@ -926,7 +932,9 @@
     // It guards its own patch (flyers already keep to their stretch of sky)
     if (enemy.leashTo) enemy.leashTo(enemy.x, LEVEL_ROAM_DISTANCE);
     // Some walk off the end of their ledge and carry on down on the ground
-    enemy.canDropOffLedges = Math.random() < LEDGE_DROP_CHANCE;
+    // (A campaign monster may have its own chance, in percent, see the level editor)
+    const dropChance = Number.isFinite(entry.dropOffChance) ? entry.dropOffChance / 100 : LEDGE_DROP_CHANCE;
+    enemy.canDropOffLedges = Math.random() < dropChance;
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
     addEnemy(enemy);

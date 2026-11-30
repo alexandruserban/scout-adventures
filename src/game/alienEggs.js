@@ -68,12 +68,14 @@
      */
     constructor(context, eggs = []) {
       this.context = context;
-      this.eggs = eggs.map(({ x }) => {
+      this.eggs = eggs.map(({ x, height: standHeight }) => {
         const sprite = eggSprite(true);
         const mesh = createSpriteMesh(sprite, PIXEL_SCALE * SPRITE_SCALE);
         const width = sprite.width * PIXEL_SCALE * SPRITE_SCALE;
         const height = sprite.height * PIXEL_SCALE * SPRITE_SCALE;
-        const y = context.terrain ? context.terrain.groundTopAt(x) : Forest.Config.GROUND_Y;
+        // On the ledge or ground the level puts it on (or the ground under it)
+        const y = Number.isFinite(standHeight) ? Forest.Config.GROUND_Y + standHeight
+          : (context.terrain ? context.terrain.groundTopAt(x) : Forest.Config.GROUND_Y);
         context.scene.add(mesh);
         const egg = { x, y, width, height, mesh, state: 'waiting', timer: 0, time: Math.random() * 10 };
         this.place(egg);

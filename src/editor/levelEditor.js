@@ -16,6 +16,8 @@
   /** Shared with the game (see main.js): the levels a PLAY TEST plays. */
   const DRAFT_STORAGE_KEY = 'forest-pixel-adventure.campaignDraft';
   const FILE_NAME = 'campaignLevels.js';
+  /** Where tools/serve.js takes the campaign file to write it into the game (see saveThroughServer). */
+  const SAVE_URL = 'api/campaign-levels';
   /** Pixels per world unit: the zoom. */
   const ZOOM_LEVELS = [8, 12, 16, 24, 32, 40, 48, 64];
   /** The ground's earth is drawn this deep under its grass line. */
@@ -38,6 +40,8 @@
   /** The Monster Forge monsters' power never goes above this (see Forest.Levels). */
   const MAX_POWER = 10;
   const SKY_KINDS = ['nutling', 'thornback', 'gloomwing', 'jelly'];
+  /** A monster's chance (percent) of stepping off its ledge, unless it has its own (see main.js). */
+  const DROP_OFF_CHANCE = 30;
 
   const canvas = document.getElementById('canvas');
   const context = canvas.getContext('2d');
@@ -157,8 +161,33 @@
     }
   };
 
+  /**
+   * Opened through the game's own little server (node tools/serve.js): it writes the campaign file
+   * itself, so SAVE needs no file picker. Returns true when it did.
+   */
+  async function saveThroughServer(text) {
+    if (!/^https?:$/.test(window.location.protocol)) return false;
+    try {
+      const response = await fetch(SAVE_URL, { method: 'PUT', headers: { 'Content-Type': 'text/javascript' }, body: text });
+      if (!response.ok) {
+        if (response.status !== 404) say(`The server would not save: ${await response.text()}`, 'error');
+        return false;
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   async function saveToFile() {
     const text = fileText();
+    if (await saveThroughServer(text)) {
+      savedText = text;
+      storeDraft();
+      say(`Saved ${state.levels.length} levels into the game's campaign (src/campaign/${FILE_NAME}).`);
+      refreshStatus();
+      return;
+    }
     if (!window.showSaveFilePicker) {
       download(text);
       say('This browser can\'t save into files: downloaded instead. Put it in src/campaign/.');
@@ -305,6 +334,18 @@
     return groundTopAt(x) ?? 0;
   }
 
+  /** Where a trap or egg stands: the surface it was put on (`y`), or the ground under it (older entries). */
+  const trapTop = (item, x = item.x) => (Number.isFinite(item.y) ? item.y : groundTopAt(x) ?? 0);
+  /** The start's height: where it was put, or the ground there. */
+  const startTop = lv => (Number.isFinite(lv.playerStartY) ? lv.playerStartY : groundTopAt(lv.playerStartX ?? 2) ?? 0);
+
+  /** The next surface a trap can stand on above (direction > 0) or below the height `top` at x. */
+  function nextSurface(x, top, direction) {
+    const tops = standingSurfacesAt(x);
+    const next = direction > 0 ? tops.find(other => other > top + 0.01) : [...tops].reverse().find(other => other < top - 0.01);
+    return next !== undefined ? next : top;
+  }
+
   /** A monster's height: where it was put, or (older entries) the ground under it. */
   const enemyTop = enemy => (Number.isFinite(enemy.y) ? enemy.y : groundTopAt(enemy.x) ?? 0);
 
@@ -333,10 +374,10 @@
       case 'coin': return { left: item.x - 0.25, right: item.x + 0.25, bottom: item.y - 0.25, top: item.y + 0.25 };
       case 'heart': return { left: item.x - 0.3, right: item.x + 0.3, bottom: item.y + 0.3, top: item.y + 0.9 };
       case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: enemyTop(item), top: enemyTop(item) + 1 };
-      case 'spike': return { left: item.x, right: item.x + item.width, bottom: ground(item.x + item.width / 2), top: ground(item.x + item.width / 2) + 0.5 };
-      case 'special': return { left: item.x - 0.45, right: item.x + 0.45, bottom: ground(item.x), top: ground(item.x) + 1.4 };
-      case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: ground(item.x), top: ground(item.x) + 0.9 };
-      case 'start': return { left: item.playerStartX - 0.35, right: item.playerStartX + 0.35, bottom: ground(item.playerStartX), top: ground(item.playerStartX) + 1.3 };
+      case 'spike': return { left: item.x, right: item.x + item.width, bottom: trapTop(item, item.x + item.width / 2), top: trapTop(item, item.x + item.width / 2) + 0.5 };
+      case 'special': return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
+      case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
+      case 'start': return { left: (item.playerStartX ?? 2) - 0.35, right: (item.playerStartX ?? 2) + 0.35, bottom: startTop(item), top: startTop(item) + 1.3 };
       case 'arena': return { left: item.start, right: item.end, bottom: ARENA_HANDLE_Y, top: ARENA_HANDLE_Y + 0.8 };
       default: return null;
     }
@@ -526,7 +567,7 @@
     const ground = x => groundTopAt(x) ?? 0;
     const lv = level();
     (lv.traps || []).forEach(trap => {
-      const top = ground(trap.x + trap.width / 2);
+      const top = trapTop(trap, trap.x + trap.width / 2);
       context.fillStyle = '#c3ccd6';
       const count = Math.max(1, Math.round(trap.width / 0.4));
       for (let i = 0; i < count; i++) {
@@ -540,12 +581,12 @@
       }
     });
     (lv.specialTraps || []).forEach(spot => {
-      const top = ground(spot.x);
+      const top = trapTop(spot);
       rect(spot.x - 0.45, top, spot.x + 0.45, top + 1.4, 'rgba(255, 150, 40, 0.5)', '#ff9628');
       text('⚠', spot.x, top + 0.55, '#fff', 'center', Math.max(9, state.zoom * 0.45));
     });
     (lv.eggs || []).forEach(egg => {
-      const top = ground(egg.x);
+      const top = trapTop(egg);
       context.fillStyle = '#7ac84a';
       context.beginPath();
       context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
@@ -554,7 +595,8 @@
     (lv.enemies || []).forEach(enemy => {
       const top = enemyTop(enemy);
       // Above a ledge or the ground: a dotted line shows where it will land in the game
-      const landing = standingTopBelow(enemy.x, top);
+      // (Not allowed on ledges: it drops all the way to the ground)
+      const landing = enemy.allowLedges === false ? groundTopAt(enemy.x) ?? 0 : standingTopBelow(enemy.x, top);
       if (top - landing > 0.05) {
         context.setLineDash([3, 3]);
         context.strokeStyle = '#9ad0ff';
@@ -591,7 +633,7 @@
     });
     // Where the boy starts
     const startX = lv.playerStartX ?? 2;
-    const top = ground(startX);
+    const top = startTop(lv);
     rect(startX - 0.3, top, startX + 0.3, top + 1.3, '#4f8ad8', '#9ad0ff');
     text('START', startX, top + 1.5, '#9ad0ff');
   }
@@ -695,18 +737,24 @@
         field('height', numberInput(item[2] || 0, value => { item[2] = value; }))
       );
     } else if (type === 'start') {
-      propertiesElement.append(field('x', numberInput(item.playerStartX ?? 2, value => { item.playerStartX = value; })));
+      propertiesElement.append(
+        field('x', numberInput(item.playerStartX ?? 2, value => { item.playerStartX = value; })),
+        field('y', numberInput(startTop(item), value => { item.playerStartY = value; }))
+      );
     } else if (type === 'arena') {
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
     } else {
       Object.entries(item).forEach(([key, value]) => {
         if (type === 'platform' && (key === 'island' || key === 'bounce')) return;
+        if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
             if (kind === 'mutant' && !item.power) item.power = defaultPower(item.x);
             if (kind !== 'mutant') delete item.power;
           })));
+        } else if (key === 'dropOffChance' && type === 'enemy') {
+          propertiesElement.append(field('dropOffChance %', numberInput(value, number => { item.dropOffChance = Math.max(0, Math.min(100, Math.round(number))); }, 5)));
         } else if (typeof value === 'number') {
           propertiesElement.append(field(key, numberInput(value, number => { item[key] = number; })));
         } else if (typeof value === 'boolean') {
@@ -725,8 +773,13 @@
           propertiesElement.append(field(key, area));
         }
       });
-      if (type === 'enemy' && item.allowLedges === undefined && !Number.isFinite(item.y)) {
-        propertiesElement.append(field('allowLedges', checkbox(false, checked => { item.allowLedges = checked; })));
+      // On by default: it may stand on the ledge it's put on (off: it always drops to the ground)
+      if (type === 'enemy' && item.allowLedges === undefined) {
+        propertiesElement.append(field('allowLedges', checkbox(true, checked => { item.allowLedges = checked; })));
+      }
+      // How likely it is to step off the end of its ledge onto a lower ledge or the ground (never into a pit)
+      if (type === 'enemy' && item.dropOffChance === undefined) {
+        propertiesElement.append(field('dropOffChance %', numberInput(DROP_OFF_CHANCE, number => { item.dropOffChance = Math.max(0, Math.min(100, Math.round(number))); }, 5)));
       }
       if (type === 'platform') {
         // Thick: looks like the ground (the world's surface, earth and a stepped bottom), with trees and flowers
@@ -896,15 +949,19 @@
       if (atPointer) item.y = snap(y);
     } else if (type === 'spike') {
       item.x = atPointer ? snap(x - item.width / 2) : item.x + item.width + 1;
+      item.y = standingTopBelow(item.x + item.width / 2, atPointer ? y : trapTop(clipboard.item, clipboard.item.x + item.width / 2) + 0.3);
+      delete item.height;
     } else if (type === 'coin') {
       item.x = atPointer ? snap(x) : item.x + 0.7;
       if (atPointer) item.y = snap(y);
     } else if (type === 'heart') {
       item.x = atPointer ? snap(x) : item.x + 1;
-      item.y = surfaceBelow(item.x, atPointer ? y : item.y + 0.5);
+      if (atPointer) item.y = snap(y);
     } else {
       item.x = atPointer ? snap(x) : item.x + 1;
       if (type === 'enemy' && atPointer) item.y = snap(y);
+      // Traps and eggs stand on the ledge (or ground) under where they go
+      if (type === 'special' || type === 'egg') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
       const list = listOf(type);
@@ -952,11 +1009,18 @@
         item[2] = (item[2] || 0) + dy;
       } else if (type === 'start') {
         item.playerStartX = (item.playerStartX ?? 2) + dx;
+        if (dy) item.playerStartY = snap(startTop(item) + dy);
       } else if (type === 'arena') {
         moveArena(dx);
       } else {
         item.x += dx;
         if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
+        // A trap or egg hops to the next surface up or down, or stays on its own as it slides along
+        if (['spike', 'special', 'egg'].includes(type)) {
+          const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
+          item.y = dy ? nextSurface(centerX, trapTop(item, centerX), dy) : standingTopBelow(centerX, trapTop(item, centerX) + 0.3);
+          delete item.height;
+        }
         // A monster hops to the next surface up or down, or stays on its own as it slides along
         if (type === 'enemy') item.y = snap(enemyTop(item) + dy);
       }
@@ -971,16 +1035,16 @@
     if (tool === 'ground') item = [snap(x - 2), snap(x + 2), Math.max(0, snap(y))];
     else if (tool === 'platform') item = { x: snap(x - 1.5), y: snap(y), width: 3 };
     else if (tool === 'coin') item = { x: snap(x), y: snap(y) };
-    else if (tool === 'heart') item = { x: snap(x), y: surfaceBelow(x, y) };
+    else if (tool === 'heart') item = { x: snap(x), y: snap(y) };
     else if (tool === 'enemy') {
       const kind = enemyKindSelect.value;
       // It stands on the ledge (or the ground) under where it was put
       // Anywhere: in the game it drops from the sky onto the first surface below this spot
-      item = { kind, x: snap(x), y: snap(y) };
+      item = { kind, x: snap(x), y: snap(y), allowLedges: true };
       if (kind === 'mutant') item.power = defaultPower(x);
-    } else if (tool === 'spike') item = { x: snap(x - 1), width: 2, height: top, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
-    else if (tool === 'special') item = { x: snap(x), phase: Math.round(Math.random() * 100) / 100 };
-    else if (tool === 'egg') item = { x: snap(x) };
+    } else if (tool === 'spike') item = { x: snap(x - 1), y: standingTopBelow(x, y), width: 2, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
+    else if (tool === 'special') item = { x: snap(x), y: standingTopBelow(x, y), phase: Math.round(Math.random() * 100) / 100 };
+    else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
     if (!item) return;
     const type = tool;
     edit(() => {
@@ -1114,11 +1178,22 @@
         break;
       case 'heart':
         item.x = snap(original.x + dx);
-        item.y = surfaceBelow(item.x, original.y + dy + 0.5);
+        item.y = snap(original.y + dy);
         break;
       case 'start':
         item.playerStartX = snap((original.playerStartX ?? 2) + dx);
+        item.playerStartY = snap(startTop(original) + dy);
         break;
+      case 'spike':
+      case 'special':
+      case 'egg': {
+        // Along, and onto whatever ledge (or ground) is under the pointer
+        item.x = snap(original.x + dx);
+        const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
+        item.y = standingTopBelow(centerX, trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy + 0.3);
+        delete item.height;
+        break;
+      }
       case 'arena': {
         const shift = snap(original.start + dx) - level().arena.start;
         moveArena(shift);
@@ -1128,7 +1203,6 @@
         // Anywhere, on both axes (it lands on the first surface below, see drawThings)
         item.x = snap(original.x + dx);
         item.y = snap(enemyTop(original) + dy);
-        delete item.allowLedges;
         break;
       default:
         item.x = snap(original.x + dx);

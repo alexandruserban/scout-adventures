@@ -275,6 +275,31 @@
     return best === null ? 0 : best;
   }
 
+  /**
+   * The surfaces a monster can stand on at x, lowest first: the ground and every still, solid
+   * ledge (moving, bouncy and crumbling ones can't carry one, as in the game).
+   */
+  function standingSurfacesAt(x) {
+    const tops = [];
+    const ground = groundTopAt(x);
+    if (ground !== null) tops.push(ground);
+    level().platforms.forEach(platform => {
+      if (platform.move || platform.bouncy || platform.crumble) return;
+      if (x >= platform.x && x <= platform.x + platform.width) tops.push(platform.y);
+    });
+    return [...new Set(tops)].sort((a, b) => a - b);
+  }
+
+  /** Where a monster dropped at (x, y) stands: the highest surface at or just below y (the ground over nothing). */
+  function standingTopBelow(x, y) {
+    const below = standingSurfacesAt(x).filter(top => top <= y + 0.3);
+    if (below.length) return below[below.length - 1];
+    return groundTopAt(x) ?? 0;
+  }
+
+  /** A monster's height: where it was put, or (older entries) the ground under it. */
+  const enemyTop = enemy => (Number.isFinite(enemy.y) ? enemy.y : groundTopAt(enemy.x) ?? 0);
+
   /** The box (world units) a piece takes up, for clicking and outlining it. */
   function boxOf(type, item) {
     const ground = x => groundTopAt(x) ?? 0;
@@ -283,7 +308,7 @@
       case 'platform': return { left: item.x, right: item.x + item.width, bottom: item.y - LEDGE_THICKNESS, top: item.y + 0.05 };
       case 'coin': return { left: item.x - 0.25, right: item.x + 0.25, bottom: item.y - 0.25, top: item.y + 0.25 };
       case 'heart': return { left: item.x - 0.3, right: item.x + 0.3, bottom: item.y + 0.3, top: item.y + 0.9 };
-      case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: ground(item.x), top: ground(item.x) + 1 };
+      case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: enemyTop(item), top: enemyTop(item) + 1 };
       case 'spike': return { left: item.x, right: item.x + item.width, bottom: ground(item.x + item.width / 2), top: ground(item.x + item.width / 2) + 0.5 };
       case 'special': return { left: item.x - 0.45, right: item.x + 0.45, bottom: ground(item.x), top: ground(item.x) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: ground(item.x), top: ground(item.x) + 0.9 };
@@ -482,7 +507,7 @@
       context.fill();
     });
     (lv.enemies || []).forEach(enemy => {
-      const top = ground(enemy.x);
+      const top = enemyTop(enemy);
       const picture = pictureOf(enemy.kind);
       if (picture) {
         context.imageSmoothingEnabled = false;
@@ -497,7 +522,7 @@
         context.fill();
         text(enemy.kind === 'mutant' ? `M${enemy.power || ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
       }
-      if (enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
+      if (!Number.isFinite(enemy.y) && enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
     });
     (lv.heartSpots || []).forEach(spot => text('♥', spot.x, spot.y + 0.35, '#ff5a72', 'center', Math.max(10, state.zoom * 0.6)));
     context.fillStyle = '#ffd84a';
@@ -641,7 +666,7 @@
           propertiesElement.append(field(key, area));
         }
       });
-      if (type === 'enemy' && item.allowLedges === undefined) {
+      if (type === 'enemy' && item.allowLedges === undefined && !Number.isFinite(item.y)) {
         propertiesElement.append(field('allowLedges', checkbox(false, checked => { item.allowLedges = checked; })));
       }
       if (type === 'platform') {
@@ -796,6 +821,7 @@
       item.y = surfaceBelow(item.x, atPointer ? y : item.y + 0.5);
     } else {
       item.x = atPointer ? snap(x) : item.x + 1;
+      if (type === 'enemy') item.y = standingTopBelow(item.x, atPointer ? y : enemyTop(item) + 0.5);
     }
     edit(() => {
       const list = listOf(type);
@@ -848,8 +874,17 @@
       } else {
         item.x += dx;
         if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
+        // A monster hops to the next surface up or down, or stays on its own as it slides along
+        if (type === 'enemy') item.y = dy ? nextSurface(item.x, enemyTop(item), dy) : standingTopBelow(item.x, enemyTop(item));
       }
     });
+  }
+
+  /** The next surface a monster can stand on above (direction > 0) or below the height `top` at x. */
+  function nextSurface(x, top, direction) {
+    const tops = standingSurfacesAt(x);
+    const next = direction > 0 ? tops.find(other => other > top + 0.01) : [...tops].reverse().find(other => other < top - 0.01);
+    return next !== undefined ? next : top;
   }
 
   /** Put a new piece of the current tool's kind at (x, y). */
@@ -863,9 +898,9 @@
     else if (tool === 'heart') item = { x: snap(x), y: surfaceBelow(x, y) };
     else if (tool === 'enemy') {
       const kind = enemyKindSelect.value;
-      item = { kind, x: snap(x) };
+      // It stands on the ledge (or the ground) under where it was put
+      item = { kind, x: snap(x), y: standingTopBelow(x, y) };
       if (kind === 'mutant') item.power = defaultPower(x);
-      if (y > top + 1.5) item.allowLedges = true;
     } else if (tool === 'spike') item = { x: snap(x - 1), width: 2, height: top, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
     else if (tool === 'special') item = { x: snap(x), phase: Math.round(Math.random() * 100) / 100 };
     else if (tool === 'egg') item = { x: snap(x) };
@@ -1004,6 +1039,12 @@
         moveArena(shift);
         break;
       }
+      case 'enemy':
+        // Onto whatever ledge (or ground) is under the pointer
+        item.x = snap(original.x + dx);
+        item.y = standingTopBelow(item.x, enemyTop(original) + dy + 0.5);
+        delete item.allowLedges;
+        break;
       default:
         item.x = snap(original.x + dx);
     }

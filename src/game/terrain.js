@@ -16,6 +16,8 @@
   /** Monsters only land on ledges at least this wide, and no higher than this. */
   const LANDING_MIN_WIDTH = 2.4;
   const LANDING_MAX_HEIGHT = 5;
+  /** A hand-placed monster's height may be this far off the top of the surface it was put on. */
+  const STANDING_TOLERANCE = 0.3;
   /** A crumbling ledge shakes this long under the boy before it falls, and is back this long after. */
   const CRUMBLE_SHAKE_SECONDS = 0.5;
   const CRUMBLE_RETURN_SECONDS = 3.2;
@@ -207,6 +209,21 @@
         const isRoomyLedge = !surface.isGround && !surface.move && !surface.isBouncy && !surface.isCrumbly
           && surface.width >= LANDING_MIN_WIDTH && surface.top <= LANDING_MAX_HEIGHT;
         if (!surface.isGround && !(allowLedges && (isRoomyLedge || surface.isIsland))) continue;
+        if (!best || surface.top > best.top) best = surface;
+      }
+      return best;
+    }
+
+    /**
+     * Where a monster placed by hand (a campaign level, see editor.html) stands: the highest still,
+     * solid surface at x whose top is at or a little below `top` (the ground counts as one too).
+     * Moving, bouncy and crumbling ledges never carry one. Null over a pit.
+     */
+    standingSurfaceAt(x, top) {
+      let best = null;
+      for (const surface of this.surfaces) {
+        if (x < surface.left || x > surface.right || surface.top > top + STANDING_TOLERANCE) continue;
+        if (surface.move || surface.isBouncy || surface.isCrumbly) continue;
         if (!best || surface.top > best.top) best = surface;
       }
       return best;

@@ -144,8 +144,10 @@
      *   start mid-air with this motion instead of dropping from the sky
      * @param {number} [options.sizeScale] makes it bigger (bosses)
      * @param {boolean} [options.allowLedges] false: it always lands on the ground, never on a ledge
+     * @param {number} [options.standOnY] lands on the surface (a ledge or the ground) at this height
+     *   instead (a monster placed by hand in a campaign level)
      */
-    constructor(world, { kind, frames, x, stats, spriteScale, fallFrame, colors, onDefeated, launch, sizeScale = 1, allowLedges = true }) {
+    constructor(world, { kind, frames, x, stats, spriteScale, fallFrame, colors, onDefeated, launch, sizeScale = 1, allowLedges = true, standOnY }) {
       this.world = world;
       this.scene = world.scene;
       this.particles = world.particles;
@@ -183,7 +185,8 @@
       // It lands on whatever is under it (the ground or a ledge) and roams only that stretch,
       // so it never wanders into a pit or off a ledge
       const surface = world.terrain
-        ? world.terrain.landingSurfaceAt(x, launch ? launch.y : Infinity, allowLedges) || world.terrain.nearestGround(x)
+        ? (standOnY !== undefined && !launch ? world.terrain.standingSurfaceAt(x, standOnY) : world.terrain.landingSurfaceAt(x, launch ? launch.y : Infinity, allowLedges))
+          || world.terrain.nearestGround(x)
         : { left: LEVEL_START_X, right: LEVEL_END_X, top: GROUND_Y };
       /** Height of the ground or ledge it stands on. */
       this.floorY = surface.top;

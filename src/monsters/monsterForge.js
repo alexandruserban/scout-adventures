@@ -122,7 +122,7 @@
      * @param {{hp:number, damage:number, speed:number}} [options.stats] defaults to statsFor(genome)
      * @param {{y:number, velocityX:number, velocityY:number}} [options.launch] start mid-air instead of falling
      */
-    constructor(world, { genome, x, stats, onDefeated, launch, sizeScale, allowLedges }) {
+    constructor(world, { genome, x, stats, onDefeated, launch, sizeScale, allowLedges, standOnY }) {
       const art = acquireArt(genome);
       super(world, {
         kind: 'monster',
@@ -135,7 +135,8 @@
         onDefeated,
         launch,
         sizeScale,
-        allowLedges
+        allowLedges,
+        standOnY
       });
       this.artKey = art.key;
       this.genome = genome;

@@ -901,12 +901,15 @@
     // About half of them may come down on a ledge above, the rest land on the ground
     // The level may say where it lands (on a sky island, or under one); otherwise it's a coin toss
     const allowLedges = entry.allowLedges !== undefined ? entry.allowLedges : Math.random() < LEDGE_LANDING_CHANCE;
-    // Never right on top of the boy (he may have run ahead): a few steps further on
-    if (Math.abs(entry.x - player.x) < SPAWN_MIN_DISTANCE) entry = { ...entry, x: player.x + SPAWN_MIN_DISTANCE };
-    const options = { x: entry.x, onDefeated: onEnemyDefeated, allowLedges };
+    // Never right on top of the boy (he may have run ahead): a few steps further on (but one put
+    // on a ledge by hand stays on it)
+    if (Math.abs(entry.x - player.x) < SPAWN_MIN_DISTANCE && !Number.isFinite(entry.y)) entry = { ...entry, x: player.x + SPAWN_MIN_DISTANCE };
+    // A monster placed by hand (a campaign level) lands on the very ledge or ground it was put on
+    const standOnY = Number.isFinite(entry.y) ? Config.GROUND_Y + entry.y : undefined;
+    const options = { x: entry.x, onDefeated: onEnemyDefeated, allowLedges, standOnY };
     let enemy;
     if (entry.kind === 'mushroom') {
-      enemy = new Forest.EvilMushroom(world, { x: entry.x, patrolDistance: LEVEL_PATROL_DISTANCE, allowLedges }, onEnemyDefeated);
+      enemy = new Forest.EvilMushroom(world, { x: entry.x, patrolDistance: LEVEL_PATROL_DISTANCE, allowLedges, standOnY }, onEnemyDefeated);
     } else if (entry.kind === 'mutant') {
       // A new random monster every time, so the scrapbook keeps filling up
       // The future-tech worlds are crawling with cybernetic mutants

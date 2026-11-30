@@ -32,13 +32,15 @@
   const PROJECTILE_MARGIN = 0.1;
 
   /** A platform's surface, from its level data. */
-  function createPlatform({ x, y, width, bouncy = false, move = null, crumble = false, island = false, thickness = 0 }) {
+  function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0 }) {
     return {
       left: x,
       right: x + width,
       top: y,
       isGround: false,
       isBouncy: bouncy,
+      /** How high a trampoline flings the boy: 1 (the usual), 2 or 3. */
+      bounceLevel: bounce,
       move,
       isCrumbly: crumble,
       /** A huge island in the sky: monsters may live on it however high it is. */

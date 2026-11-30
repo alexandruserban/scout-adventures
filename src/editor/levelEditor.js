@@ -321,6 +321,8 @@
 
   /** Ledges that can be made thick (look like the ground): not moving, bouncy or crumbling ones. */
   const canBeThick = platform => !platform.move && !platform.bouncy && !platform.crumble;
+  /** Trampolines in the editor, by how bouncy they are (1 to 3). */
+  const BOUNCE_COLORS = ['#ff7ad9', '#ffb340', '#ff5a3a'];
 
   /** The box (world units) a piece takes up, for clicking and outlining it. */
   function boxOf(type, item) {
@@ -501,8 +503,9 @@
       if (platform.island) fill = '#7c8aa8';
       if (platform.arenaLedge) fill = '#b07ad8';
       if (platform.crumble) fill = '#d8884a';
-      if (platform.bouncy) fill = '#ff7ad9';
+      if (platform.bouncy) fill = BOUNCE_COLORS[(platform.bounce || 1) - 1] || BOUNCE_COLORS[0];
       drawLedgeBody(platform, platform.x, platform.y, fill);
+      if (platform.bouncy && platform.bounce > 1) text(`x${platform.bounce}`, platform.x + platform.width / 2, platform.y + 0.15, fill, 'center', Math.max(9, state.zoom * 0.4));
       if (platform.move) {
         const { dx = 0, dy = 0, rise } = platform.move;
         const toX = platform.x + dx;
@@ -697,7 +700,7 @@
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
     } else {
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'platform' && key === 'island') return;
+        if (type === 'platform' && (key === 'island' || key === 'bounce')) return;
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
@@ -738,6 +741,17 @@
         }
         if (item.island && item.thickness === undefined) {
           propertiesElement.append(field('thickness', numberInput(ISLAND_THICKNESS, number => { item.thickness = Math.max(0.1, number); })));
+        }
+        // How high a trampoline flings the boy: 1 (the usual), 2 or 3
+        if (item.bouncy) {
+          const select = document.createElement('select');
+          [1, 2, 3].forEach(level => select.add(new Option(`${level}${level === 1 ? ' (normal)' : level === 3 ? ' (highest)' : ''}`, String(level))));
+          select.value = String(item.bounce || 1);
+          select.addEventListener('change', () => edit(() => {
+            if (select.value === '1') delete item.bounce;
+            else item.bounce = Number(select.value);
+          }));
+          propertiesElement.append(field('bounce', select));
         }
         ['bouncy', 'crumble'].filter(key => item[key] === undefined && !item.island).forEach(key => {
           propertiesElement.append(field(key, checkbox(false, checked => { item[key] = checked; })));

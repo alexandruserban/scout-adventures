@@ -48,6 +48,8 @@
    */
   const ISLAND_DEPTH = 0.8;
   const ISLAND_TAPERS = [[0.78, 0.45], [0.5, 0.35]];
+  /** Trampolines that fling higher (bounce 2 and 3) are tinted these colours. */
+  const BOUNCE_TINTS = { 2: 0xffe08a, 3: 0xff9a7a };
   /** Roots hanging under a sky island with trees on it are this thick. */
   const ROOT_WIDTH = 0.07;
 
@@ -287,7 +289,7 @@
       });
     }
 
-    addPlatform({ x, y, width, bouncy, crumble, island, thickness }, surface) {
+    addPlatform({ x, y, width, bouncy, bounce = 1, crumble, island, thickness }, surface) {
       if (island) {
         this.addSkyIsland(x, y, width, thickness);
         return;
@@ -301,6 +303,8 @@
       const sprite = createSprite(canvas);
       this.ownTextures.push(sprite.texture);
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE);
+      // Bouncier trampolines glow warmer, so the boy can tell them apart
+      if (bouncy && BOUNCE_TINTS[bounce]) mesh.material.color.setHex(BOUNCE_TINTS[bounce]);
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);

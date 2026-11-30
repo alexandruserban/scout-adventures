@@ -77,7 +77,11 @@
   /** Speed kept per frame when sliding on ice with no button held. */
   const ICE_FRICTION = 0.985;
   /** Upward speed from landing on a bouncy (marshmallow) platform. */
-  const BOUNCE_SPEED = 15;
+  /**
+   * How hard a trampoline flings him, by its `bounce` (1 to 3, see the level editor): about 4.5,
+   * 6.8 and 9.7 high at normal gravity.
+   */
+  const BOUNCE_SPEEDS = [15, 18.5, 22];
   /** One full somersault, finishing exactly at the apex of the double jump. */
   const SOMERSAULT_SECONDS = DOUBLE_JUMP_SPEED / GRAVITY;
   const LANDING_SECONDS = 0.09;
@@ -603,7 +607,7 @@
         this.safeY = surface.top;
       }
       if (surface.isBouncy && !this.isDefeated) {
-        this.bounce();
+        this.bounce(surface.bounceLevel);
         return;
       }
       this.jumpsRemaining = MAX_JUMPS;
@@ -611,10 +615,10 @@
       if (this.isAirborne) this.land(impactSpeed);
     }
 
-    /** A marshmallow pad flings him high into the air (and gives his double jump back). */
-    bounce() {
+    /** A marshmallow pad flings him high into the air (and gives his double jump back); `level` 1 to 3 says how high. */
+    bounce(level = 1) {
       this.startRise(false);
-      this.velocityY = BOUNCE_SPEED;
+      this.velocityY = BOUNCE_SPEEDS[Math.max(1, Math.min(BOUNCE_SPEEDS.length, Math.round(level) || 1)) - 1];
       this.isGrounded = false;
       this.jumpsRemaining = MAX_JUMPS - 1;
       this.bodyMesh.rotation.z = 0;

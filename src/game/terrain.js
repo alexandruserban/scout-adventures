@@ -44,7 +44,8 @@
       /** A huge island in the sky: monsters may live on it however high it is. */
       isIsland: island,
       /** How far below the top it's solid to thrown things (see blocksProjectile). */
-      depth: island ? ISLAND_SURFACE_DEPTH + thickness : LEDGE_DEPTH,
+      // A ledge made thicker by hand (a campaign level) stops thrown things all the way down
+      depth: island ? ISLAND_SURFACE_DEPTH + thickness : Math.max(LEDGE_DEPTH, thickness),
       /** Crumbling ledges: 'solid', 'shaking' (stood on) or 'fallen' (not there), for `stateSeconds`. */
       crumbleState: 'solid',
       stateSeconds: Infinity, // long settled: no fade-in at the start

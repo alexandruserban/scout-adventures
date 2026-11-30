@@ -23,8 +23,16 @@
   /** Grab an end within this many pixels to resize instead of moving. */
   const EDGE_GRAB_PX = 7;
   const UNDO_LIMIT = 200;
-  /** Ledges are drawn this thick (world units). */
-  const LEDGE_THICKNESS = 0.35;
+  /**
+   * How thick ledges are, as in the game (see Forest.Terrain and Forest.LevelScenery): an ordinary
+   * ledge LEDGE_DEPTH unless its `thickness` says more; a sky island its surface, a slab of
+   * `thickness` and the steps tapering away under it (ISLAND_TAPERS: width share, depth share).
+   */
+  const LEDGE_DEPTH = 0.45;
+  const ISLAND_SURFACE_DEPTH = 0.5;
+  const ISLAND_THICKNESS = 0.8;
+  const ISLAND_TAPERS = [[0.78, 0.45], [0.5, 0.35]];
+  const ISLAND_DEPTH_SHARE = 1 + ISLAND_TAPERS.reduce((sum, [, share]) => sum + share, 0);
   /** Where the ARENA handle sits (world units up). */
   const ARENA_HANDLE_Y = 13;
   /** The Monster Forge monsters' power never goes above this (see Forest.Levels). */
@@ -300,12 +308,24 @@
   /** A monster's height: where it was put, or (older entries) the ground under it. */
   const enemyTop = enemy => (Number.isFinite(enemy.y) ? enemy.y : groundTopAt(enemy.x) ?? 0);
 
+  /** How far down from its top a ledge reaches. */
+  function ledgeDepth(platform) {
+    if (platform.island) return ISLAND_SURFACE_DEPTH + (platform.thickness ?? ISLAND_THICKNESS) * ISLAND_DEPTH_SHARE;
+    return Math.max(0.1, platform.thickness ?? LEDGE_DEPTH);
+  }
+
+  /** The `thickness` that makes a ledge reach `depth` down. */
+  function thicknessFor(platform, depth) {
+    if (platform.island) return Math.max(0.1, (depth - ISLAND_SURFACE_DEPTH) / ISLAND_DEPTH_SHARE);
+    return Math.max(0.1, depth);
+  }
+
   /** The box (world units) a piece takes up, for clicking and outlining it. */
   function boxOf(type, item) {
     const ground = x => groundTopAt(x) ?? 0;
     switch (type) {
       case 'ground': return { left: item[0], right: item[1], bottom: Math.min(0, item[2] || 0) - EARTH_DEPTH, top: item[2] || 0 };
-      case 'platform': return { left: item.x, right: item.x + item.width, bottom: item.y - LEDGE_THICKNESS, top: item.y + 0.05 };
+      case 'platform': return { left: item.x, right: item.x + item.width, bottom: item.y - ledgeDepth(item), top: item.y + 0.05 };
       case 'coin': return { left: item.x - 0.25, right: item.x + 0.25, bottom: item.y - 0.25, top: item.y + 0.25 };
       case 'heart': return { left: item.x - 0.3, right: item.x + 0.3, bottom: item.y + 0.3, top: item.y + 0.9 };
       case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: enemyTop(item), top: enemyTop(item) + 1 };
@@ -453,6 +473,26 @@
     });
   }
 
+  /** A ledge at its real thickness: a sky island as a slab with steps tapering away underneath. */
+  function drawLedgeBody(platform, left, top, fill) {
+    const span = platform.width;
+    if (!platform.island) {
+      rect(left, top - ledgeDepth(platform), left + span, top, fill);
+      rect(left, top - Math.min(0.12, ledgeDepth(platform)), left + span, top, 'rgba(255, 255, 255, 0.25)');
+      return;
+    }
+    const slab = platform.thickness ?? ISLAND_THICKNESS;
+    let bottom = top - ISLAND_SURFACE_DEPTH - slab;
+    rect(left, bottom, left + span, top, fill);
+    rect(left, top - 0.15, left + span, top, 'rgba(255, 255, 255, 0.25)');
+    const center = left + span / 2;
+    ISLAND_TAPERS.forEach(([share, depthShare]) => {
+      const stepDepth = slab * depthShare;
+      rect(center - (span * share) / 2, bottom - stepDepth, center + (span * share) / 2, bottom, fill);
+      bottom -= stepDepth;
+    });
+  }
+
   function drawPlatforms() {
     level().platforms.forEach(platform => {
       let fill = '#c8a070';
@@ -460,13 +500,13 @@
       if (platform.arenaLedge) fill = '#b07ad8';
       if (platform.crumble) fill = '#d8884a';
       if (platform.bouncy) fill = '#ff7ad9';
-      rect(platform.x, platform.y - LEDGE_THICKNESS, platform.x + platform.width, platform.y, fill);
+      drawLedgeBody(platform, platform.x, platform.y, fill);
       if (platform.move) {
         const { dx = 0, dy = 0, rise } = platform.move;
         const toX = platform.x + dx;
         const toY = platform.y + (rise !== undefined ? rise : dy);
         context.setLineDash([4, 3]);
-        rect(toX, toY - LEDGE_THICKNESS, toX + platform.width, toY, null, fill);
+        rect(toX, toY - ledgeDepth(platform), toX + platform.width, toY, null, fill);
         context.setLineDash([]);
         context.strokeStyle = fill;
         context.beginPath();
@@ -683,6 +723,9 @@
         propertiesElement.append(field('allowLedges', checkbox(false, checked => { item.allowLedges = checked; })));
       }
       if (type === 'platform') {
+        if (item.thickness === undefined) {
+          propertiesElement.append(field('thickness', numberInput(item.island ? ISLAND_THICKNESS : LEDGE_DEPTH, number => { item.thickness = Math.max(0.1, number); })));
+        }
         ['bouncy', 'crumble'].filter(key => item[key] === undefined).forEach(key => {
           propertiesElement.append(field(key, checkbox(false, checked => { item[key] = checked; })));
         });
@@ -930,7 +973,10 @@
   // Mouse
   // ==========================================
   /** Which end of a resizable piece is under the pointer (px), if any. */
-  function edgeUnder(type, item, px) {
+  function edgeUnder(type, item, px, py) {
+    // A ledge's bottom edge sets how thick it is
+    if (type === 'platform' && py !== undefined && Math.abs(py - toScreenY(item.y - ledgeDepth(item))) <= EDGE_GRAB_PX
+      && px > toScreenX(item.x) + EDGE_GRAB_PX && px < toScreenX(item.x + item.width) - EDGE_GRAB_PX) return 'bottom';
     let left;
     let right;
     if (type === 'ground') [left, right] = item;
@@ -968,7 +1014,7 @@
       return;
     }
     const item = selected();
-    const edge = edgeUnder(hit.type, item, event.offsetX);
+    const edge = edgeUnder(hit.type, item, event.offsetX, event.offsetY);
     state.drag = { mode: edge ? `resize-${edge}` : 'move', startX: x, startY: y, before: clone(level()), original: clone(item), moved: false };
     refreshAll();
   });
@@ -982,8 +1028,8 @@
       // Show where an end can be grabbed
       if (state.tool === 'select') {
         const hit = hitTest(x, y);
-        const edge = hit && edgeUnder(hit.type, hit.type === 'start' || hit.type === 'arena' ? null : listOf(hit.type)[hit.index], event.offsetX);
-        canvas.style.cursor = edge ? 'ew-resize' : hit ? 'move' : 'default';
+        const edge = hit && edgeUnder(hit.type, hit.type === 'start' || hit.type === 'arena' ? null : listOf(hit.type)[hit.index], event.offsetX, event.offsetY);
+        canvas.style.cursor = edge === 'bottom' ? 'ns-resize' : edge ? 'ew-resize' : hit ? 'move' : 'default';
       }
       refreshStatus();
       return;
@@ -1008,6 +1054,11 @@
 
   /** Where the dragged piece is now: its original place moved (or stretched) by (dx, dy), snapped. */
   function applyDrag(type, item, original, mode, dx, dy) {
+    if (mode === 'resize-bottom') {
+      // Thicker as the bottom edge is dragged down
+      item.thickness = Math.round(thicknessFor(item, snap(ledgeDepth(original) - dy)) * 1000) / 1000;
+      return;
+    }
     if (mode === 'resize-left' || mode === 'resize-right') {
       if (type === 'ground') {
         if (mode === 'resize-left') item[0] = Math.min(snap(original[0] + dx), item[1] - 0.5);

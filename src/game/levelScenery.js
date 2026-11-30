@@ -302,6 +302,13 @@
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);
+      // Thicker than its picture (set in the level editor): a solid block in its own colour underneath
+      const pictureDepth = (canvas.height - surfaceRow) * PIXEL_SCALE;
+      const isStill = !bouncy && !crumble && !(surface && surface.move);
+      if (isStill && thickness > pictureDepth) {
+        const extra = thickness - pictureDepth;
+        this.solidRect(bottomColorOf(canvas), width - PIXEL_SCALE * 2, extra, x + width / 2, y - pictureDepth - extra / 2 + PIXEL_SCALE, PLATFORM_Z - 0.001);
+      }
       if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });
       else if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y });
     }
@@ -416,6 +423,17 @@
       this.solidRect('#3f2819', TRUNK_WIDTH * 0.3, FILL_DEPTH, x - TRUNK_WIDTH * 0.35, this.groundTop - tileHeight - FILL_DEPTH / 2 + 0.3, EDGE_Z);
       this.solidRect('#7a5235', TRUNK_WIDTH * 0.15, FILL_DEPTH, x + TRUNK_WIDTH * 0.4, this.groundTop - tileHeight - FILL_DEPTH / 2 + 0.3, EDGE_Z);
     }
+  }
+
+  /** The colour along the bottom of a ledge's picture (the darkest solid pixel in its middle column), for blocks under it. */
+  function bottomColorOf(canvas) {
+    const context = canvas.getContext('2d');
+    const column = Math.floor(canvas.width / 2);
+    const { data } = context.getImageData(column, 0, 1, canvas.height);
+    for (let row = canvas.height - 1; row >= 0; row--) {
+      if (data[row * 4 + 3] > 200) return new THREE.Color(`rgb(${data[row * 4]}, ${data[row * 4 + 1]}, ${data[row * 4 + 2]})`);
+    }
+    return new THREE.Color('#3a2a1a');
   }
 
   /** True when a world's ground is solid all the way down (it can have hills), not floating branches or clouds. */

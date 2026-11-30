@@ -73,11 +73,11 @@
           {"x":234.872,"y":0.6,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":237.572,"y":4.779}},
           {"x":63.595,"y":0.6,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":66.295,"y":4.075}},
           {"x":118.91,"y":0.6,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":121.61,"y":3.703}},
-          {"x":314.604,"y":1.527,"width":2.726,"essential":true,"arenaLedge":true},
-          {"x":318.872,"y":2.865,"width":1.764,"essential":true,"arenaLedge":true},
-          {"x":322.838,"y":4.331,"width":1.916,"essential":true,"arenaLedge":true},
-          {"x":327.126,"y":2.897,"width":2.401,"essential":true,"arenaLedge":true},
-          {"x":331.729,"y":1.446,"width":2.042,"essential":true,"arenaLedge":true},
+          {"x":322.221,"y":1.527,"width":2.726,"essential":true,"arenaLedge":true},
+          {"x":326.489,"y":2.865,"width":1.764,"essential":true,"arenaLedge":true},
+          {"x":330.455,"y":4.331,"width":1.916,"essential":true,"arenaLedge":true},
+          {"x":334.743,"y":2.897,"width":2.401,"essential":true,"arenaLedge":true},
+          {"x":339.346,"y":1.446,"width":2.042,"essential":true,"arenaLedge":true},
           {"x":21.868,"y":1.5,"width":2},
           {"x":24.268,"y":2.68,"width":2},
           {"x":21.868,"y":3.859,"width":2},
@@ -97,7 +97,12 @@
           {"x":208.174,"y":7.702,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":214.754,"y":8.129,"width":2.045,"crumble":false},
           {"x":219.246,"y":8.207,"width":2.103,"crumble":false},
-          {"x":223.799,"y":8.207,"width":3.6}
+          {"x":223.799,"y":8.207,"width":3.6},
+          {"x":309,"y":1.4,"width":2.5},
+          {"x":311.9,"y":2.9,"width":2.5},
+          {"x":314.1,"y":5.3,"width":2.5},
+          {"x":315.8,"y":7.4,"width":2.5},
+          {"x":317.1,"y":9.6,"width":2.5}
         ],
         "traps": [
           {"x":293.86,"width":1.528,"height":0,"period":3.358,"phase":0.449}
@@ -374,8 +379,9 @@
           {"x":248.283,"y":1.247},
           {"x":278.474,"y":1.247}
         ],
-        "arena": {"start":313.283,"end":335.283},
-        "playerStartX": 2
+        "arena": {"start":320.9,"end":342.9},
+        "playerStartX": 2,
+        "bossSize": 2
       },
       {
         "world": "candy",

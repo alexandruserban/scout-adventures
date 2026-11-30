@@ -50,6 +50,11 @@
     { hpScale: 0.65, fewerMinions: 1, trickleScale: 1.5, castIntervalScale: 1.4 },
     { hpScale: 0.8, fewerMinions: 1, trickleScale: 1.25, castIntervalScale: 1.2 }
   ];
+  /**
+   * The last levels' bosses go easy too, as easy as which of the EARLY_BOSSES (1 = level 1's,
+   * 2 = level 2's): the third-to-last, the second-to-last and the last level of the adventure.
+   */
+  const LAST_BOSSES = [2, 2, 1];
   const NORMAL_BOSS = { hpScale: 1, fewerMinions: 0, trickleScale: 1, castIntervalScale: 1 };
   /** Never more minions than this at once (egg hatchlings included). */
   const MAX_MINIONS = 4;
@@ -905,8 +910,10 @@
     hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}<br>STAGE 1 OF 3 &middot; It brought little helpers!${weaknessLine}`, variant: 'boss', seconds: weaknessHint ? 5 : 3.4 });
   }
 
-  /** How much easier this level's boss goes (see EARLY_BOSSES). */
+  /** How much easier this level's boss goes (see EARLY_BOSSES and LAST_BOSSES). */
   function bossEase() {
+    const fromEnd = LAST_BOSSES.length - (runOrder.length - levelIndex);
+    if (fromEnd >= 0 && fromEnd < LAST_BOSSES.length) return EARLY_BOSSES[LAST_BOSSES[fromEnd] - 1];
     return EARLY_BOSSES[level.number - 1] || NORMAL_BOSS;
   }
 

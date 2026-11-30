@@ -568,6 +568,7 @@
     const lv = level();
     (lv.traps || []).forEach(trap => {
       const top = trapTop(trap, trap.x + trap.width / 2);
+      drawDropLine(trap.x + trap.width / 2, top);
       context.fillStyle = '#c3ccd6';
       const count = Math.max(1, Math.round(trap.width / 0.4));
       for (let i = 0; i < count; i++) {
@@ -582,11 +583,13 @@
     });
     (lv.specialTraps || []).forEach(spot => {
       const top = trapTop(spot);
+      drawDropLine(spot.x, top);
       rect(spot.x - 0.45, top, spot.x + 0.45, top + 1.4, 'rgba(255, 150, 40, 0.5)', '#ff9628');
       text('⚠', spot.x, top + 0.55, '#fff', 'center', Math.max(9, state.zoom * 0.45));
     });
     (lv.eggs || []).forEach(egg => {
       const top = trapTop(egg);
+      drawDropLine(egg.x, top);
       context.fillStyle = '#7ac84a';
       context.beginPath();
       context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
@@ -1187,10 +1190,9 @@
       case 'spike':
       case 'special':
       case 'egg': {
-        // Along, and onto whatever ledge (or ground) is under the pointer
+        // It follows the pointer freely; let go and it drops onto the ledge (or ground) below (see dropTrap)
         item.x = snap(original.x + dx);
-        const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
-        item.y = standingTopBelow(centerX, trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy + 0.3);
+        item.y = snap(trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy);
         delete item.height;
         break;
       }
@@ -1209,10 +1211,35 @@
     }
   }
 
+  /** A trap or egg let go of drops onto the first ledge or ground below where it is. */
+  function dropTrap() {
+    const item = selected();
+    const type = state.selection && state.selection.type;
+    if (!item || !['spike', 'special', 'egg'].includes(type)) return;
+    const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
+    item.y = standingTopBelow(centerX, trapTop(item, centerX));
+  }
+
+  /** While a trap or egg is held up in the air: a dotted line down to where it will drop. */
+  function drawDropLine(x, top) {
+    const landing = standingTopBelow(x, top);
+    if (top - landing <= 0.05) return;
+    context.setLineDash([3, 3]);
+    context.strokeStyle = '#ffcf5a';
+    context.beginPath();
+    context.moveTo(toScreenX(x) + 0.5, toScreenY(top));
+    context.lineTo(toScreenX(x) + 0.5, toScreenY(landing));
+    context.moveTo(toScreenX(x - 0.4), toScreenY(landing) + 0.5);
+    context.lineTo(toScreenX(x + 0.4), toScreenY(landing) + 0.5);
+    context.stroke();
+    context.setLineDash([]);
+  }
+
   canvas.addEventListener('pointerup', () => {
     const { drag } = state;
     state.drag = null;
     if (!drag || drag.mode === 'pan' || !drag.moved) return;
+    dropTrap();
     // One undo step for the whole drag
     state.undo.push({ index: state.index, level: drag.before });
     if (state.undo.length > UNDO_LIMIT) state.undo.shift();

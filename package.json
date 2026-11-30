@@ -4,6 +4,7 @@
   "description": "Pixel Scott: Worlds - a pixel side-scroller (no build step: open index.html or serve the folder).",
   "scripts": {
     "editor": "node tools/serve.js 8093",
-    "serve": "node tools/serve.js 8080"
+    "serve": "node tools/serve.js 8080",
+    "build-apk": "node tools/buildApk.js"
   }
 }

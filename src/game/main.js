@@ -934,7 +934,8 @@
     // Some walk off the end of their ledge and carry on down on the ground
     // (A campaign monster may have its own chance, in percent, see the level editor)
     const dropChance = Number.isFinite(entry.dropOffChance) ? entry.dropOffChance / 100 : LEDGE_DROP_CHANCE;
-    enemy.canDropOffLedges = Math.random() < dropChance;
+    // One riding a moving ledge never steps off it
+    enemy.canDropOffLedges = !(enemy.surface && enemy.surface.move) && Math.random() < dropChance;
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
     addEnemy(enemy);

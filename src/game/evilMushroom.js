@@ -92,7 +92,7 @@
       // Stays on its own stretch of ground, so it never walks into a pit
       const surface = world.terrain
         ? (spawn.standOnY !== undefined
-          ? world.terrain.standingSurfaceAt(spawn.x, spawn.standOnY)
+          ? world.terrain.standingSurfaceAt(spawn.x, spawn.standOnY, false)
           : world.terrain.landingSurfaceAt(spawn.x, Infinity, spawn.allowLedges !== false)) || world.terrain.nearestGround(spawn.x)
         : { left: -Infinity, right: Infinity, top: GROUND_Y };
       /** Height of the ground or ledge it patrols. */

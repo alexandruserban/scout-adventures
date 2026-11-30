@@ -217,16 +217,23 @@
     }
 
     /**
-     * Where a monster placed by hand (a campaign level, see editor.html) stands: the highest still,
-     * solid surface at x whose top is at or a little below `top` (the ground counts as one too).
-     * Moving, bouncy and crumbling ledges never carry one. Null over a pit.
+     * Where a monster placed by hand (a campaign level, see editor.html) stands: the highest solid
+     * surface at x whose top is at or a little below `top` (the ground counts as one too). A moving
+     * ledge counts where the level puts it (its starting spot), and carries the monster along
+     * (`allowMoving` false leaves those out). Bouncy and crumbling ledges never carry one. Null over a pit.
      */
-    standingSurfaceAt(x, top) {
+    standingSurfaceAt(x, top, allowMoving = true) {
       let best = null;
+      let bestTop = -Infinity;
       for (const surface of this.surfaces) {
-        if (x < surface.left || x > surface.right || surface.top > top + STANDING_TOLERANCE) continue;
-        if (surface.move || surface.isBouncy || surface.isCrumbly) continue;
-        if (!best || surface.top > best.top) best = surface;
+        if (surface.isBouncy || surface.isCrumbly || (surface.move && !allowMoving)) continue;
+        const left = surface.move ? surface.start.x : surface.left;
+        const surfaceTop = surface.move ? surface.start.y : surface.top;
+        if (x < left || x > left + (surface.right - surface.left) || surfaceTop > top + STANDING_TOLERANCE) continue;
+        if (surfaceTop > bestTop) {
+          best = surface;
+          bestTop = surfaceTop;
+        }
       }
       return best;
     }

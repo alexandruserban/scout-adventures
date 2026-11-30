@@ -208,6 +208,8 @@
       this.isReadyToStepOff = false;
       this.minX = surface.left + LEVEL_MARGIN;
       this.maxX = Math.max(this.minX, surface.right - LEVEL_MARGIN);
+      // Put on a moving ledge: the same spot along it, wherever the ledge has got to by now
+      if (surface.move && surface.start) x = surface.left + (x - surface.start.x);
       this.x = clamp(x, this.minX, this.maxX);
       this.facing = randomDirection();
       this.scaleX = 1;
@@ -354,6 +356,7 @@
       this.stateTimer -= deltaSeconds;
       this.flashSeconds = Math.max(0, this.flashSeconds - deltaSeconds);
       this.offsetX = 0;
+      this.rideSurface();
       this.patrolLedge(deltaSeconds);
 
       if (this.isStunned && this.state !== CreatureState.DEFEATED) {
@@ -577,7 +580,7 @@
       // Just over the edge: it walks off and drops from there
       const stepX = direction > 0 ? surface.right + 0.25 : surface.left - 0.25;
       // The first still, solid surface below (a lower ledge or the ground); nothing there is a pit
-      const below = world.terrain.standingSurfaceAt(stepX, surface.top - 0.15);
+      const below = world.terrain.standingSurfaceAt(stepX, surface.top - 0.15, false);
       if (!below || below === surface) return false;
       if (this.leash && Math.abs(stepX - this.leash.homeX) > this.leash.range) return false;
       this.surface = below;
@@ -595,6 +598,28 @@
       this.isReadyToStepOff = false;
       // Gravity (applyPhysics) takes it down from here
       return true;
+    }
+
+    /**
+     * Carried along by the moving ledge it's on (or dropping onto): moved with it, its roaming
+     * bounds and patch going along too, and kept standing on it as it rises or sinks.
+     */
+    rideSurface() {
+      const { surface } = this;
+      if (!surface || !surface.move || this.isFlying || this.isConfined || this.state === CreatureState.DEFEATED) return;
+      const dx = surface.deltaX || 0;
+      const standing = Math.abs(this.y - this.floorY) < 0.08;
+      this.x += dx;
+      if (this.leash) this.leash.homeX += dx;
+      this.floorY = surface.top;
+      if (standing) this.y = surface.top;
+      const margin = this.isReadyToStepOff ? EDGE_STEP_MARGIN : LEVEL_MARGIN;
+      this.minX = surface.left + margin;
+      this.maxX = Math.max(this.minX, surface.right - margin);
+      if (this.leash) {
+        this.minX = Math.max(this.minX, this.leash.homeX - this.leash.range);
+        this.maxX = Math.max(this.minX, Math.min(this.maxX, this.leash.homeX + this.leash.range));
+      }
     }
 
     /**

@@ -313,15 +313,15 @@
   }
 
   /**
-   * The surfaces a monster can stand on at x, lowest first: the ground and every still, solid
-   * ledge (moving, bouncy and crumbling ones can't carry one, as in the game).
+   * The surfaces a monster can stand on at x, lowest first: the ground and every solid ledge
+   * (moving ones too, where they start; bouncy and crumbling ones can't carry one, as in the game).
    */
   function standingSurfacesAt(x) {
     const tops = [];
     const ground = groundTopAt(x);
     if (ground !== null) tops.push(ground);
     level().platforms.forEach(platform => {
-      if (platform.move || platform.bouncy || platform.crumble) return;
+      if (platform.bouncy || platform.crumble) return;
       if (x >= platform.x && x <= platform.x + platform.width) tops.push(platform.y);
     });
     return [...new Set(tops)].sort((a, b) => a - b);
@@ -344,6 +344,20 @@
     const tops = standingSurfacesAt(x);
     const next = direction > 0 ? tops.find(other => other > top + 0.01) : [...tops].reverse().find(other => other < top - 0.01);
     return next !== undefined ? next : top;
+  }
+
+  /** The moving ledge a monster will land on and ride, or null (it lands on a still one, or the ground). */
+  function ridesMovingLedge(enemy) {
+    if (enemy.allowLedges === false) return null;
+    const top = enemyTop(enemy);
+    let best = null;
+    level().platforms.forEach(platform => {
+      if (platform.bouncy || platform.crumble) return;
+      if (enemy.x < platform.x || enemy.x > platform.x + platform.width || platform.y > top + 0.3) return;
+      if (!best || platform.y > best.y) best = platform;
+    });
+    const ground = groundTopAt(enemy.x);
+    return best && best.move && (ground === null || best.y > ground) ? best : null;
   }
 
   /** A monster's height: where it was put, or (older entries) the ground under it. */
@@ -753,6 +767,7 @@
             if (kind !== 'mutant') delete item.power;
           })));
         } else if (key === 'dropOffChance' && type === 'enemy') {
+          if (ridesMovingLedge(item)) return;
           propertiesElement.append(field('dropOffChance %', numberInput(value, number => { item.dropOffChance = Math.max(0, Math.min(100, Math.round(number))); }, 5)));
         } else if (typeof value === 'number') {
           propertiesElement.append(field(key, numberInput(value, number => { item[key] = number; })));
@@ -777,8 +792,16 @@
         propertiesElement.append(field('allowLedges', checkbox(true, checked => { item.allowLedges = checked; })));
       }
       // How likely it is to step off the end of its ledge onto a lower ledge or the ground (never into a pit)
-      if (type === 'enemy' && item.dropOffChance === undefined) {
+      if (type === 'enemy' && item.dropOffChance === undefined && !ridesMovingLedge(item)) {
         propertiesElement.append(field('dropOffChance %', numberInput(DROP_OFF_CHANCE, number => { item.dropOffChance = Math.max(0, Math.min(100, Math.round(number))); }, 5)));
+      }
+      // On a moving ledge it never steps off (the game sees to that)
+      if (type === 'enemy' && ridesMovingLedge(item)) {
+        const fixed = document.createElement('input');
+        fixed.type = 'text';
+        fixed.value = '0 (moving ledge)';
+        fixed.disabled = true;
+        propertiesElement.append(field('dropOffChance %', fixed));
       }
       if (type === 'platform') {
         // Thick: looks like the ground (the world's surface, earth and a stepped bottom), with trees and flowers

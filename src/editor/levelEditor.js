@@ -311,14 +311,16 @@
   /** How far down from its top a ledge reaches. */
   function ledgeDepth(platform) {
     if (platform.island) return ISLAND_SURFACE_DEPTH + (platform.thickness ?? ISLAND_THICKNESS) * ISLAND_DEPTH_SHARE;
-    return Math.max(0.1, platform.thickness ?? LEDGE_DEPTH);
+    return LEDGE_DEPTH;
   }
 
-  /** The `thickness` that makes a ledge reach `depth` down. */
+  /** The `thickness` (of a thick ledge's slab) that makes it reach `depth` down. */
   function thicknessFor(platform, depth) {
-    if (platform.island) return Math.max(0.1, (depth - ISLAND_SURFACE_DEPTH) / ISLAND_DEPTH_SHARE);
-    return Math.max(0.1, depth);
+    return Math.max(0.1, (depth - ISLAND_SURFACE_DEPTH) / ISLAND_DEPTH_SHARE);
   }
+
+  /** Ledges that can be made thick (look like the ground): not moving, bouncy or crumbling ones. */
+  const canBeThick = platform => !platform.move && !platform.bouncy && !platform.crumble;
 
   /** The box (world units) a piece takes up, for clicking and outlining it. */
   function boxOf(type, item) {
@@ -695,6 +697,7 @@
       propertiesElement.append(field('start', numberInput(item.start, value => moveArena(value - item.start))));
     } else {
       Object.entries(item).forEach(([key, value]) => {
+        if (type === 'platform' && key === 'island') return;
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
@@ -723,10 +726,20 @@
         propertiesElement.append(field('allowLedges', checkbox(false, checked => { item.allowLedges = checked; })));
       }
       if (type === 'platform') {
-        if (item.thickness === undefined) {
-          propertiesElement.append(field('thickness', numberInput(item.island ? ISLAND_THICKNESS : LEDGE_DEPTH, number => { item.thickness = Math.max(0.1, number); })));
+        // Thick: looks like the ground (the world's surface, earth and a stepped bottom), with trees and flowers
+        if (canBeThick(item) || item.island) {
+          propertiesElement.append(field('thick', checkbox(item.island, checked => {
+            if (checked) item.island = true;
+            else {
+              delete item.island;
+              delete item.thickness;
+            }
+          })));
         }
-        ['bouncy', 'crumble'].filter(key => item[key] === undefined).forEach(key => {
+        if (item.island && item.thickness === undefined) {
+          propertiesElement.append(field('thickness', numberInput(ISLAND_THICKNESS, number => { item.thickness = Math.max(0.1, number); })));
+        }
+        ['bouncy', 'crumble'].filter(key => item[key] === undefined && !item.island).forEach(key => {
           propertiesElement.append(field(key, checkbox(false, checked => { item[key] = checked; })));
         });
         if (!item.move) {
@@ -974,8 +987,8 @@
   // ==========================================
   /** Which end of a resizable piece is under the pointer (px), if any. */
   function edgeUnder(type, item, px, py) {
-    // A ledge's bottom edge sets how thick it is
-    if (type === 'platform' && py !== undefined && Math.abs(py - toScreenY(item.y - ledgeDepth(item))) <= EDGE_GRAB_PX
+    // A thick ledge's bottom edge sets how deep it goes
+    if (type === 'platform' && item.island && py !== undefined && Math.abs(py - toScreenY(item.y - ledgeDepth(item))) <= EDGE_GRAB_PX
       && px > toScreenX(item.x) + EDGE_GRAB_PX && px < toScreenX(item.x + item.width) - EDGE_GRAB_PX) return 'bottom';
     let left;
     let right;

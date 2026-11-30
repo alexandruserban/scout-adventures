@@ -518,13 +518,14 @@
 
     /** Something thrown from the boss (or the sky) that lands at targetX. */
     lob(targetX, { fromX = this.boss.x, fromY = this.boss.y + this.boss.height * 0.7, seconds = 1.1, damage = 1, ...style } = {}) {
-      this.context.projectiles.launchFireball(fromX, fromY, targetX, FLOOR_Y + 0.3, seconds, damage, style);
+      // A boss's attacks fly through the arena's ledges
+      this.context.projectiles.launchFireball(fromX, fromY, targetX, FLOOR_Y + 0.3, seconds, damage, { passesPlatforms: true, ...style });
     }
 
     /** Something dropped from above the screen onto targetX, with a flashing mark where it lands. */
     drop(targetX, { seconds = 1.4, damage = 1, marker = '#ff3b3b', ...style } = {}) {
       const fromX = targetX + randomBetween(-1.5, 1.5);
-      this.context.projectiles.launchFireball(fromX, this.context.skyY(), targetX, FLOOR_Y + 0.3, seconds, damage, { marker, ...style });
+      this.context.projectiles.launchFireball(fromX, this.context.skyY(), targetX, FLOOR_Y + 0.3, seconds, damage, { marker, passesPlatforms: true, ...style });
     }
   }
 

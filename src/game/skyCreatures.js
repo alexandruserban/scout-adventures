@@ -379,6 +379,11 @@
       this.setSquash(1.3, 0.7);
     }
 
+    /** Cut a stun short: it starts getting back up straight away. */
+    shakeOffStun() {
+      if (this.stunSeconds > 0) this.stunSeconds = 0.001;
+    }
+
     updateStun(deltaSeconds) {
       if (this.stunSeconds > 0) {
         this.stunSeconds -= deltaSeconds;
@@ -659,7 +664,7 @@
     lobAt(targetX, { tint, trail, sprite, fromY = this.y + this.height * 0.8, seconds = 1.0 }) {
       // `sprite` names something other than a fireball to throw (e.g. 'star', see gameSprites.js)
       this.world.projectiles.launchFireball(this.x, fromY, targetX, this.floorY + 0.3, seconds, this.damage,
-        { tint, trail, sprite: sprite ? this.world.sprites[sprite] : undefined });
+        { tint, trail, sprite: sprite ? this.world.sprites[sprite] : undefined, passesPlatforms: Boolean(this.isBoss) });
     }
 
     /** Shatter into pixel debris with a flash and shockwaves. */
@@ -1408,7 +1413,8 @@
       const handY = this.y + this.height * 0.95;
       for (let i = 0; i < count; i++) {
         const targetX = player.x + (i - (count - 1) / 2) * FIREBALL_SPREAD;
-        this.world.projectiles.launchFireball(this.x, handY, targetX, this.floorY + 0.3, FIREBALL_FLIGHT_SECONDS, this.damage);
+        this.world.projectiles.launchFireball(this.x, handY, targetX, this.floorY + 0.3, FIREBALL_FLIGHT_SECONDS, this.damage,
+          { passesPlatforms: Boolean(this.isBoss) });
       }
       Sfx.fireballLaunch();
     }
@@ -1477,8 +1483,10 @@
      *   (music notes, web balls), bursting in its trail colours
      * @param {{seconds:number, speedFactor:number}} [style.entangle] sticky (web balls): a hit slows the boy
      *   down like this (see Player.entangle). With `damage` 0 it only slows him, without hurting.
+     * @param {boolean} [style.passesPlatforms] flies through ledges and sky islands (everything a boss
+     *   throws, so a ledge never stops its attacks)
      */
-    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false } = {}) {
+    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false } = {}) {
       let sprite = customSprite || this.sprite;
       let burstColors = customSprite ? [trail[0], trail[trail.length - 1]] : ['#ffb347', '#ff5a1f'];
       const pickedIndex = colorIndex !== undefined ? colorIndex : (randomColor ? Math.floor(Math.random() * this.variants.length) : -1);
@@ -1513,6 +1521,7 @@
         entangle,
         /** Passes through the boy (e.g. one he swatted back at the boss). */
         harmless,
+        passesPlatforms,
         trail,
         burstColors
       });
@@ -1555,7 +1564,7 @@
      */
     isHittingPlatform(fireball) {
       const terrain = this.world.terrain;
-      if (!terrain || !terrain.blocksProjectile) return false;
+      if (fireball.passesPlatforms || !terrain || !terrain.blocksProjectile) return false;
       if (Math.abs(fireball.x - fireball.fromX) < 0.4 && Math.abs(fireball.y - fireball.fromY) < 0.4) return false;
       return terrain.blocksProjectile(fireball.x, fireball.y);
     }

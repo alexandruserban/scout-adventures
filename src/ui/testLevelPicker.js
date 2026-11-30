@@ -5,19 +5,17 @@
  * can be resumed here, or skipped straight to its boss fight (see Forest.Game.playTestLevel), while CONTINUE on the title screen still
  * resumes the adventure.
  *
- * The level difficulty (play it as tough as another level number) and the boss difficulty (easiest
- * to hardest) can be picked too. Picking a world sets both to what it gets in the adventure, and
- * picking a level difficulty sets the boss difficulty to what that level gets.
+ * The boss difficulty (easiest to hardest) can be picked too: picking a world sets it to what that
+ * world's boss gets in the adventure.
  *
  * To remove: delete this file, its <script> tag, the #menu-test-level button and #test-level-dialog
  * in index.html, the "Test level picker" block in style.css, and the TESTING ONLY parts of main.js
- * (playTestLevel, isTestLevel, testDifficulty and the test level save).
+ * (playTestLevel, isTestLevel, testBossSetting and the test level save).
  */
 (function (Forest) {
   const button = document.getElementById('menu-test-level');
   const dialog = document.getElementById('test-level-dialog');
   const worldSelect = document.getElementById('test-level-world');
-  const levelSelect = document.getElementById('test-level-difficulty');
   const bossSelect = document.getElementById('test-level-boss-difficulty');
   const playButton = document.getElementById('test-level-play');
   const bossButton = document.getElementById('test-level-boss');
@@ -31,19 +29,12 @@
       const theme = Forest.Levels.themes[themeIndex];
       worldSelect.add(new Option(`${position + 1}. ${theme.icon} ${theme.name}`, theme.id));
     });
-    run.forEach((_, position) => levelSelect.add(new Option(`LEVEL ${position + 1}`, String(position + 1))));
     Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
   }
 
-  /** The boss difficulty the picked level difficulty gets in the adventure. */
-  function matchBossToLevel() {
-    bossSelect.value = Forest.Game.bossSettingFor(Number(levelSelect.value), worldSelect.options.length);
-  }
-
-  /** Both difficulties as the picked world gets them in the adventure. */
-  function matchDifficultyToWorld() {
-    levelSelect.value = String(worldSelect.selectedIndex + 1);
-    matchBossToLevel();
+  /** The boss difficulty the picked world gets in the adventure. */
+  function matchBossToWorld() {
+    bossSelect.value = Forest.Game.bossSettingFor(worldSelect.selectedIndex + 1, worldSelect.options.length);
   }
 
   /** RESUME when the picked world has an unfinished course to go back to, PLAY for a fresh one. */
@@ -59,7 +50,7 @@
     const latest = (saved && saved.worldId) || Forest.Game.lastTestWorld;
     if (latest && [...worldSelect.options].some(option => option.value === latest)) worldSelect.value = latest;
     refreshPlayLabel();
-    matchDifficultyToWorld();
+    matchBossToWorld();
     dialog.style.display = 'flex';
   }
 
@@ -69,7 +60,7 @@
 
   function play(toBoss) {
     close();
-    Forest.Game.playTestLevel(worldSelect.value, { toBoss, levelAs: Number(levelSelect.value), boss: bossSelect.value });
+    Forest.Game.playTestLevel(worldSelect.value, { toBoss, boss: bossSelect.value });
   }
 
   // Taps on the dialog mustn't reach the game underneath
@@ -80,9 +71,8 @@
   });
   worldSelect.addEventListener('change', () => {
     refreshPlayLabel();
-    matchDifficultyToWorld();
+    matchBossToWorld();
   });
-  levelSelect.addEventListener('change', matchBossToLevel);
   cancelButton.addEventListener('click', close);
   playButton.addEventListener('click', () => play(false));
   bossButton.addEventListener('click', () => play(true));

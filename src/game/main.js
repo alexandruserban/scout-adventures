@@ -566,9 +566,7 @@
       minSeconds: course ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
-        // TESTING ONLY: a test level may play as tough as another level number
-        const position = isTestLevel && testDifficulty.levelAs ? testDifficulty.levelAs - 1 : index;
-        const levelData = course || Levels.generate(worldTheme, { position, seed });
+        const levelData = course || Levels.generate(worldTheme, { position: index, seed });
         buildLevel(levelData, { hp, maxHp });
         if (toBoss) skipToArena();
         // A test level has its own save, so it never overwrites the saved adventure
@@ -927,7 +925,7 @@
   /** How much easier (or harder) this level's boss goes (see BOSS_SETTINGS). */
   function bossEase() {
     // TESTING ONLY: a test level may pick its own
-    if (isTestLevel && testDifficulty.boss) return BOSS_SETTINGS[testDifficulty.boss];
+    if (isTestLevel && testBossSetting) return BOSS_SETTINGS[testBossSetting];
     return BOSS_SETTINGS[bossSettingFor(level.number, runOrder.length)];
   }
 
@@ -1211,11 +1209,8 @@
    * and winning it goes back to the title screen.
    */
   let isTestLevel = false;
-  /**
-   * A test level's own difficulty: `levelAs` plays it as tough as that level number (monsters, their
-   * number and the boss's health), `boss` picks one of BOSS_SETTINGS; null for either keeps the level's own.
-   */
-  let testDifficulty = { levelAs: null, boss: null };
+  /** A test level's own boss difficulty: one of BOSS_SETTINGS, or null for the level's own. */
+  let testBossSetting = null;
   const TEST_LEVEL_STORAGE_KEY = 'forest-pixel-adventure.testLevel';
   /** The world last played as a test level (kept after it's won, so the picker can preselect it). */
   const LAST_TEST_WORLD_STORAGE_KEY = 'forest-pixel-adventure.lastTestWorld';
@@ -1235,19 +1230,15 @@
    * @param {number} [seed] the course to play again (a resumed test level); a new one otherwise
    * @param {object} [options]
    * @param {boolean} [options.toBoss] start at the boss arena
-   * @param {number|null} [options.levelAs] play it as tough as this level number instead
    * @param {string|null} [options.boss] one of BOSS_SETTINGS for its boss instead
    */
-  function playTestLevel(worldId, seed, { toBoss = false, levelAs = null, boss = null } = {}) {
+  function playTestLevel(worldId, seed, { toBoss = false, boss = null } = {}) {
     // It plays as the level it is in the adventure's order (which sets how tough it is)
     const order = Levels.createRun();
     const index = order.indexOf(Levels.themes.findIndex(theme => theme.id === worldId));
     if (index < 0) return;
     isTestLevel = true;
-    testDifficulty = {
-      levelAs: Number.isInteger(levelAs) && levelAs >= 1 && levelAs <= order.length ? levelAs : null,
-      boss: BOSS_SETTINGS[boss] ? boss : null
-    };
+    testBossSetting = BOSS_SETTINGS[boss] ? boss : null;
     points = 0;
     coinsCollected = 0;
     coinsOffered = 0;
@@ -1257,9 +1248,8 @@
     const { maxHearts } = Difficulty.current;
     const heading = toBoss ? `🧪 TEST LEVEL ${index + 1} · BOSS FIGHT`
       : seed === undefined ? `🧪 TEST LEVEL ${index + 1}` : `🧪 RESUMING TEST LEVEL ${index + 1}`;
-    const levelNumber = testDifficulty.levelAs || index + 1;
-    const bossSetting = testDifficulty.boss || bossSettingFor(levelNumber, order.length);
-    const note = `${heading}<br>PLAYS AS LEVEL ${levelNumber} · BOSS: ${bossSetting.toUpperCase()}`;
+    const bossSetting = testBossSetting || bossSettingFor(index + 1, order.length);
+    const note = `${heading}<br>BOSS: ${bossSetting.toUpperCase()}`;
     startLevel(index, maxHearts, maxHearts, { note, seed, toBoss });
     closeMainMenu();
   }
@@ -1854,9 +1844,9 @@
      * TESTING ONLY (to be removed): play just one world (see playTestLevel). Its unfinished course
      * is picked up again if it has one; with `toBoss` the boy starts at the boss arena.
      */
-    playTestLevel(worldId, { toBoss = false, levelAs = null, boss = null } = {}) {
+    playTestLevel(worldId, { toBoss = false, boss = null } = {}) {
       const saved = loadTestLevel();
-      playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss, levelAs, boss });
+      playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss, boss });
     },
 
     /** TESTING ONLY: the boss settings a test level can pick, easiest first. */

@@ -168,7 +168,7 @@
       // Aim at where his body will be, not his feet, so a web ball can't fly under a standing boy
       this.world.projectiles.launchFireball(this.x, this.y + this.height * 0.6, player.x, player.y + 0.4, SPIDER_WEB_FLIGHT_SECONDS,
         this.isRaging ? this.damage : 0,
-        { sprite: this.world.sprites.webBall, trail: ['#ffffff', '#cfd8ff'], entangle: SPIDER_WEB_STICK });
+        { sprite: this.world.sprites.webBall, trail: ['#ffffff', '#cfd8ff'], entangle: SPIDER_WEB_STICK, passesPlatforms: Boolean(this.isBoss) });
       this.setSquash(1.15, 0.85);
       Sfx.fireballLaunch();
     }
@@ -285,7 +285,7 @@
       for (let i = 0; i < shots; i++) {
         const targetX = player.x + (i - (shots - 1) / 2) * 1.4;
         this.world.projectiles.launchFireball(this.x + this.facing * this.width * 0.4, this.y + this.height * 0.6, targetX, this.floorY + 0.3, 0.85, this.damage,
-          { tint: 0xc8ff90, trail: CRAWLER_ACID_TRAIL });
+          { tint: 0xc8ff90, trail: CRAWLER_ACID_TRAIL, passesPlatforms: Boolean(this.isBoss) });
       }
       Sfx.fireballLaunch();
       this.tint = WHITE;
@@ -394,7 +394,7 @@
       const trail = OCTO_NOTE_TRAILS[this.notesLeft % OCTO_NOTE_TRAILS.length];
       const targetX = player.x + randomBetween(-1.5, 1.5);
       this.world.projectiles.launchFireball(this.x, this.y + this.height * 0.55, targetX, this.floorY + 0.3, randomBetween(0.8, 1.2), this.damage,
-        { sprite: this.world.sprites.musicNote, trail });
+        { sprite: this.world.sprites.musicNote, trail, passesPlatforms: Boolean(this.isBoss) });
       Sfx.coin();
       this.notesLeft--;
       this.stateTimer = OCTO_SOLO_SECONDS / (OCTO_NOTES_PER_SOLO + 1);

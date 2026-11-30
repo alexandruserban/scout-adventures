@@ -14,6 +14,8 @@
  *   - caught:               the boss caught in its own hazard ('icicle', 'spell', 'ink') or an egg broken
  *   - deflect:              fireballs swatted by the boy fly back and knock it out when they land on it
  *
+ * A rule's `shakeOffAfterHits` lets the boss shake off its stun early, after that many hits while it's down.
+ *
  *   const weakness = new Forest.BossWeakness({ say, projectiles, particles });
  *   weakness.start({ signature, boss, player });
  *   weakness.update(deltaSeconds);        // every frame
@@ -85,7 +87,9 @@
     // The Clockwork Mouse King
     gearBombs: {
       hint: 'Hit the wind-up key on its back: jump over it and strike from behind!',
-      onHit: hit => (behind(hit) ? 'weak' : hit.damage)
+      onHit: hit => (behind(hit) ? 'weak' : hit.damage),
+      // Too easy to keep it wound down otherwise
+      shakeOffAfterHits: 3
     },
     // The Abyssal Jet Squid
     tidalWave: { hint: 'After its tidal wave it\'s stranded on the floor. Strike!', afterCast: [1.6, 1.6, 3.4] },
@@ -155,6 +159,7 @@
       this.memory = { steppedOutSeconds: 0, lastX: boss.x };
       this.cooldown = 0;
       this.openSeconds = 0;
+      this.stunHits = 0;
       if (!this.rule) return;
       boss.hitFilter = (damage, attackerX) => this.filterHit(damage, attackerX);
       boss.onBossEvent = name => {
@@ -218,13 +223,19 @@
       boss.stun(STUN_SECONDS, this.rule.stunTint);
       this.cooldown = WEAK_COOLDOWN_SECONDS;
       this.openSeconds = 0;
+      this.stunHits = 0;
       this.context.say(label === 'WEAK!' ? 'WEAK! x2' : `${label} WEAK! x2`, boss.x, boss.y + boss.height + 0.8, '#ffe14d');
       Sfx.bonusPoints();
     }
 
     /** A hit on the boss: the rule may find the weakness with it, or block it. Returns the damage. */
     filterHit(damage, attackerX) {
-      if (!this.isActive || !this.rule.onHit || this.boss.isStunned) return damage;
+      if (!this.isActive) return damage;
+      if (this.boss.isStunned) {
+        this.countStunHit();
+        return damage;
+      }
+      if (!this.rule.onHit) return damage;
       const result = this.rule.onHit({ damage, attackerX, boss: this.boss, player: this.player }, this);
       if (result === 'weak') {
         // The hit that finds the weakness counts once; the double damage comes after
@@ -232,6 +243,17 @@
         return damage;
       }
       return result;
+    }
+
+    /** A hit while it's down: with `shakeOffAfterHits`, enough of them and it shakes the stun off. */
+    countStunHit() {
+      const { boss, rule } = this;
+      if (!rule.shakeOffAfterHits || boss.stunSeconds <= 0) return;
+      this.stunHits++;
+      if (this.stunHits < rule.shakeOffAfterHits) return;
+      // This hit still lands double; then it gets back up
+      boss.shakeOffStun();
+      this.context.say('SHOOK IT OFF!', boss.x, boss.y + boss.height + 0.8, '#ff8a3d');
     }
 
     onCast(stage) {

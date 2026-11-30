@@ -190,7 +190,7 @@
           const mouthY = monster.y + monster.height * 0.5;
           for (let i = 0; i < count; i++) {
             const targetX = player.x + (i - (count - 1) / 2) * 1.5;
-            monster.world.projectiles.launchFireball(mouthX, mouthY, targetX, monster.floorY + 0.3, 1.0, monster.damage, { randomColor: true });
+            monster.world.projectiles.launchFireball(mouthX, mouthY, targetX, monster.floorY + 0.3, 1.0, monster.damage, { randomColor: true, passesPlatforms: Boolean(monster.isBoss) });
           }
           Sfx.fireballLaunch();
           monster.setSquash(0.85, 1.15);
@@ -465,7 +465,7 @@
         const fromY = monster.y + monster.height * 0.95;
         const targetX = (player.isDefeated ? monster.x : player.x) + randomBetween(-1.2, 1.2);
         monster.world.projectiles.launchFireball(monster.x, fromY, targetX, monster.floorY + 0.3, this.flightSeconds, monster.damage,
-          { tint: this.tint, trail: ['#d8d8e0', '#9aa3b2', glowColor(monster)] });
+          { tint: this.tint, trail: ['#d8d8e0', '#9aa3b2', glowColor(monster)], passesPlatforms: Boolean(monster.isBoss) });
         monster.particles.burst(monster.x, fromY, 6, glowColor(monster), 1.0, 0.3);
         monster.setSquash(1.08, 0.92);
         Sfx.rocketLaunch();

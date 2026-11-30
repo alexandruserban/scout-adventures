@@ -106,7 +106,8 @@
           {"x":192.975,"y":8.858,"width":1.762,"crumble":false},
           {"x":196.954,"y":8.12,"width":1.504,"crumble":false},
           {"x":200.124,"y":8.12,"width":3.6},
-          {"x":11.8,"y":7.8,"width":12.1,"thickness":0.461,"island":true,"essential":true}
+          {"x":11.8,"y":7.8,"width":12.1,"thickness":0.461,"island":true,"essential":true},
+          {"x":15.9,"y":3.2,"width":3.214}
         ],
         "traps": [
           {"x":124.996,"width":1.525,"height":0,"period":3.056,"phase":0.821},

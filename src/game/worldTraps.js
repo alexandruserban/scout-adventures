@@ -170,19 +170,27 @@
     '....gLGGLg....'
   ];
 
-  /** A flytrap opens its mouth when the boy is this close (and snaps at him when he's closer still). */
-  const FLYTRAP_OPEN_DISTANCE = 3.5;
+  /**
+   * A flytrap keeps its own time, whoever is near: open for FLYTRAP_OPEN_SECONDS (quivering for
+   * the last FLYTRAP_WARN_SECONDS of it), then it snaps shut, biting anyone in its mouth during the
+   * first FLYTRAP_BITE_SECONDS, and stays shut for FLYTRAP_SHUT_SECONDS (safe to walk past).
+   * Its `phase` (0 to 1, set in the level editor) shifts where in that cycle it starts.
+   */
+  const FLYTRAP_OPEN_SECONDS = 2.0;
+  const FLYTRAP_WARN_SECONDS = 0.5;
+  const FLYTRAP_SHUT_SECONDS = 1.2;
+  const FLYTRAP_BITE_SECONDS = 0.15;
+  const FLYTRAP_PERIOD = FLYTRAP_OPEN_SECONDS + FLYTRAP_SHUT_SECONDS;
 
   class Flytrap extends Trap {
     constructor(context, spot) {
       super(context, spot);
       this.openSprite = pixelSprite('flytrap-open', FLYTRAP_OPEN, FLYTRAP_PALETTE);
       this.shutSprite = pixelSprite('flytrap-shut', FLYTRAP_SHUT, FLYTRAP_PALETTE);
-      // Resting with its mouth shut; it only opens wide as the boy comes near
       this.mesh = this.addSprite(this.shutSprite, 1.4, this.x, this.top - 0.05);
       this.restY = this.mesh.position.y;
-      this.shutSeconds = 0;
       this.isOpen = false;
+      this.setOpen(true);
     }
 
     setOpen(open) {
@@ -193,23 +201,16 @@
 
     update(deltaSeconds, player) {
       super.update(deltaSeconds);
-      if (this.shutSeconds > 0) {
-        this.shutSeconds -= deltaSeconds;
-        return;
-      }
-      const distance = Math.abs(player.x - this.x);
-      // Its jaws open and quiver as he comes near (a warning), and close again when he's gone
-      const isNear = distance < FLYTRAP_OPEN_DISTANCE && !player.isDefeated;
-      this.setOpen(isNear);
-      this.mesh.position.x = this.x + (isNear ? Math.sin(this.time * 40) * 0.03 : 0);
-      // It stays open until he's actually in its mouth: then it snaps shut on him
-      if (touchesBox(player, this.x - 0.65, this.x + 0.65, this.top, this.top + 1.0)) {
-        this.setOpen(false);
-        this.mesh.position.x = this.x;
-        this.shutSeconds = 1.6;
-        this.sound(player, 'acornCrack');
-        this.hurt(player);
-      }
+      const seconds = cycleAt(this.time, FLYTRAP_PERIOD, this.phase) * FLYTRAP_PERIOD;
+      const isOpen = seconds < FLYTRAP_OPEN_SECONDS;
+      if (this.isOpen && !isOpen) this.sound(player, 'acornCrack');
+      this.setOpen(isOpen);
+      // Its jaws quiver just before it snaps (a warning)
+      const isWarning = isOpen && seconds > FLYTRAP_OPEN_SECONDS - FLYTRAP_WARN_SECONDS;
+      this.mesh.position.x = this.x + (isWarning ? Math.sin(this.time * 40) * 0.04 : 0);
+      // The snap bites whoever is in its mouth right then
+      const isBiting = !isOpen && seconds < FLYTRAP_OPEN_SECONDS + FLYTRAP_BITE_SECONDS;
+      if (isBiting && touchesBox(player, this.x - 0.65, this.x + 0.65, this.top, this.top + 1.0)) this.hurt(player);
     }
   }
 

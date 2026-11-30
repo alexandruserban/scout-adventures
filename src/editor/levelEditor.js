@@ -137,38 +137,6 @@
     }
   }
 
-  /** The file picked to save into, remembered between visits (IndexedDB). */
-  const handleStore = {
-    open() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open('pixel-scott-editor', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('handles');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    },
-    async get() {
-      try {
-        const db = await this.open();
-        return await new Promise(resolve => {
-          const request = db.transaction('handles').objectStore('handles').get('campaign');
-          request.onsuccess = () => resolve(request.result || null);
-          request.onerror = () => resolve(null);
-        });
-      } catch (error) {
-        return null;
-      }
-    },
-    async set(handle) {
-      try {
-        const db = await this.open();
-        db.transaction('handles', 'readwrite').objectStore('handles').put(handle, 'campaign');
-      } catch (error) {
-        // Not remembered: the file is asked for again next time
-      }
-    }
-  };
-
   /**
    * Opened through the game's own little server (node tools/serve.js): it writes the campaign file
    * itself, so SAVE needs no file picker. Returns true when it did.
@@ -212,32 +180,9 @@
       refreshStatus();
       return;
     }
-    if (!window.showSaveFilePicker) {
-      download(text);
-      say('This browser can\'t save into files: downloaded instead. Put it in src/campaign/.');
-      return;
-    }
-    try {
-      let handle = await handleStore.get();
-      if (handle && (await handle.queryPermission({ mode: 'readwrite' })) !== 'granted'
-        && (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') handle = null;
-      if (!handle) {
-        handle = await window.showSaveFilePicker({
-          suggestedName: FILE_NAME,
-          types: [{ description: 'Campaign levels', accept: { 'text/javascript': ['.js'] } }]
-        });
-        await handleStore.set(handle);
-      }
-      const writable = await handle.createWritable();
-      await writable.write(text);
-      await writable.close();
-      savedText = text;
-      storeDraft();
-      say(`Saved ${state.levels.length} levels into ${handle.name}.`);
-    } catch (error) {
-      if (error && error.name === 'AbortError') return;
-      say(`Could not save: ${error && error.message}`, 'error');
-    }
+    // Never anywhere else: a file the browser remembered could be the wrong one
+    say('NOT SAVED: the save server is off. Double-click tools/editor.cmd (it starts it), then Save again.', 'error');
+    refreshStatus();
   }
 
   function download(text = fileText()) {

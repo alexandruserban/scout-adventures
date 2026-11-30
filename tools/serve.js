@@ -34,14 +34,15 @@ function isLocal(req) {
 }
 
 /**
- * Pages allowed to save: the editor served from here, or opened straight from disk (whose origin
- * is "null"). Any other website open in the browser is turned away.
+ * Pages allowed to save: the editor served by one of these little servers on this computer (any
+ * port), or opened straight from disk (whose origin is "null" or "file://"). Any other website open
+ * in the browser is turned away.
  */
 function allowedOrigin(req) {
   const origin = req.headers.origin;
   if (origin === undefined) return '';
-  const own = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`];
-  return origin === 'null' || origin === 'file://' || own.includes(origin) ? origin : null;
+  const isLocalPage = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return origin === 'null' || origin === 'file://' || isLocalPage ? origin : null;
 }
 
 /** The level editor's SAVE: write the campaign file (whole, never half). */

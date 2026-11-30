@@ -450,6 +450,9 @@
   // ==========================================
   // Levels
   // ==========================================
+  /** The boss fight is on (for a defeat: the boy lost to the boss) from the intro until the shard is picked up. */
+  const BOSS_FIGHT_STATES = [ArenaState.INTRO, ArenaState.FIGHTING, ArenaState.BOSS_DOWN, ArenaState.SHARD];
+
   /** Wipe everything left over from the last level or attempt. */
   function clearWorld() {
     bossFightStart = null;
@@ -846,6 +849,8 @@
   /** Walking into the arena shuts it behind the boy and brings down the boss. */
   function updateArena(deltaSeconds) {
     if (isTraining || !level.boss) return;
+    // Beaten together with the boss: nothing moves on (no shard) while the DEFEATED card is up
+    if (player.isDefeated && (arenaState === ArenaState.BOSS_DOWN || arenaState === ArenaState.SHARD)) return;
 
     if (arenaState === ArenaState.CLOSED && player.x >= level.arena.start + ARENA_TRIGGER_INSET && !player.isDefeated) {
       enterArena();
@@ -1508,7 +1513,8 @@
     // Beaten by the boss: he picks. Either try the fight again, with its starting points less the
     // penalty, or play the whole level again with the points he had when he first entered it.
     // Anywhere else, everything earned in this level is lost: the retry starts from the points it began with.
-    const inBossFight = Boolean(bossFightStart) && (arenaState === ArenaState.INTRO || arenaState === ArenaState.FIGHTING);
+    // Going down together with the boss (or to its leftovers before the shard is grabbed) is still losing the fight
+    const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
     const bossRetryPoints = inBossFight ? Math.round(bossFightStart.points * (1 - BOSS_RETRY_PENALTY)) : 0;
     const levelRetryPoints = levelStart.points;
     // [R] tries the boss again (the button on the card for it); the other button restarts the level
@@ -1646,6 +1652,9 @@
     enemies.forEach(enemy => enemy.remove());
     enemies = [];
     boss = null;
+    // A shard dropped by a boss that went down together with the boy goes too: the boss comes back
+    if (shard) shard.remove();
+    shard = null;
     bossPowers.clear();
     bossWeakness.clear();
     coinsCollected = bossFightStart.coins;

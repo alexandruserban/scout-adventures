@@ -6,7 +6,8 @@
  * resumes the adventure.
  *
  * The level difficulty (play it as tough as another level number) and the boss difficulty (easiest
- * to hardest) can be picked too; AUTO keeps what the world gets in the adventure. The picks are remembered.
+ * to hardest) can be picked too. Picking a world sets both to what it gets in the adventure, and
+ * picking a level difficulty sets the boss difficulty to what that level gets.
  *
  * To remove: delete this file, its <script> tag, the #menu-test-level button and #test-level-dialog
  * in index.html, the "Test level picker" block in style.css, and the TESTING ONLY parts of main.js
@@ -21,8 +22,6 @@
   const playButton = document.getElementById('test-level-play');
   const bossButton = document.getElementById('test-level-boss');
   const cancelButton = document.getElementById('test-level-cancel');
-  const DIFFICULTY_STORAGE_KEY = 'forest-pixel-adventure.testDifficulty';
-  const AUTO = '';
 
   function fillChoices() {
     if (worldSelect.options.length > 0) return;
@@ -32,42 +31,19 @@
       const theme = Forest.Levels.themes[themeIndex];
       worldSelect.add(new Option(`${position + 1}. ${theme.icon} ${theme.name}`, theme.id));
     });
-    levelSelect.add(new Option('AUTO', AUTO));
-    run.forEach((_, position) => levelSelect.add(new Option(`AS LEVEL ${position + 1}`, String(position + 1))));
-    bossSelect.add(new Option('AUTO', AUTO));
+    run.forEach((_, position) => levelSelect.add(new Option(`LEVEL ${position + 1}`, String(position + 1))));
     Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
-    loadDifficulty();
   }
 
-  /** The level number the picked world plays as (its own unless one is picked). */
-  function levelNumber() {
-    return Number(levelSelect.value) || worldSelect.selectedIndex + 1;
+  /** The boss difficulty the picked level difficulty gets in the adventure. */
+  function matchBossToLevel() {
+    bossSelect.value = Forest.Game.bossSettingFor(Number(levelSelect.value), worldSelect.options.length);
   }
 
-  /** AUTO says what it comes to for the picked world. */
-  function refreshAutoLabels() {
-    const own = worldSelect.selectedIndex + 1;
-    levelSelect.options[0].textContent = `AUTO (LEVEL ${own})`;
-    const auto = Forest.Game.bossSettingFor(levelNumber(), worldSelect.options.length);
-    bossSelect.options[0].textContent = `AUTO (${auto.toUpperCase()})`;
-  }
-
-  function loadDifficulty() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(DIFFICULTY_STORAGE_KEY)) || {};
-      if ([...levelSelect.options].some(option => option.value === saved.levelAs)) levelSelect.value = saved.levelAs;
-      if ([...bossSelect.options].some(option => option.value === saved.boss)) bossSelect.value = saved.boss;
-    } catch (error) {
-      // Nothing saved (or storage unavailable): AUTO
-    }
-  }
-
-  function saveDifficulty() {
-    try {
-      localStorage.setItem(DIFFICULTY_STORAGE_KEY, JSON.stringify({ levelAs: levelSelect.value, boss: bossSelect.value }));
-    } catch (error) {
-      // Storage unavailable: the picks just aren't remembered
-    }
+  /** Both difficulties as the picked world gets them in the adventure. */
+  function matchDifficultyToWorld() {
+    levelSelect.value = String(worldSelect.selectedIndex + 1);
+    matchBossToLevel();
   }
 
   /** RESUME when the picked world has an unfinished course to go back to, PLAY for a fresh one. */
@@ -83,7 +59,7 @@
     const latest = (saved && saved.worldId) || Forest.Game.lastTestWorld;
     if (latest && [...worldSelect.options].some(option => option.value === latest)) worldSelect.value = latest;
     refreshPlayLabel();
-    refreshAutoLabels();
+    matchDifficultyToWorld();
     dialog.style.display = 'flex';
   }
 
@@ -93,12 +69,7 @@
 
   function play(toBoss) {
     close();
-    saveDifficulty();
-    Forest.Game.playTestLevel(worldSelect.value, {
-      toBoss,
-      levelAs: Number(levelSelect.value) || null,
-      boss: bossSelect.value || null
-    });
+    Forest.Game.playTestLevel(worldSelect.value, { toBoss, levelAs: Number(levelSelect.value), boss: bossSelect.value });
   }
 
   // Taps on the dialog mustn't reach the game underneath
@@ -109,9 +80,9 @@
   });
   worldSelect.addEventListener('change', () => {
     refreshPlayLabel();
-    refreshAutoLabels();
+    matchDifficultyToWorld();
   });
-  levelSelect.addEventListener('change', refreshAutoLabels);
+  levelSelect.addEventListener('change', matchBossToLevel);
   cancelButton.addEventListener('click', close);
   playButton.addEventListener('click', () => play(false));
   bossButton.addEventListener('click', () => play(true));

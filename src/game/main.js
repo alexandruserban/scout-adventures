@@ -659,12 +659,15 @@
    */
   function startAdventure(note = '') {
     isTestLevel = false;
-    isCampaign = false;
     isCampaignTest = false;
+    // The levels made in the level editor (see editor.html); freshly rolled ones only if there are none
+    if (!enterCampaign(loadCampaignLevels())) {
+      isCampaign = false;
+      runOrder = Levels.createRun();
+    }
     points = 0;
     coinsCollected = 0;
     coinsOffered = 0;
-    runOrder = Levels.createRun();
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     Forest.Stats.add('adventuresStarted');
     const { startHearts } = Difficulty.current;
@@ -696,7 +699,7 @@
    * The saved adventure (or with `campaign`, the saved campaign), or null if there isn't one (or
    * it's from an older version of the game, or the campaign's worlds have changed since).
    */
-  function loadSavedRun({ campaign = false } = {}) {
+  function loadSavedRun({ campaign = hasCampaignLevels() } = {}) {
     try {
       const saved = JSON.parse(localStorage.getItem(campaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY));
       const themeCount = Levels.themes.length;
@@ -725,7 +728,7 @@
   }
 
   /** A saved adventure (or campaign) that can be continued at the current difficulty (picking another one means a new game). */
-  function continuableRun({ campaign = false } = {}) {
+  function continuableRun({ campaign = hasCampaignLevels() } = {}) {
     const saved = loadSavedRun({ campaign });
     return saved && saved.difficultyId === Difficulty.current.id ? saved : null;
   }
@@ -733,12 +736,14 @@
   /** Pick the saved adventure up again at the start of the level it was on. */
   function continueAdventure(saved) {
     isTestLevel = false;
-    isCampaign = false;
     isCampaignTest = false;
+    if (!enterCampaign(loadCampaignLevels())) {
+      isCampaign = false;
+      runOrder = saved.runOrder.slice();
+    }
     points = saved.points;
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
-    runOrder = saved.runOrder.slice();
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.seed, note: '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE' });
   }
@@ -748,6 +753,11 @@
   function loadCampaignLevels() {
     const levels = (Forest.CampaignLevels && Forest.CampaignLevels.levels) || [];
     return levels.filter(entry => entry && Levels.themes.some(theme => theme.id === entry.world) && Array.isArray(entry.ground) && entry.arena);
+  }
+
+  /** True when there are campaign levels to play (the adventure is made of them). */
+  function hasCampaignLevels() {
+    return loadCampaignLevels().length > 0;
   }
 
   /** How long to wait for the campaign file to load again before carrying on with what's loaded. */
@@ -802,29 +812,6 @@
     return true;
   }
 
-  /** A brand new campaign from its first level. */
-  function startCampaign(note = '') {
-    isCampaignTest = false;
-    if (!enterCampaign(loadCampaignLevels())) return;
-    points = 0;
-    coinsCollected = 0;
-    coinsOffered = 0;
-    bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    const { startHearts } = Difficulty.current;
-    startLevel(0, startHearts, startHearts, { note: note || '🏰 CAMPAIGN' });
-  }
-
-  /** Pick the saved campaign up again at the start of the level it was on. */
-  function continueCampaign(saved) {
-    isCampaignTest = false;
-    if (!enterCampaign(loadCampaignLevels())) return;
-    points = saved.points;
-    coinsCollected = saved.coins;
-    coinsOffered = saved.coinsOffered;
-    bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note: '🏰 WELCOME BACK! CONTINUING THE CAMPAIGN' });
-  }
-
   /**
    * Test-play one campaign level from the editor (its draft if it has one): full hearts, nothing
    * saved; winning it goes back to the title screen.
@@ -844,10 +831,9 @@
     return true;
   }
 
-  /** A fresh run of whatever is being played: the campaign again, or a new adventure. */
+  /** A fresh adventure (also after an editor test level). */
   function startNewRun(note = '') {
-    if (isCampaign && !isCampaignTest) startCampaign(note);
-    else startAdventure(note);
+    startAdventure(note);
   }
 
   /** The title screen's big button: CONTINUE when there's a saved adventure at this difficulty, otherwise PLAY. */
@@ -1416,18 +1402,22 @@
    * @param {string|null} [options.boss] one of BOSS_SETTINGS for its boss instead
    */
   function playTestLevel(worldId, seed, { toBoss = false, boss = null } = {}) {
-    // It plays as the level it is in the adventure's order (which sets how tough it is)
-    const order = Levels.createRun();
-    const index = order.indexOf(Levels.themes.findIndex(theme => theme.id === worldId));
+    // The world's level as saved in the level editor (or a fresh random course if there are none),
+    // as the level it is in the adventure's order (which sets how tough it is)
+    const themeIndex = Levels.themes.findIndex(theme => theme.id === worldId);
+    isCampaignTest = false;
+    if (!enterCampaign(loadCampaignLevels())) {
+      isCampaign = false;
+      runOrder = Levels.createRun();
+    }
+    const order = runOrder;
+    const index = order.indexOf(themeIndex);
     if (index < 0) return;
     isTestLevel = true;
-    isCampaign = false;
-    isCampaignTest = false;
     testBossSetting = BOSS_SETTINGS[boss] ? boss : null;
     points = 0;
     coinsCollected = 0;
     coinsOffered = 0;
-    runOrder = order;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     // A test level starts with as many hearts as the difficulty ever allows, to try any world in full
     const { maxHearts } = Difficulty.current;
@@ -2041,39 +2031,6 @@
       playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss, boss });
     },
 
-    /**
-     * The main menu's CAMPAIGN button: carry on with the saved campaign (at this difficulty), or
-     * start it from its first level.
-     */
-    playCampaign() {
-      // The level file is read again first, so what the editor saved last is what gets played
-      reloadCampaignLevels(() => {
-        const saved = continuableRun({ campaign: true });
-        if (saved) continueCampaign(saved);
-        else startCampaign();
-        closeMainMenu();
-      });
-    },
-
-    /** Start the campaign over from its first level. */
-    newCampaign() {
-      reloadCampaignLevels(() => {
-        startCampaign();
-        closeMainMenu();
-      });
-    },
-
-    /** The level number the saved campaign is on (at this difficulty), or 0. */
-    get savedCampaignLevel() {
-      const saved = continuableRun({ campaign: true });
-      return saved ? saved.levelIndex + 1 : 0;
-    },
-
-    /** How many levels the campaign has. */
-    get campaignLength() {
-      return loadCampaignLevels().length;
-    },
-
     get isCampaign() {
       return isCampaign;
     },
@@ -2111,6 +2068,12 @@
     goToWorld(id) {
       const themeIndex = Levels.themes.findIndex(theme => theme.id === id);
       if (themeIndex < 0) return;
+      // The campaign's levels keep their order: just go to that world's level
+      if (isCampaign) {
+        const index = runOrder.indexOf(themeIndex);
+        if (index >= 0) startLevel(index, player.maxHp, player.maxHp);
+        return;
+      }
       const swapWith = runOrder.indexOf(themeIndex);
       [runOrder[levelIndex], runOrder[swapWith]] = [runOrder[swapWith], runOrder[levelIndex]];
       startLevel(levelIndex, player.maxHp, player.maxHp);
@@ -2165,15 +2128,20 @@
       playAction: action,
       playDetail: detail,
       onPlay: () => {
+        // The level file is read again first, so what the editor saved last is what gets played
         // (pauses for its loading screen before the menu lets go)
-        const saved = continuableRun();
-        if (saved) continueAdventure(saved);
-        else startAdventure();
-        closeMainMenu();
+        reloadCampaignLevels(() => {
+          const saved = continuableRun();
+          if (saved) continueAdventure(saved);
+          else startAdventure();
+          closeMainMenu();
+        });
       },
       onNewGame: loadSavedRun() ? () => {
-        startAdventure();
-        closeMainMenu();
+        reloadCampaignLevels(() => {
+          startAdventure();
+          closeMainMenu();
+        });
       } : null,
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });

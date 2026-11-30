@@ -294,7 +294,15 @@
       const painters = { forest: Art.createForestLedge, dungeon: Art.createStoneSlab, treetops: Art.createCloudPlatform, ...WorldArt.platforms };
       const bouncePad = (WorldArt.bouncePads && WorldArt.bouncePads[this.theme]) || this.defaultBouncePad;
       const paint = bouncy ? bouncePad : painters[this.theme];
-      const { canvas, surfaceRow } = paint(widthPixels);
+      const painted = paint(widthPixels);
+      const { surfaceRow } = painted;
+      let { canvas } = painted;
+      // Thicker than its picture (set in the level editor): its middle stretched like the ground,
+      // with its own surface on top and its own bottom (roots, a tapering clump...) still under it
+      const isStill = !bouncy && !crumble && !(surface && surface.move);
+      if (isStill && thickness > (canvas.height - surfaceRow) * PIXEL_SCALE) {
+        canvas = thickenLedge(canvas, surfaceRow, Math.round(thickness / PIXEL_SCALE));
+      }
       if (crumble) crackCanvas(canvas, surfaceRow);
       const sprite = createSprite(canvas);
       this.ownTextures.push(sprite.texture);
@@ -302,13 +310,6 @@
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);
-      // Thicker than its picture (set in the level editor): a solid block in its own colour underneath
-      const pictureDepth = (canvas.height - surfaceRow) * PIXEL_SCALE;
-      const isStill = !bouncy && !crumble && !(surface && surface.move);
-      if (isStill && thickness > pictureDepth) {
-        const extra = thickness - pictureDepth;
-        this.solidRect(bottomColorOf(canvas), width - PIXEL_SCALE * 2, extra, x + width / 2, y - pictureDepth - extra / 2 + PIXEL_SCALE, PLATFORM_Z - 0.001);
-      }
       if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });
       else if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y });
     }
@@ -425,19 +426,72 @@
     }
   }
 
-  /** The colour along the bottom of a ledge's picture (the darkest solid pixel in its middle column), for blocks under it. */
-  function bottomColorOf(canvas) {
-    const context = canvas.getContext('2d');
-    const column = Math.floor(canvas.width / 2);
-    const { data } = context.getImageData(column, 0, 1, canvas.height);
-    for (let row = canvas.height - 1; row >= 0; row--) {
-      if (data[row * 4 + 3] > 200) return new THREE.Color(`rgb(${data[row * 4]}, ${data[row * 4 + 1]}, ${data[row * 4 + 2]})`);
+  /** A repeated body band is at most this many rows, and its rows this close in colour to its bottom row. */
+  const BODY_BAND_ROWS = 8;
+  const BODY_BAND_COLOR_DISTANCE = 70;
+
+  /**
+   * A ledge's picture made `depthRows` pixels deep below its surface: the top (surface and the
+   * first of its body) as painted, then its body repeated for as long as it takes, then its own
+   * bottom rows (where it tapers, hangs roots or has a rim), all in one piece with no gap.
+   * The body that's repeated is the band just above that bottom, as far up as it keeps the same
+   * colours (so a grassy top or a bright surface stripe is never repeated).
+   */
+  function thickenLedge(canvas, surfaceRow, depthRows) {
+    const { width, height } = canvas;
+    const extra = depthRows - (height - surfaceRow);
+    if (extra <= 0) return canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    const rowInfo = row => {
+      let solid = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let x = 0; x < width; x++) {
+        const i = (row * width + x) * 4;
+        if (data[i + 3] <= 200) continue;
+        solid++;
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+      }
+      return { full: solid >= width * 0.95, color: solid ? [r / solid, g / solid, b / solid] : [0, 0, 0] };
+    };
+    const rows = Array.from({ length: height }, (_, row) => rowInfo(row));
+    let lastFull = -1;
+    for (let row = surfaceRow; row < height; row++) if (rows[row].full) lastFull = row;
+    // The body is above where it starts tapering (or hanging roots), or above the bottom rim of a
+    // slab that's full width all the way down. The band repeated is its longest run of rows alike
+    // in colour (the lowest one on a tie), so stripes and rims stay where they are
+    const tapers = lastFull >= 0 && lastFull < height - 1;
+    const regionEnd = tapers ? lastFull : Math.max(surfaceRow, height - 2);
+    const distance = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);
+    let best = { start: regionEnd, end: regionEnd };
+    let runStart = Math.min(surfaceRow + 1, regionEnd);
+    for (let row = runStart; row <= regionEnd; row++) {
+      const alike = row > runStart && rows[row].full && rows[runStart].full
+        && distance(rows[row].color, rows[runStart].color) < BODY_BAND_COLOR_DISTANCE;
+      if (!alike) runStart = row;
+      if (row - runStart >= best.end - best.start) best = { start: runStart, end: row };
     }
-    return new THREE.Color('#3a2a1a');
+    const bodyEnd = best.end;
+    const bandStart = Math.max(best.start, bodyEnd - BODY_BAND_ROWS + 1);
+    const thick = document.createElement('canvas');
+    thick.width = width;
+    thick.height = height + extra;
+    const context = thick.getContext('2d');
+    context.drawImage(canvas, 0, 0, width, bodyEnd + 1, 0, 0, width, bodyEnd + 1);
+    const bandRows = bodyEnd - bandStart + 1;
+    for (let i = 0; i < extra; i++) context.drawImage(canvas, 0, bandStart + (i % bandRows), width, 1, 0, bodyEnd + 1 + i, width, 1);
+    const rest = height - bodyEnd - 1;
+    if (rest > 0) context.drawImage(canvas, 0, bodyEnd + 1, width, rest, 0, bodyEnd + 1 + extra, width, rest);
+    return thick;
   }
 
   /** True when a world's ground is solid all the way down (it can have hills), not floating branches or clouds. */
   LevelScenery.hasSolidGround = themeId => Boolean(THEME_STYLE[themeId] && THEME_STYLE[themeId].fill);
+  /** (For tests and the sprite gallery.) */
+  LevelScenery.thickenLedge = thickenLedge;
 
   Forest.LevelScenery = LevelScenery;
 })(window.Forest);

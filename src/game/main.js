@@ -750,6 +750,33 @@
     return levels.filter(entry => entry && Levels.themes.some(theme => theme.id === entry.world) && Array.isArray(entry.ground) && entry.arena);
   }
 
+  /** How long to wait for the campaign file to load again before carrying on with what's loaded. */
+  const CAMPAIGN_RELOAD_TIMEOUT_MS = 4000;
+  let isReloadingCampaign = false;
+
+  /**
+   * Read src/campaign/campaignLevels.js again (it may have been saved by the level editor since the
+   * game started), then carry on. If it can't be loaded, the levels already loaded are used.
+   */
+  function reloadCampaignLevels(then) {
+    if (isReloadingCampaign) return;
+    isReloadingCampaign = true;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      isReloadingCampaign = false;
+      script.remove();
+      then();
+    };
+    const script = document.createElement('script');
+    script.src = `src/campaign/campaignLevels.js?t=${Date.now()}`;
+    script.onload = finish;
+    script.onerror = finish;
+    setTimeout(finish, CAMPAIGN_RELOAD_TIMEOUT_MS);
+    document.head.appendChild(script);
+  }
+
   /** The editor's draft levels (for a test play), or null. */
   function loadCampaignDraft() {
     try {
@@ -2019,16 +2046,21 @@
      * start it from its first level.
      */
     playCampaign() {
-      const saved = continuableRun({ campaign: true });
-      if (saved) continueCampaign(saved);
-      else startCampaign();
-      closeMainMenu();
+      // The level file is read again first, so what the editor saved last is what gets played
+      reloadCampaignLevels(() => {
+        const saved = continuableRun({ campaign: true });
+        if (saved) continueCampaign(saved);
+        else startCampaign();
+        closeMainMenu();
+      });
     },
 
     /** Start the campaign over from its first level. */
     newCampaign() {
-      startCampaign();
-      closeMainMenu();
+      reloadCampaignLevels(() => {
+        startCampaign();
+        closeMainMenu();
+      });
     },
 
     /** The level number the saved campaign is on (at this difficulty), or 0. */

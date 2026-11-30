@@ -42,28 +42,21 @@
   const STAGE_MINIONS = [2, 3, 4];
   const MINION_TRICKLE_SECONDS = [10, 8, 6.5];
   /**
-   * The first bosses of an adventure go easier on a new player: less health, fewer minions in every
-   * stage (but always at least one), minions trickling in more slowly, and the power cast less often.
-   * The 1st (level 1) is the easiest, the 2nd a little harder; from the 3rd on, bosses are normal.
+   * How hard a boss fight is: its health, how many fewer minions every stage keeps (but always at
+   * least one; negative is more, up to MAX_MINIONS), how much longer minions take to trickle in and
+   * how much longer between casts of its power.
    */
-  const EARLY_BOSSES = [
-    { hpScale: 0.65, fewerMinions: 1, trickleScale: 1.5, castIntervalScale: 1.4 },
-    { hpScale: 0.8, fewerMinions: 1, trickleScale: 1.25, castIntervalScale: 1.2 }
-  ];
-  /**
-   * The adventure's final bosses go harder than normal: more health, an extra minion in every stage
-   * (up to MAX_MINIONS), minions trickling in faster and the power cast more often.
-   */
-  const HARD_BOSSES = [
-    { hpScale: 1.25, fewerMinions: -1, trickleScale: 0.85, castIntervalScale: 0.85 }, // 1: hard
-    { hpScale: 1.5, fewerMinions: -1, trickleScale: 0.7, castIntervalScale: 0.7 } // 2: hardest
-  ];
-  /**
-   * Which of HARD_BOSSES (1 = hard, 2 = hardest) the third-to-last, the second-to-last and the last
-   * level of the adventure get.
-   */
-  const LAST_BOSSES = [1, 1, 2];
-  const NORMAL_BOSS = { hpScale: 1, fewerMinions: 0, trickleScale: 1, castIntervalScale: 1 };
+  const BOSS_SETTINGS = {
+    easiest: { hpScale: 0.65, fewerMinions: 1, trickleScale: 1.5, castIntervalScale: 1.4 },
+    easy: { hpScale: 0.8, fewerMinions: 1, trickleScale: 1.25, castIntervalScale: 1.2 },
+    normal: { hpScale: 1, fewerMinions: 0, trickleScale: 1, castIntervalScale: 1 },
+    hard: { hpScale: 1.25, fewerMinions: -1, trickleScale: 0.85, castIntervalScale: 0.85 },
+    hardest: { hpScale: 1.5, fewerMinions: -1, trickleScale: 0.7, castIntervalScale: 0.7 }
+  };
+  /** The first bosses of an adventure go easier on a new player (level 1, level 2); then normal. */
+  const FIRST_BOSSES = ['easiest', 'easy'];
+  /** The adventure's final bosses go harder: the third-to-last, second-to-last and last level. */
+  const LAST_BOSSES = ['hard', 'hard', 'hardest'];
   /** Never more minions than this at once (egg hatchlings included). */
   const MAX_MINIONS = 4;
   /**
@@ -573,7 +566,9 @@
       minSeconds: course ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
-        const levelData = course || Levels.generate(worldTheme, { position: index, seed });
+        // TESTING ONLY: a test level may play as tough as another level number
+        const position = isTestLevel && testDifficulty.levelAs ? testDifficulty.levelAs - 1 : index;
+        const levelData = course || Levels.generate(worldTheme, { position, seed });
         buildLevel(levelData, { hp, maxHp });
         if (toBoss) skipToArena();
         // A test level has its own save, so it never overwrites the saved adventure
@@ -918,11 +913,22 @@
     hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}<br>STAGE 1 OF 3 &middot; It brought little helpers!${weaknessLine}`, variant: 'boss', seconds: weaknessHint ? 5 : 3.4 });
   }
 
-  /** How much easier (or harder) this level's boss goes (see EARLY_BOSSES and LAST_BOSSES). */
+  /**
+   * Which of BOSS_SETTINGS a level's boss gets in an adventure (see FIRST_BOSSES and LAST_BOSSES).
+   * @param {number} number the level's number (1 = first)
+   * @param {number} total how many levels the adventure has
+   */
+  function bossSettingFor(number, total) {
+    const fromEnd = LAST_BOSSES.length - (total - number + 1);
+    if (fromEnd >= 0 && fromEnd < LAST_BOSSES.length) return LAST_BOSSES[fromEnd];
+    return FIRST_BOSSES[number - 1] || 'normal';
+  }
+
+  /** How much easier (or harder) this level's boss goes (see BOSS_SETTINGS). */
   function bossEase() {
-    const fromEnd = LAST_BOSSES.length - (runOrder.length - levelIndex);
-    if (fromEnd >= 0 && fromEnd < LAST_BOSSES.length) return HARD_BOSSES[LAST_BOSSES[fromEnd] - 1];
-    return EARLY_BOSSES[level.number - 1] || NORMAL_BOSS;
+    // TESTING ONLY: a test level may pick its own
+    if (isTestLevel && testDifficulty.boss) return BOSS_SETTINGS[testDifficulty.boss];
+    return BOSS_SETTINGS[bossSettingFor(level.number, runOrder.length)];
   }
 
   /** How many minions the current stage keeps in the arena. */
@@ -1205,6 +1211,11 @@
    * and winning it goes back to the title screen.
    */
   let isTestLevel = false;
+  /**
+   * A test level's own difficulty: `levelAs` plays it as tough as that level number (monsters, their
+   * number and the boss's health), `boss` picks one of BOSS_SETTINGS; null for either keeps the level's own.
+   */
+  let testDifficulty = { levelAs: null, boss: null };
   const TEST_LEVEL_STORAGE_KEY = 'forest-pixel-adventure.testLevel';
   /** The world last played as a test level (kept after it's won, so the picker can preselect it). */
   const LAST_TEST_WORLD_STORAGE_KEY = 'forest-pixel-adventure.lastTestWorld';
@@ -1222,13 +1233,21 @@
    * in that order: the forest is level 1), which sets how tough it is.
    * @param {string} worldId
    * @param {number} [seed] the course to play again (a resumed test level); a new one otherwise
+   * @param {object} [options]
+   * @param {boolean} [options.toBoss] start at the boss arena
+   * @param {number|null} [options.levelAs] play it as tough as this level number instead
+   * @param {string|null} [options.boss] one of BOSS_SETTINGS for its boss instead
    */
-  function playTestLevel(worldId, seed, { toBoss = false } = {}) {
+  function playTestLevel(worldId, seed, { toBoss = false, levelAs = null, boss = null } = {}) {
     // It plays as the level it is in the adventure's order (which sets how tough it is)
     const order = Levels.createRun();
     const index = order.indexOf(Levels.themes.findIndex(theme => theme.id === worldId));
     if (index < 0) return;
     isTestLevel = true;
+    testDifficulty = {
+      levelAs: Number.isInteger(levelAs) && levelAs >= 1 && levelAs <= order.length ? levelAs : null,
+      boss: BOSS_SETTINGS[boss] ? boss : null
+    };
     points = 0;
     coinsCollected = 0;
     coinsOffered = 0;
@@ -1236,8 +1255,11 @@
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     // A test level starts with as many hearts as the difficulty ever allows, to try any world in full
     const { maxHearts } = Difficulty.current;
-    const note = toBoss ? `🧪 TEST LEVEL ${index + 1} · BOSS FIGHT`
+    const heading = toBoss ? `🧪 TEST LEVEL ${index + 1} · BOSS FIGHT`
       : seed === undefined ? `🧪 TEST LEVEL ${index + 1}` : `🧪 RESUMING TEST LEVEL ${index + 1}`;
+    const levelNumber = testDifficulty.levelAs || index + 1;
+    const bossSetting = testDifficulty.boss || bossSettingFor(levelNumber, order.length);
+    const note = `${heading}<br>PLAYS AS LEVEL ${levelNumber} · BOSS: ${bossSetting.toUpperCase()}`;
     startLevel(index, maxHearts, maxHearts, { note, seed, toBoss });
     closeMainMenu();
   }
@@ -1832,9 +1854,19 @@
      * TESTING ONLY (to be removed): play just one world (see playTestLevel). Its unfinished course
      * is picked up again if it has one; with `toBoss` the boy starts at the boss arena.
      */
-    playTestLevel(worldId, { toBoss = false } = {}) {
+    playTestLevel(worldId, { toBoss = false, levelAs = null, boss = null } = {}) {
       const saved = loadTestLevel();
-      playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss });
+      playTestLevel(worldId, saved && saved.worldId === worldId ? saved.seed : undefined, { toBoss, levelAs, boss });
+    },
+
+    /** TESTING ONLY: the boss settings a test level can pick, easiest first. */
+    get bossSettingIds() {
+      return Object.keys(BOSS_SETTINGS);
+    },
+
+    /** TESTING ONLY: which boss setting a level number gets in an adventure of `total` levels. */
+    bossSettingFor(number, total) {
+      return bossSettingFor(number, total);
     },
 
     /** TESTING ONLY: the world last played as a test level (its id), or null. */

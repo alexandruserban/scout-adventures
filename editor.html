@@ -79,7 +79,7 @@
         <p><b>Ctrl+C</b> copies, <b>Ctrl+X</b> cuts, <b>Ctrl+V</b> pastes where the mouse points (even in another level).
         <b>Del</b> removes, <b>Ctrl+D</b> duplicates, <b>arrows</b> nudge (<b>Shift</b>: ×10), <b>Esc</b> back to Select.</p>
         <p>Monsters go anywhere: drag them freely (or <b>arrows</b>). In the game each drops from the sky onto the first ledge or ground below its spot, shown by a dotted line (a moving ledge carries it along); <b>dropOffChance %</b> is how likely it is to step off the end of that ledge onto a lower one (never into a hole). Traps and eggs stand on the ledge or ground they're put on: drag one anywhere and let go, and it drops onto the ledge or ground below (<b>↑ / ↓</b> hop it between them); hearts and the start go anywhere.</p>
-        <p><b>Save</b> writes the game's campaign (<code>src/campaign/campaignLevels.js</code>) straight away when the editor is opened through the game's server (<code>node tools/serve.js</code>, then <code>localhost:8080/editor.html</code>); opened as a file, it asks for that file once. Unsaved edits are kept in the browser.</p>
+        <p><b>Save</b> writes the game's levels straight into <code>src/campaign/campaignLevels.js</code>. Open the editor with <code>tools/editor.cmd</code> (double-click it): it starts the little save server too. Unsaved edits are kept in the browser.</p>
       </section>
     </aside>
   </main>

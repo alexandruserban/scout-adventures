@@ -16,8 +16,16 @@
   /** Shared with the game (see main.js): the levels a PLAY TEST plays. */
   const DRAFT_STORAGE_KEY = 'forest-pixel-adventure.campaignDraft';
   const FILE_NAME = 'campaignLevels.js';
-  /** Where tools/serve.js takes the campaign file to write it into the game (see saveThroughServer). */
-  const SAVE_URL = 'api/campaign-levels';
+  /**
+   * Where the game's little server (tools/serve.js, started by tools/editor.cmd) takes the campaign
+   * file to write it into the repo: the page's own server when it came from one, else the editor's
+   * usual one on this computer (so SAVE works even with editor.html opened as a file).
+   */
+  const SAVE_PATH = 'api/campaign-levels';
+  const EDITOR_SERVER = 'http://localhost:8093/';
+  const saveUrls = () => (/^https?:$/.test(window.location.protocol) ? [SAVE_PATH, `${EDITOR_SERVER}${SAVE_PATH}`] : [`${EDITOR_SERVER}${SAVE_PATH}`]);
+  /** Where SAVE writes, for the status line. */
+  const REPO_FILE = 'src/campaign/campaignLevels.js';
   /** Pixels per world unit: the zoom. */
   const ZOOM_LEVELS = [8, 12, 16, 24, 32, 40, 48, 64];
   /** The ground's earth is drawn this deep under its grass line. */
@@ -166,17 +174,33 @@
    * itself, so SAVE needs no file picker. Returns true when it did.
    */
   async function saveThroughServer(text) {
-    if (!/^https?:$/.test(window.location.protocol)) return false;
-    try {
-      const response = await fetch(SAVE_URL, { method: 'PUT', headers: { 'Content-Type': 'text/javascript' }, body: text });
-      if (!response.ok) {
-        if (response.status !== 404) say(`The server would not save: ${await response.text()}`, 'error');
-        return false;
+    for (const url of saveUrls()) {
+      try {
+        const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: text });
+        if (response.ok) return true;
+        if (response.status !== 404) {
+          say(`The server would not save: ${await response.text()}`, 'error');
+          return false;
+        }
+      } catch (error) {
+        // Not running there: try the next
       }
-      return true;
-    } catch (error) {
-      return false;
     }
+    return false;
+  }
+
+  /** Whether SAVE can write straight into the repo (the server is up): said on the status line at the start. */
+  async function checkSaveServer() {
+    for (const url of saveUrls()) {
+      try {
+        await fetch(url, { method: 'OPTIONS' });
+        say(`Save writes straight into ${REPO_FILE}.`);
+        return;
+      } catch (error) {
+        // Not running there
+      }
+    }
+    say('The save server is off: start the editor with tools/editor.cmd to save straight into the game.', 'error');
   }
 
   async function saveToFile() {
@@ -184,7 +208,7 @@
     if (await saveThroughServer(text)) {
       savedText = text;
       storeDraft();
-      say(`Saved ${state.levels.length} levels into the game's campaign (src/campaign/${FILE_NAME}).`);
+      say(`Saved ${state.levels.length} levels into ${REPO_FILE}.`);
       refreshStatus();
       return;
     }
@@ -1397,4 +1421,5 @@
   }
   setTool('select');
   resize();
+  checkSaveServer();
 })(window.Forest);

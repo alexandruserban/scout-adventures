@@ -3,7 +3,8 @@
 //
 // It also lets the level editor (editor.html, opened on this computer) save the campaign straight
 // into the game: PUT /api/campaign-levels writes src/campaign/campaignLevels.js. Only requests
-// from this computer itself may do that, and only with a campaign file in them.
+// from this computer itself may do that, only from the editor (served from here, or opened as a
+// file), and only with a campaign file in them. tools/editor.cmd starts it on port 8093.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -32,8 +33,28 @@ function isLocal(req) {
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
 }
 
+/**
+ * Pages allowed to save: the editor served from here, or opened straight from disk (whose origin
+ * is "null"). Any other website open in the browser is turned away.
+ */
+function allowedOrigin(req) {
+  const origin = req.headers.origin;
+  if (origin === undefined) return '';
+  const own = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`];
+  return origin === 'null' || origin === 'file://' || own.includes(origin) ? origin : null;
+}
+
 /** The level editor's SAVE: write the campaign file (whole, never half). */
 function saveCampaign(req, res) {
+  const origin = allowedOrigin(req);
+  if (origin === null) {
+    res.writeHead(403).end('Only the level editor can save the campaign.');
+    return;
+  }
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   if (!isLocal(req)) {
     res.writeHead(403).end('Only the editor on this computer can save the campaign.');
     return;
@@ -71,7 +92,22 @@ function saveCampaign(req, res) {
 http.createServer((req, res) => {
   if (new URL(req.url, 'http://x').pathname === SAVE_PATH) {
     if (req.method === 'PUT' || req.method === 'POST') saveCampaign(req, res);
-    else res.writeHead(405).end('Use PUT');
+    else if (req.method === 'OPTIONS') {
+      // The editor opened as a file asks first (and checks the server is up)
+      const origin = allowedOrigin(req);
+      if (origin === null) {
+        res.writeHead(403).end();
+        return;
+      }
+      if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+      res.writeHead(204, {
+        'Access-Control-Allow-Methods': 'PUT, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        // Chrome asks before a page opened from disk may talk to this computer's own server
+        'Access-Control-Allow-Private-Network': 'true',
+        Vary: 'Origin'
+      }).end();
+    } else res.writeHead(405).end('Use PUT');
     return;
   }
   let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);

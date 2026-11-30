@@ -22,6 +22,8 @@
  *  - coins:     { x, y } centre of each coin
  *  - specialTraps: where the world's own trap goes (`trap`, see Forest.WorldTraps): { x, height,
  *               left, right } with the ends of the ground it stands on
+ *  - eggs:      alien eggs { x, height } on the ground that hatch little crawlers as the boy comes
+ *               near (only in worlds with `eggs`, see Forest.AlienEggs)
  *  - heartSpots: where hearts wait to be picked up (on the sky islands, at the end of the high
  *               route and along the ground); how many of them are used depends on the difficulty
  *  - enemies:   { kind, x } each drops in when the boy gets close. kind is 'mushroom', a sky creature
@@ -641,6 +643,42 @@
     return traps;
   }
 
+  /** Alien eggs (see Forest.AlienEggs) start this far into the level and stay this far from the arena. */
+  const EGGS_FROM_X = 18;
+  const EGGS_ARENA_GAP = 8;
+  /** Eggs need this much flat ground either side of them. */
+  const EGG_GROUND_MARGIN = 1.5;
+
+  /**
+   * Where a world's alien eggs sit (theme.eggs): on the ground every `every` units or so, sometimes
+   * a pair side by side, never on a trap. They have their own random numbers (from the level's
+   * seed), so the rest of a saved course comes out just as before.
+   * @returns {Array<{x:number, height:number}>}
+   */
+  function rollEggs({ eggs, ground, arena, keepClear, seed }) {
+    if (!eggs) return [];
+    const random = createSeededRandom((seed ^ 0xe66e66) >>> 0);
+    const between = (low, high) => low + random() * (high - low);
+    const spots = [];
+    const groundAt = x => ground.find(([left, right]) => x > left + EGG_GROUND_MARGIN && x < right - EGG_GROUND_MARGIN);
+    const isClear = x => !keepClear.some(([left, right]) => x > left - 1 && x < right + 1);
+    const end = arena.start - EGGS_ARENA_GAP;
+    let x = EGGS_FROM_X + between(0, 6);
+    while (x < end) {
+      // A spot over a pit or on a trap moves on to the next clear bit of ground
+      let spot = x;
+      while (spot < end && (!groundAt(spot) || !isClear(spot))) spot += 0.5;
+      if (spot >= end) break;
+      const segment = groundAt(spot);
+      spots.push({ x: spot, height: segment[2] || 0 });
+      x = spot + between(...eggs.every);
+      // Now and then a second one right next to it
+      const twin = spot + between(1.1, 1.5);
+      if (random() < eggs.pairChance && groundAt(twin) === segment && isClear(twin)) spots.push({ x: twin, height: segment[2] || 0 });
+    }
+    return spots;
+  }
+
   /**
    * Roll a course: ground with pits, ledges and stairs, a high route, and the enemies.
    * @param {object} theme an entry of THEMES
@@ -649,8 +687,9 @@
    * @param {number} position how many worlds came before this one in the adventure
    * @param {boolean} solidSides the ground is solid earth all the way down (false: floating
    *   branches, clouds or rainbows, which only get raised islands, never hills)
+   * @param {number} seed the level's seed (for the parts with random numbers of their own)
    */
-  function rollCourse(theme, random, jumpScale, position, solidSides) {
+  function rollCourse(theme, random, jumpScale, position, solidSides, seed) {
     const between = (low, high) => low + random() * (high - low);
     const pick = list => list[Math.floor(random() * list.length)];
     // Pits widen with the boy's reach (low gravity) and shrink against a headwind
@@ -732,6 +771,10 @@
       })
     ];
     const traps = rollSpikeTraps({ ground, routes, arena, random, between, challenge, keepClear });
+    const eggs = rollEggs({
+      eggs: theme.eggs, ground, arena, seed,
+      keepClear: [...keepClear, ...traps.map(trap => [trap.x, trap.x + trap.width])]
+    });
 
     // Enemies, only over solid ground, getting stronger towards the arena and with every world
     const enemies = [];
@@ -789,7 +832,7 @@
     }
     enemies.sort((a, b) => a.x - b.x);
 
-    return { ground, platforms, routes, traps, specialTraps, enemies, arena };
+    return { ground, platforms, routes, traps, specialTraps, eggs, enemies, arena };
   }
 
   /**
@@ -888,7 +931,7 @@
   function generate(theme, { position = 0, seed = randomSeed() } = {}) {
     const random = createSeededRandom(seed);
     const solidSides = !Forest.LevelScenery || Forest.LevelScenery.hasSolidGround(theme.theme);
-    const course = rollCourse(theme, random, jumpScaleOf(theme), position, solidSides);
+    const course = rollCourse(theme, random, jumpScaleOf(theme), position, solidSides, seed);
     // Every world is guarded by its own boss, with its own signature power (see Forest.BossPowers)
     const boss = theme.boss && {
       ...theme.boss,
@@ -1152,10 +1195,12 @@
       trapHint: 'Tractor beams lift you up to a zapping saucer. Get out of the light!',
       name: 'THE ALIEN MOTHERSHIP',
       icon: '👽',
-      flavor: 'Beamed aboard! The corridors are crawling with acid-spitting crawlers.',
+      flavor: 'Beamed aboard! The corridors are crawling with acid-spitting crawlers. Mind the eggs!',
       theme: 'mothership',
       future: true,
       natives: { kinds: ['crawler'], share: 0.55 },
+      // Alien eggs on the deck hatch little crawlers as the boy comes near (see Forest.AlienEggs)
+      eggs: { every: [14, 22], pairChance: 0.35 },
       boss: { kind: 'crawler', signature: 'broodEggs', name: 'THE HIVE QUEEN', flavor: 'The mother of all crawlers skitters out of the dark! Jump her dash!', sizeScale: 1.95 }
     },
     {

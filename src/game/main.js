@@ -77,6 +77,11 @@
   /** Helpers are this much smaller than ordinary mutants, with this share of their health. */
   const HELPER_SIZE = 0.7;
   const HELPER_HP_SHARE = 0.6;
+  /** Crawlers hatched from alien eggs: this much smaller, with this share of the health, hopping out like this. */
+  const HATCHLING_SIZE = 0.6;
+  const HATCHLING_HP_SHARE = 0.5;
+  const HATCHLING_HOP_SPEED_X = 2.5;
+  const HATCHLING_HOP_SPEED_Y = 6;
   /** The Monster Forge ability most like each hand-made boss's attack (its helpers won't get it). */
   const NATIVE_BOSS_ABILITIES = {
     golem: ['spit'], // hurls fireballs
@@ -368,6 +373,8 @@
   let spikeTraps = null;
   /** The current world's own special trap (see Forest.WorldTraps). */
   let worldTraps = null;
+  /** The alien eggs on the deck, in worlds that have them (see Forest.AlienEggs). */
+  let alienEggs = null;
   /** Enemies not dropped in yet, in the order the boy will reach them. */
   let pendingEnemies = [];
   let boss = null;
@@ -507,6 +514,15 @@
       say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
       snapCamera: () => cameraController.snapTo(player)
     }, level.trap, level.specialTraps);
+    if (alienEggs) alienEggs.dispose();
+    alienEggs = new Forest.AlienEggs({
+      scene: stage.scene,
+      particles,
+      effects,
+      terrain: world.terrain,
+      say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
+      hatch: hatchAlien
+    }, level.eggs);
     background.setTheme(level.theme);
     stage.scene.background = new THREE.Color(background.topColor);
     // The silent film turns the whole picture black and white, with flickering old-film grain
@@ -801,6 +817,22 @@
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
     addEnemy(enemy);
+  }
+
+  /**
+   * A little crawler hops out of a hatched alien egg (see Forest.AlienEggs) at the boy: smaller
+   * than the world's own crawlers, with less health.
+   */
+  function hatchAlien(x, y, direction) {
+    const ramp = levelIndex * RAMP_PER_LEVEL * Difficulty.current.cycleRamp;
+    const stats = Forest.WaveDirector.creatureStats('crawler', Difficulty.current, ramp);
+    const hatchling = new Forest.SkyCreatures.crawler(world, {
+      x, allowLedges: false, onDefeated: onEnemyDefeated, sizeScale: HATCHLING_SIZE,
+      stats: { ...stats, hp: Math.max(1, Math.ceil(stats.hp * HATCHLING_HP_SHARE)) },
+      launch: { y, velocityX: direction * HATCHLING_HOP_SPEED_X, velocityY: HATCHLING_HOP_SPEED_Y }
+    });
+    if (hatchling.leashTo) hatchling.leashTo(hatchling.x, LEVEL_ROAM_DISTANCE);
+    addEnemy(hatchling);
   }
 
   /** Enemies left far behind are removed (no reward), so long levels stay light. */
@@ -1547,6 +1579,8 @@
       particles.burst(enemy.x, enemy.centerY, 5, '#ffffff', 1.0, 0.25);
     });
 
+    if (alienEggs && alienEggs.smashInArea(hitArea) > 0) hitStop.trigger(0.05);
+
     if (world.projectiles.destroyInArea(hitArea) > 0) {
       hitStop.trigger(0.05);
       // Some bosses can be hit with their own fireballs, swatted back
@@ -1702,6 +1736,7 @@
     bossPowers.update(gameDeltaSeconds);
     bossWeakness.update(gameDeltaSeconds);
     worldTraps.update(gameDeltaSeconds, player);
+    alienEggs.update(gameDeltaSeconds, player);
     checkPitFall();
     checkStickyWebs();
     if (!player.isDefeated) {

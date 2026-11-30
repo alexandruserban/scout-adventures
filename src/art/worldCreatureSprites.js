@@ -154,23 +154,106 @@
     return toRows(grid);
   }
 
-  // ==========================================
-  // Candy kingdom: Gummy Bear - a wobbly gummy that bounces at you
-  // ==========================================
-  function paintGummy(pose) {
-    const grid = createGrid(16, 18);
-    const squash = pose === 1 ? 1.15 : (pose === 'attack' ? 0.8 : 1);
-    ellipse(grid, 8, 12.5, 5 / squash, 4.5 * squash, 'G');
-    ellipse(grid, 8, 5.5 + (1 - squash) * 4, 4, 3.6, 'G');
-    ellipse(grid, 5, 2.5 + (1 - squash) * 4, 1.4, 1.4, 'G');
-    ellipse(grid, 11, 2.5 + (1 - squash) * 4, 1.4, 1.4, 'G');
-    grid.set(9, 5 + Math.round((1 - squash) * 4), 'k'); grid.set(11, 5 + Math.round((1 - squash) * 4), 'k');
-    grid.set(10, 7 + Math.round((1 - squash) * 4), 'g');
-    ellipse(grid, 6, 11, 1.2, 2, 'h'); grid.set(5, 4 + Math.round((1 - squash) * 4), 'h');
-    line(grid, 4, 16, 6, 17, 'g'); line(grid, 10, 17, 12, 16, 'g');
-    outline(grid, ['G', 'k', 'g', 'h']);
-    return toRows(grid);
+  /** A face-on picture from its left half: each row is mirrored onto the right. */
+  function symmetric(halves) {
+    return halves.map(half => half + [...half].reverse().join(''));
   }
+
+  // ==========================================
+  // Candy kingdom: Gummy Bear - a chubby see-through gummy that bounces at you (face on)
+  // ==========================================
+  const GUMMY_HEAD = [
+    '..KK....',
+    '.KGGK...',
+    '.KGhGKKK',
+    '..KGGGGG',
+    '.KGhGGGG',
+    '.KGwkGGG',
+    '.KGkkGGk',
+    '.KGGGGGk',
+    '..KGGggg',
+    '...KKGGG'
+  ];
+  const GUMMY_BODY = [
+    '..KGGGGG',
+    'KGGKhGGG',
+    'KGGKhGGG',
+    '.KKGGGGG',
+    '..KGGGGG'
+  ];
+  const GUMMY_LEGS = [
+    '..KGGGGG',
+    '.KGGGKKK',
+    '.KGGgK..',
+    '..KKK...'
+  ];
+  const GUMMY_LEGS_APART = [
+    '..KGGGGG',
+    '.KGGKKKK',
+    'KGGgK...',
+    '.KKK....'
+  ];
+  /** Shine on its left only (the right half keeps the plain gummy colour). */
+  const gummyRows = halves => symmetric(halves).map(row => row.slice(0, 8) + row.slice(8).replace(/h/g, 'G'));
+  const GUMMY_FRAMES = {
+    walk1: gummyRows([...GUMMY_HEAD, ...GUMMY_BODY, ...GUMMY_LEGS]),
+    // Mid-bounce: legs kicked apart
+    walk2: gummyRows([...GUMMY_HEAD, ...GUMMY_BODY, ...GUMMY_LEGS_APART]),
+    // Squashed down, mouth open wide
+    attack: gummyRows([
+      '........',
+      ...GUMMY_HEAD.slice(0, 7),
+      '.KGGGGKm',
+      '..KGGGKm',
+      ...GUMMY_BODY.slice(0, 4),
+      ...GUMMY_LEGS
+    ])
+  };
+
+  // ==========================================
+  // Candy kingdom boss: the Giant Teddy - a stitched-up plush bear with a bow (face on)
+  // ==========================================
+  const TEDDY_HEAD = [
+    '..KKK.....',
+    '.KBLBK....',
+    '.KBLBKKKKK',
+    '..KBBBBBBB',
+    '..KBBBBBBB',
+    '.KBBBwBBBB',
+    '.KBBBkBBBB',
+    '.KBBBBBLLL',
+    '.KBBBBLLkk',
+    '..KBBBLLLs',
+    '...KBBBLLL'
+  ];
+  const TEDDY_BOW = '..KKKKrRrK';
+  const TEDDY_ARMS = [
+    'KBBKBBBBLL',
+    'KBBKBBBLLL',
+    'KBDKBBBLLL',
+    '.KKKBBBLLL'
+  ];
+  const TEDDY_ARMS_UP = [
+    'KBKKBBBBLL',
+    'KBBKBBBLLL',
+    '.KBKBBBLLL',
+    '..KKBBBLLL'
+  ];
+  const TEDDY_LEGS = [
+    '...KBBBBLL',
+    '...KBBBBBB',
+    '..KBBBBBBK',
+    '..KLLLLBBK',
+    '..KLLLLBK.',
+    '...KKKKK..'
+  ];
+  const TEDDY_FRAMES = {
+    walk1: symmetric([...TEDDY_HEAD, TEDDY_BOW, ...TEDDY_ARMS, ...TEDDY_LEGS]),
+    // Mid-hop: arms flung up
+    walk2: symmetric([...TEDDY_HEAD, TEDDY_BOW, ...TEDDY_ARMS_UP, ...TEDDY_LEGS]),
+    // About to stomp: an angry open mouth
+    attack: symmetric([...TEDDY_HEAD.slice(0, 9), '..KBBBLLkm', '...KBBBLLm', TEDDY_BOW, ...TEDDY_ARMS_UP, ...TEDDY_LEGS])
+  };
 
   // ==========================================
   // Silent moon: Crater Bunny - a moon rabbit in a bubble helmet, leaping high
@@ -407,7 +490,8 @@
     tumblecritter: { name: 'Tumblecritter', paint: paintTumblecritter, palette: { K: '#3a2410', T: '#c8924a', t: '#8a5a2a', D: '#5a3a1a', w: '#ffffff', k: '#1a0e08' } },
     penguin: { name: 'Frostbite Penguin', paint: paintPenguin, palette: { K: '#0a1020', N: '#24345a', W: '#f4f8ff', y: '#ffb347', w: '#ffffff', k: '#0a1020', r: '#e8344a', o: '#ff8a2a' } },
     emberimp: { name: 'Ember Imp', paint: paintEmberImp, palette: { K: '#2a0805', D: '#5a1a14', R: '#e0401f', o: '#ff8a2a', y: '#ffe14d', k: '#2a0805', h: '#3a1a10', f: '#ffb347' } },
-    gummy: { name: 'Gummy Bear', paint: paintGummy, palette: { K: '#0e3a14', G: '#5fd06a', g: '#2f8a3a', k: '#0e3a14', h: '#c8ffd0' } },
+    gummy: { name: 'Gummy Bear', frames: GUMMY_FRAMES, palette: { K: '#7a0a22', G: '#ff5a72', g: '#c8203e', k: '#2a0208', w: '#ffffff', h: '#ffd6de', m: '#4a0614' } },
+    teddy: { name: 'Giant Teddy', frames: TEDDY_FRAMES, palette: { K: '#2a160a', B: '#b07840', D: '#7a4a22', L: '#ecc890', k: '#120804', w: '#ffffff', s: '#5a3418', m: '#7a1020', r: '#e8344a', R: '#9a1428' } },
     craterbunny: { name: 'Crater Bunny', paint: paintCraterBunny, palette: { K: '#2a2a3a', W: '#e8e8f4', H: '#9ff0ff', k: '#1a1a2a', p: '#ff9ac8', w: '#ffffff' } },
     glitchcat: { name: 'Glitch Cat', paint: paintGlitchCat, palette: { K: '#12001e', P: '#ff4fd8', c: '#00f0ff', y: '#ffe14d' } },
     shardback: { name: 'Shardback', paint: paintShardback, palette: { K: '#06141a', S: '#3a6a74', s: '#1f3f48', C: '#2fd8b8', c: '#c0fff4' } },
@@ -422,8 +506,8 @@
     pepper: { name: 'Hot Pepper', paint: paintPepper, palette: { K: '#2a0505', R: '#e8241f', h: '#ff8a7a', G: '#3a9a2a', w: '#ffffff', k: '#2a0505', f: '#ff8a2a', y: '#ffe14d' } }
   };
 
-  Object.entries(CREATURES).forEach(([kind, { name, paint, palette }]) => {
-    SkyArt.creatures[kind] = { name, palette, frames: framesOf(paint) };
+  Object.entries(CREATURES).forEach(([kind, { name, paint, frames, palette }]) => {
+    SkyArt.creatures[kind] = { name, palette, frames: frames || framesOf(paint) };
   });
 
   /** The Pixie's thrown star (8x8, like the fireball). */
@@ -441,5 +525,37 @@
     ]
   };
 
-  Forest.WorldCreatureSprites = Object.freeze({ star });
+  /** The Giant Teddy's cupcakes, rolling along the floor (its ground pound, see Forest.BossPowers). */
+  const cupcake = {
+    palette: { K: '#5a1a3a', r: '#e8243a', P: '#ff8ad8', w: '#ffffff', y: '#ffe14d', b: '#c8803a', B: '#e8a85a' },
+    rows: symmetric([
+      '....K',
+      '...Kr',
+      '..KPP',
+      '.KPwP',
+      'KPPyP',
+      'KPPPP',
+      'KKKKK',
+      '.KbBb',
+      '.KbBb',
+      '..KKK'
+    ])
+  };
+
+  /** The alien crawlers' spit: a blob of green-yellow slime (thrown like a fireball). */
+  const slimeBall = {
+    palette: { K: '#1f3a0a', Y: '#c8f03a', y: '#e8ff7a', g: '#7ab81f', w: '#ffffff' },
+    rows: [
+      '..KKKK..',
+      '.KyYYyK.',
+      'KyYwYYyK',
+      'KYYYYYYK',
+      'KyYYYYgK',
+      '.KgYYgK.',
+      '..KgKK..',
+      '...K....'
+    ]
+  };
+
+  Forest.WorldCreatureSprites = Object.freeze({ star, cupcake, slimeBall });
 })(window.Forest);

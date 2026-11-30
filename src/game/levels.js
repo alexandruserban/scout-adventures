@@ -835,6 +835,40 @@
     return { ground, platforms, routes, traps, specialTraps, eggs, enemies, arena };
   }
 
+  /** How high the boy gets with one plain jump (no double jump), at normal gravity. */
+  const SINGLE_JUMP_HEIGHT = 1.6;
+  /** A trampoline keeps this far out from under any ledge it can't share. */
+  const TRAMPOLINE_CLEARANCE = 0.4;
+
+  /**
+   * Trampolines never sit under a ledge the boy can't reach with a single jump (it gets in the way
+   * of bouncing): each one moves sideways, just clear of it, staying on its own stretch of ground.
+   * One that can't move is dropped; if the level needs it, the ledges over it are dropped instead.
+   */
+  function clearTrampolines(platforms, ground, jumpScale) {
+    const reach = SINGLE_JUMP_HEIGHT * jumpScale;
+    const blockersOver = (pad, x) => platforms.filter(other => !other.bouncy && other !== pad
+      && other.y > pad.y && other.y - (pad.y - 0.6) > reach
+      && other.x < x + pad.width + TRAMPOLINE_CLEARANCE && other.x + other.width > x - TRAMPOLINE_CLEARANCE);
+    const onSameGround = (pad, x) => ground.some(([left, right, height = 0]) => Math.abs(height + 0.6 - pad.y) < 0.01
+      && left <= x - 0.3 && right >= x + pad.width + 0.3);
+    const dropped = new Set();
+    platforms.forEach(pad => {
+      if (!pad.bouncy) return;
+      const blockers = blockersOver(pad, pad.x);
+      if (blockers.length === 0) return;
+      // Just past either end of what's above it, the nearer that works
+      const candidates = blockers.flatMap(other => [other.x - TRAMPOLINE_CLEARANCE - pad.width - 0.01, other.x + other.width + TRAMPOLINE_CLEARANCE + 0.01])
+        .filter(x => onSameGround(pad, x) && blockersOver(pad, x).length === 0)
+        .sort((a, b) => Math.abs(a - pad.x) - Math.abs(b - pad.x));
+      if (candidates.length > 0) pad.x = candidates[0];
+      else if (!pad.essential) dropped.add(pad);
+      // A trampoline the level needs stays: the ledges over it make way instead (if they can)
+      else blockers.filter(other => !other.essential).forEach(other => dropped.add(other));
+    });
+    return platforms.filter(platform => !dropped.has(platform));
+  }
+
   /**
    * Add the high routes (dropping any ledge that would crowd them, never a stepping stone) and lay
    * out the coins.
@@ -850,9 +884,12 @@
       routeStashes.push(built.platforms[built.platforms.length - 1]);
       routeCoins.push(...built.coins);
     });
-    const kept = level.platforms.filter(platform => platform.essential || !routePlatforms.some(other => isCrowding(platform, other)));
-    const coins = [...autoCoins({ ...level, platforms: kept }, jumpScale), ...routeCoins];
-    const allPlatforms = [...kept, ...routePlatforms].map(platform => animatePlatform(platform, level.layout, random));
+    const kept = level.platforms.filter(platform => platform.essential || !routePlatforms.some(other => isCrowding(platform, other)))
+      .map(platform => (platform.bouncy ? { ...platform } : platform));
+    const cleared = new Set(clearTrampolines([...kept, ...routePlatforms], level.ground, jumpScale));
+    const keptClear = kept.filter(platform => cleared.has(platform));
+    const coins = [...autoCoins({ ...level, platforms: keptClear }, jumpScale), ...routeCoins];
+    const allPlatforms = [...keptClear, ...routePlatforms].map(platform => animatePlatform(platform, level.layout, random));
     const heartSpots = placeHearts(level, routeStashes);
     return Object.freeze({ ...level, platforms: allPlatforms, coins, heartSpots });
   }
@@ -989,7 +1026,7 @@
       icon: '🌲',
       flavor: 'Hop the gaps, grab the coins, and find out what rules these woods!',
       theme: 'forest',
-      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.27 }
+      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.7 }
     },
     {
       id: 'dungeon',
@@ -1059,7 +1096,7 @@
       flavor: 'Sweet as can be... and full of teeth. Bounce on the marshmallows!',
       theme: 'candy',
       layout: { bouncy: true },
-      boss: { kind: 'nutling', signature: 'shockwave', name: 'THE JAWBREAKER', flavor: 'A giant candied nut with a mean bite! Watch its hops!', sizeScale: 1.95 }
+      boss: { kind: 'teddy', signature: 'shockwave', name: 'THE GIANT TEDDY', flavor: 'A teddy bear the size of a house... and it stomps! Jump its cupcakes!', sizeScale: 2.4 }
     },
     {
       id: 'moon',

@@ -67,9 +67,9 @@
     icicles: { hint: 'Lure it under its own falling icicles!', caught: ['icicle'] },
     // The Ember Imp Overlord
     eruption: { hint: 'After its eruption it sinks low to recharge. Strike!', afterCast: [2.6, 3.0, 3.0] },
-    // The Jawbreaker
+    // The Giant Teddy
     shockwave: {
-      hint: 'Crack its candy shell from above: jump or slam onto it!',
+      hint: 'Bop it on the head: jump or slam onto it from above!',
       onHit: hit => (above(hit) ? 'weak' : hit.damage)
     },
     // The Star Devourer

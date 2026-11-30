@@ -89,6 +89,7 @@
     gloomwing: ['swoop'],
     jelly: ['leap', 'splitter'], // jumps down with a shockwave, splits in two
     nutling: ['leap'],
+    teddy: ['leap'], // hops down with a stomp
     spider: ['leap'],
     crawler: ['spit', 'charge'],
     octorocker: ['spit', 'leap']

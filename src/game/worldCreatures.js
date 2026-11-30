@@ -103,6 +103,15 @@
       movement: 'hopper', hopSpeedX: 2.6, hopSpeedY: 7, hopRest: [0.5, 0.9], attack: 'none'
     },
     {
+      // Only ever met as the Candy Kingdom's boss
+      kind: 'teddy', world: 'candy', latin: 'Ursus plushus giganteus', common: 'Giant Teddy',
+      note: 'Lost its owner years ago. Now it stomps on anyone who looks like they need a hug.',
+      points: 60, heartChance: 0.2, hp: 6, damage: 1, hpPerCycle: 2,
+      spriteScale: 0.8, colors: { main: '#b07840', accent: '#ff8ad8' },
+      movement: 'hopper', hopSpeedX: 2.4, hopSpeedY: 7.5, hopRest: [0.6, 1.0],
+      attack: 'shockwave', cooldown: [2, 3], shockRadius: 1.5
+    },
+    {
       kind: 'craterbunny', world: 'moon', latin: 'Lepus lunaticus', common: 'Crater Bunny',
       note: 'Hops so high in the low gravity it sometimes comes down next week.',
       points: 25, heartChance: 0.08, hp: 2, damage: 1, hpPerCycle: 1,

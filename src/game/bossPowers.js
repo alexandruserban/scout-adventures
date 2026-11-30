@@ -15,7 +15,7 @@
  *   powers.clear();                // when the boss is beaten, or the level is left
  */
 (function (Forest) {
-  const { removeMesh } = Forest.Graphics;
+  const { removeMesh, createSpriteMesh } = Forest.Graphics;
   const Sfx = Forest.SoundEffects;
   const { GROUND_Y } = Forest.Config;
 
@@ -381,19 +381,31 @@
     }
 
     /** A wall rolling along the floor (shockwaves, tidal waves): jump over it or get up on a ledge. */
-    wave({ x, direction, speed, width, height, color, foam = '#ffffff' }) {
-      const body = this.quad(color, 0.8);
-      const crest = this.quad(foam, 0.9, HAZARD_Z + 0.005);
+    wave({ x, direction, speed, width, height, color, foam = '#ffffff', sprite = null }) {
+      // A sprite (the Giant Teddy's cupcakes) rolls along wobbling instead of a block of water
+      const picture = sprite ? createSpriteMesh(sprite, height / sprite.height) : null;
+      if (picture) {
+        picture.position.z = HAZARD_Z;
+        this.context.scene.add(picture);
+      }
+      const body = picture ? null : this.quad(color, 0.8);
+      const crest = picture ? null : this.quad(foam, 0.9, HAZARD_Z + 0.005);
       let position = x;
       this.add({
-        meshes: [body, crest],
-        update: dt => {
+        meshes: picture ? [picture] : [body, crest],
+        update: (dt, self) => {
           position += direction * speed * dt;
           if (position < this.arena.start - width || position > this.arena.end + width) return false;
           const left = position - width / 2;
           const right = position + width / 2;
-          this.placeQuad(body, left, right, FLOOR_Y, FLOOR_Y + height);
-          this.placeQuad(crest, left, right, FLOOR_Y + height - 0.12, FLOOR_Y + height);
+          if (picture) {
+            picture.position.x = position;
+            picture.position.y = FLOOR_Y + height / 2 + Math.abs(Math.sin(self.age * 14)) * 0.08;
+            picture.rotation.z = Math.sin(self.age * 14) * 0.18;
+          } else {
+            this.placeQuad(body, left, right, FLOOR_Y, FLOOR_Y + height);
+            this.placeQuad(crest, left, right, FLOOR_Y + height - 0.12, FLOOR_Y + height);
+          }
           if (Math.random() < 0.6) this.context.particles.burst(position, FLOOR_Y + height, 1, foam, 0.9, 0.4);
           if (this.playerOverlaps(left + 0.15, right - 0.15, FLOOR_Y - 0.5, FLOOR_Y + height - 0.1)) this.hurtPlayer(position - direction);
           return true;
@@ -633,16 +645,16 @@
       }
     },
 
-    /** The Jawbreaker: slams the ground so shockwaves roll out both ways. Jump them! */
+    /** The Giant Teddy: slams the ground so cupcakes roll out both ways. Jump them! */
     shockwave: {
-      name: '💥 GROUND POUND!', color: '#ff7ad9',
+      name: '🧁 CUPCAKE STOMP!', color: '#ff7ad9',
       cast(p, stage) {
         for (let pulse = 0; pulse < stage; pulse++) {
           p.later(pulse * 0.7, () => {
             const x = p.boss.x;
             p.context.cameraController.shake(0.2, 0.3);
             Sfx.golemLand();
-            [-1, 1].forEach(direction => p.wave({ x, direction, speed: 6.5, width: 0.7, height: 0.85, color: '#ff7ad9', foam: '#ffd1f0' }));
+            [-1, 1].forEach(direction => p.wave({ x, direction, speed: 6.5, width: 0.7, height: 0.85, color: '#ff7ad9', foam: '#ffd1f0', sprite: p.context.sprites.cupcake }));
           });
         }
       }

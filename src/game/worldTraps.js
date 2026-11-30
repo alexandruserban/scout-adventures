@@ -202,12 +202,13 @@
       const isNear = distance < FLYTRAP_OPEN_DISTANCE && !player.isDefeated;
       this.setOpen(isNear);
       this.mesh.position.x = this.x + (isNear ? Math.sin(this.time * 40) * 0.03 : 0);
-      if (distance < 1.1 && player.y < this.top + 1.6 && !player.isDefeated) {
+      // It stays open until he's actually in its mouth: then it snaps shut on him
+      if (touchesBox(player, this.x - 0.65, this.x + 0.65, this.top, this.top + 1.0)) {
         this.setOpen(false);
         this.mesh.position.x = this.x;
         this.shutSeconds = 1.6;
         this.sound(player, 'acornCrack');
-        if (touchesBox(player, this.x - 0.65, this.x + 0.65, this.top, this.top + 1.0)) this.hurt(player);
+        this.hurt(player);
       }
     }
   }

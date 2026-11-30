@@ -13,6 +13,8 @@
   const WorldArt = Forest.WorldSprites;
 
   // Depth (z) of each scenery layer; characters sit between 0.25 and 0.3
+  /** Props keep this far from a real alien egg (see Forest.AlienEggs), so the two never overlap. */
+  const PROP_EGG_GAP = 2;
   const TREE_Z = -0.2;
   const DECOR_Z = -0.1;
   const PIT_Z = 0.02;
@@ -113,6 +115,8 @@
       this.tiles = getThemeTiles(sprites);
       this.theme = level.theme;
       this.style = THEME_STYLE[level.theme];
+      /** Where the level's alien eggs sit (no props behind them, see decorateWorld). */
+      this.eggXs = (level.eggs || []).map(egg => egg.x);
       this.group = new THREE.Group();
       /** Textures made for this level only (shared sprite textures are not disposed). */
       this.ownTextures = [];
@@ -387,6 +391,8 @@
     decorateWorld(left, right, index) {
       const props = this.tiles.worldDecor[this.theme];
       for (let x = left + 1.8; x < right - 1.2; x += 4.5 + hash(index * 13 + x) * 4) {
+        // Nothing painted right behind a real alien egg, so the two never overlap
+        if (this.eggXs.some(eggX => Math.abs(eggX - x) < PROP_EGG_GAP)) continue;
         const prop = props[Math.floor(hash(x * 7) * props.length)];
         const scale = 1.3 + hash(x) * 0.4;
         const mesh = this.addSprite(prop, scale, x, this.groundTop - 0.05, hash(x * 3) < 0.6 ? DECOR_Z : FRONT_DECOR_Z);

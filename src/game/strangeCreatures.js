@@ -285,7 +285,7 @@
       for (let i = 0; i < shots; i++) {
         const targetX = player.x + (i - (shots - 1) / 2) * 1.4;
         this.world.projectiles.launchFireball(this.x + this.facing * this.width * 0.4, this.y + this.height * 0.6, targetX, this.floorY + 0.3, 0.85, this.damage,
-          { tint: 0xc8ff90, trail: CRAWLER_ACID_TRAIL, passesPlatforms: Boolean(this.isBoss) });
+          { sprite: this.world.sprites.slimeBall, trail: CRAWLER_ACID_TRAIL, passesPlatforms: Boolean(this.isBoss) });
       }
       Sfx.fireballLaunch();
       this.tint = WHITE;

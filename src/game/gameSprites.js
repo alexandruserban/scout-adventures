@@ -62,6 +62,9 @@
       webBall: createSprite(asciiToCanvas(Forest.StrangeCreatureSprites.webBall.rows, 1, Forest.StrangeCreatureSprites.webBall.palette)),
       /** The Pixie's star. */
       star: createSprite(asciiToCanvas(Forest.WorldCreatureSprites.star.rows, 1, Forest.WorldCreatureSprites.star.palette)),
+      /** The Giant Teddy's rolling cupcakes, and the alien crawlers' slime spit. */
+      cupcake: createSprite(asciiToCanvas(Forest.WorldCreatureSprites.cupcake.rows, 1, Forest.WorldCreatureSprites.cupcake.palette)),
+      slimeBall: createSprite(asciiToCanvas(Forest.WorldCreatureSprites.slimeBall.rows, 1, Forest.WorldCreatureSprites.slimeBall.palette)),
       oakTree: createSprite(Environment.createOakTree()),
       grassTile: createSprite(Environment.createGrassTile()),
       flowerTuft: createSprite(Environment.createFlowerTuft())

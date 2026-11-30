@@ -44,6 +44,13 @@
   const AIR_DAMPING_PER_SECOND = 0.985;
   const LEVEL_MARGIN = 0.6;
   /**
+   * A creature that may step off its ledge (canDropOffLedges) patrols it for this long first (a
+   * random time in this range, seconds), then walks right to its edge (EDGE_STEP_MARGIN from it)
+   * and steps off there, dropping to the next ledge or the ground.
+   */
+  const LEDGE_PATROL_SECONDS = [3, 6];
+  const EDGE_STEP_MARGIN = 0.15;
+  /**
    * When the boy is somewhere a creature can't follow (past the end of its ground or ledge), it
    * waits at the edge this long, then patrols its stretch back and forth for a while (a random
    * time in this range) before coming after him again.
@@ -192,8 +199,13 @@
       this.floorY = surface.top;
       /** The ground or ledge it stands on (it may step off a ledge, see canDropOffLedges). */
       this.surface = surface;
-      /** Set by the game for some level monsters: at the edge of a ledge they drop to the ground below. */
+      /** Set by the game for some level monsters: after a patrol, at the edge of a ledge they drop to what's below. */
       this.canDropOffLedges = false;
+      /** How long it has patrolled the ledge it's on, and how long it patrols before stepping off. */
+      this.ledgeSeconds = 0;
+      this.ledgePatrolSeconds = randomBetween(...LEDGE_PATROL_SECONDS);
+      /** Done patrolling: it may now walk right to the edge and step off. */
+      this.isReadyToStepOff = false;
       this.minX = surface.left + LEVEL_MARGIN;
       this.maxX = Math.max(this.minX, surface.right - LEVEL_MARGIN);
       this.x = clamp(x, this.minX, this.maxX);
@@ -342,6 +354,7 @@
       this.stateTimer -= deltaSeconds;
       this.flashSeconds = Math.max(0, this.flashSeconds - deltaSeconds);
       this.offsetX = 0;
+      this.patrolLedge(deltaSeconds);
 
       if (this.isStunned && this.state !== CreatureState.DEFEATED) {
         this.updateStun(deltaSeconds);
@@ -558,10 +571,11 @@
      */
     dropOffLedge(direction) {
       const { surface, world } = this;
-      if (!this.canDropOffLedges || this.isFlying || this.isConfined || !surface || surface.isGround || !world.terrain || !this.isOnGround) return false;
-      const ledgeEnd = direction > 0 ? surface.right - LEVEL_MARGIN : surface.left + LEVEL_MARGIN;
+      if (!this.isReadyToStepOff || this.isFlying || this.isConfined || !surface || surface.isGround || !world.terrain || !this.isOnGround) return false;
+      const ledgeEnd = direction > 0 ? surface.right - EDGE_STEP_MARGIN : surface.left + EDGE_STEP_MARGIN;
       if (Math.abs(this.x - ledgeEnd) > 0.05) return false;
-      const stepX = direction > 0 ? surface.right + 0.3 : surface.left - 0.3;
+      // Just over the edge: it walks off and drops from there
+      const stepX = direction > 0 ? surface.right + 0.25 : surface.left - 0.25;
       // The first still, solid surface below (a lower ledge or the ground); nothing there is a pit
       const below = world.terrain.standingSurfaceAt(stepX, surface.top - 0.15);
       if (!below || below === surface) return false;
@@ -575,8 +589,30 @@
         this.maxX = Math.max(this.minX, Math.min(this.maxX, this.leash.homeX + this.leash.range));
       }
       this.x = clamp(stepX, this.minX, this.maxX);
+      // A fresh patrol on whatever it lands on (it may step off that one too, if it's a ledge)
+      this.ledgeSeconds = 0;
+      this.ledgePatrolSeconds = randomBetween(...LEDGE_PATROL_SECONDS);
+      this.isReadyToStepOff = false;
       // Gravity (applyPhysics) takes it down from here
       return true;
+    }
+
+    /**
+     * Patrolling a ledge before stepping off it (see LEDGE_PATROL_SECONDS): once it has been on it
+     * long enough, it's let walk right up to the edge, where dropOffLedge steps it off.
+     */
+    patrolLedge(deltaSeconds) {
+      const { surface } = this;
+      if (!this.canDropOffLedges || this.isReadyToStepOff || !surface || surface.isGround || this.isFlying || this.isConfined || !this.isOnGround) return;
+      this.ledgeSeconds += deltaSeconds;
+      if (this.ledgeSeconds < this.ledgePatrolSeconds) return;
+      this.isReadyToStepOff = true;
+      this.minX = surface.left + EDGE_STEP_MARGIN;
+      this.maxX = Math.max(this.minX, surface.right - EDGE_STEP_MARGIN);
+      if (this.leash) {
+        this.minX = Math.max(this.minX, this.leash.homeX - this.leash.range);
+        this.maxX = Math.max(this.minX, Math.min(this.maxX, this.leash.homeX + this.leash.range));
+      }
     }
 
     /**

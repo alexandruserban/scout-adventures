@@ -3,8 +3,9 @@
 //
 //   1. copies the game files (index.html, style.css, three.min.js, soundtrack.mp3 and the whole
 //      src folder) into the Flutter app's game folder (APP_GAME_FOLDER, which assets/game links to)
-//   2. builds the release APK with Flutter (on Windows, also when run from WSL)
-//   3. copies it next to the app as PixelScottWorlds.apk
+//   2. lists every game folder in the app's pubspec.yaml (Flutter packs only listed folders)
+//   3. builds the release APK with Flutter (on Windows, also when run from WSL)
+//   4. copies it next to the app as PixelScottWorlds.apk
 //
 // Works with node on Windows or in WSL (paths below are Windows paths; in WSL they're used as /mnt/<drive>/...).
 const fs = require('fs');
@@ -42,6 +43,43 @@ function copyGame() {
   console.log(`${GAME_FILES.length} files and src copied`);
 }
 
+/** Folders of the game the app doesn't need (the level editor is for the PC). */
+const NOT_IN_APP = ['src/editor'];
+
+/**
+ * The app's pubspec.yaml lists every folder of the game to pack into the APK (Flutter only takes
+ * the files directly in a listed folder). Rewrite that list from the folders there are now, so a
+ * new one (like src/campaign, the levels) is never left out.
+ */
+function listGameFoldersInPubspec() {
+  step('Listing the game folders in pubspec.yaml');
+  const gameRoot = local(APP_GAME_FOLDER);
+  const folders = [];
+  const walk = relative => {
+    folders.push(relative);
+    fs.readdirSync(path.join(gameRoot, relative), { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => (relative ? `${relative}/${entry.name}` : entry.name))
+      .filter(child => !NOT_IN_APP.includes(child))
+      .sort()
+      .forEach(walk);
+  };
+  walk('');
+  const pubspecPath = path.join(local(APP_FOLDER), 'pubspec.yaml');
+  const pubspec = fs.readFileSync(pubspecPath, 'utf8');
+  const newline = pubspec.includes('\r\n') ? '\r\n' : '\n';
+  const lines = pubspec.split(/\r?\n/);
+  const start = lines.findIndex(line => /^ {2}assets:\s*$/.test(line));
+  if (start < 0) throw new Error('No "assets:" list found in pubspec.yaml');
+  let end = start + 1;
+  while (end < lines.length && /^ {4}- /.test(lines[end])) end++;
+  const kept = lines.slice(start + 1, end).filter(line => !line.includes('assets/game/'));
+  const gameLines = folders.map(folder => `    - assets/game/${folder ? `${folder}/` : ''}`);
+  const updated = [...lines.slice(0, start + 1), ...gameLines, ...kept, ...lines.slice(end)].join(newline);
+  if (updated !== pubspec) fs.writeFileSync(pubspecPath, updated);
+  console.log(`${folders.length} folders listed${updated !== pubspec ? ' (updated)' : ''}`);
+}
+
 function buildApk() {
   step('Building the release APK (Flutter)');
   // Through cmd.exe, so it runs on Windows whether this is Windows or WSL node
@@ -62,6 +100,7 @@ function copyApk() {
 
 try {
   copyGame();
+  listGameFoldersInPubspec();
   buildApk();
   copyApk();
 } catch (error) {

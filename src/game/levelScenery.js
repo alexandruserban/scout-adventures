@@ -47,6 +47,12 @@
    * narrower steps tapering away below: [width share, depth as a share of the slab].
    */
   const ISLAND_DEPTH = 0.8;
+  /**
+   * In the treetops a sky island is a branch further back: built this far behind the rest (its
+   * trunk passes behind the lower branches instead of cutting across them), a shade darker.
+   */
+  const BACK_BRANCH_Z = -0.5;
+  const BACK_BRANCH_SHADE = 0.82;
   const ISLAND_TAPERS = [[0.78, 0.45], [0.5, 0.35]];
   /** Trampolines that fling higher (bounce 2 and 3) are tinted these colours. */
   const BOUNCE_TINTS = { 2: 0xffe08a, 3: 0xff9a7a };
@@ -138,6 +144,9 @@
       this.floaters = [];
       /** Gives every decoration its own depth, so overlapping props never flicker. */
       this.decorationCount = 0;
+      /** Added to the depth of everything built (pushes a back branch behind the rest), and its tint. */
+      this.depthShift = 0;
+      this.shade = 1;
       /** Sticky spider webs on the ground (the rainbow): { left, right, top, bottom } in world units. */
       this.stickyWebs = [];
       /** Worlds without a pad of their own get marshmallows if they're bouncy, trampolines otherwise. */
@@ -162,7 +171,8 @@
     }
 
     add(mesh, x, y, z) {
-      mesh.position.set(x, y, z);
+      mesh.position.set(x, y, z + this.depthShift);
+      if (this.shade !== 1 && mesh.material.color) mesh.material.color.multiplyScalar(this.shade);
       this.group.add(mesh);
       return mesh;
     }
@@ -337,6 +347,17 @@
      * with the world's trees and props on top.
      */
     addSkyIsland(left, top, width, depth = ISLAND_DEPTH) {
+      if (this.theme === 'treetops' && this.depthShift === 0) {
+        this.depthShift = BACK_BRANCH_Z;
+        this.shade = BACK_BRANCH_SHADE;
+        try {
+          this.addSkyIsland(left, top, width, depth);
+        } finally {
+          this.depthShift = 0;
+          this.shade = 1;
+        }
+        return;
+      }
       const tile = this.tiles[this.theme];
       const tileHeight = tile.height * PIXEL_SCALE;
       const centerX = left + width / 2;

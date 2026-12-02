@@ -938,7 +938,7 @@
       const cyber = level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined;
       // Easier difficulties meet weaker (fewer abilities, less health) monsters in the later worlds
       const power = Math.max(1, Math.round(entry.power * difficulty.monsterPowerScale));
-      const genome = Forest.MonsterForge.generate({ power, cyber, excludeAbilities: lockedMutantAbilities() });
+      const genome = Forest.MonsterForge.generate({ power, cyber, ...pickedAbilities(entry), excludeAbilities: lockedMutantAbilities() });
       enemy = Forest.MonsterForge.create(world, { ...options, genome, stats: Forest.MonsterForge.statsFor(genome, difficulty) });
     } else {
       const ramp = levelIndex * RAMP_PER_LEVEL * difficulty.cycleRamp;
@@ -1158,6 +1158,23 @@
    * Mutant abilities a later world brings (the laser, Neon Spell City; the blink, the Quantum Rift),
    * so no mutant in this level has them: the level's own list, or else worked out from the run.
    */
+  /**
+   * A mutant given its abilities in the level editor: exactly those (still none from a world not
+   * reached yet), a way of moving they all fit (Charge walks, Dive Bomb flies), and implants when
+   * one needs them (the laser). {} when none were picked: then it rolls its own.
+   */
+  function pickedAbilities(entry) {
+    const { ABILITIES, ALL_MOVEMENTS } = Forest.AbilityCatalog;
+    const locked = lockedMutantAbilities();
+    const abilities = (entry.abilities || []).filter(id => ABILITIES[id] && !locked.includes(id));
+    if (!abilities.length) return {};
+    const movements = ALL_MOVEMENTS.filter(movement => abilities.every(id => ABILITIES[id].movements.includes(movement)));
+    const options = movements.length ? movements : ALL_MOVEMENTS;
+    const picked = { abilities, movement: options[Math.floor(Math.random() * options.length)] };
+    if (abilities.some(id => ABILITIES[id].cyberOnly)) picked.cyber = true;
+    return picked;
+  }
+
   function lockedMutantAbilities() {
     if (level && level.lockedAbilities) return level.lockedAbilities;
     const worldIds = runOrder.slice(0, levelIndex + 1).map(index => Levels.themes[index] && Levels.themes[index].id);

@@ -697,7 +697,7 @@
         context.beginPath();
         context.arc(toScreenX(enemy.x), toScreenY(top + 0.45), 0.42 * state.zoom, 0, Math.PI * 2);
         context.fill();
-        text(enemy.kind === 'mutant' ? `M${enemy.power || ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
+        text(enemy.kind === 'mutant' ? `M${enemy.power || ''}${enemy.abilities && enemy.abilities.length ? '✦' : ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
       }
       if (!Number.isFinite(enemy.y) && enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
       // From a world still to come: in the game it's swapped for this world's own creature
@@ -888,11 +888,15 @@
         if (type === 'special' && key === 'kind') return;
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
+        if (key === 'abilities' && type === 'enemy') return; // the ability checkboxes (see abilityChecklist)
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
             if (kind === 'mutant' && !item.power) item.power = defaultPower(item.x);
-            if (kind !== 'mutant') delete item.power;
+            if (kind !== 'mutant') {
+              delete item.power;
+              delete item.abilities;
+            }
           })));
         } else if (key === 'dropOffChance' && type === 'enemy') {
           if (ridesMovingLedge(item)) return;
@@ -915,6 +919,7 @@
           propertiesElement.append(field(key, area));
         }
       });
+      if (type === 'enemy' && item.kind === 'mutant') propertiesElement.append(abilityChecklist(item));
       // On by default: it may stand on the ledge it's put on (off: it always drops to the ground)
       if (type === 'enemy' && item.allowLedges === undefined) {
         propertiesElement.append(field('allowLedges', checkbox(true, checked => { item.allowLedges = checked; })));
@@ -975,6 +980,73 @@
       remove.addEventListener('click', deleteSelection);
       propertiesElement.append(document.createElement('br'), remove);
     }
+  }
+
+  /** The world that first brings an ability (laser: Neon Spell City...), by name. */
+  function abilityWorldName(id) {
+    const world = themeOf(Levels.ABILITY_WORLDS[id]);
+    return world ? world.name : Levels.ABILITY_WORLDS[id];
+  }
+
+  /**
+   * A mutant's abilities as checkboxes. None ticked: the game rolls random ones, as before. Ticked:
+   * it gets exactly those. Kept to what a mutant can really have: at most MAX_PICKED, one ranged
+   * attack, and moves that fit one way of getting about (Charge walks, Dive Bomb flies). Laser and
+   * Blink stay locked until their worlds (see Forest.Levels.ABILITY_WORLDS).
+   */
+  function abilityChecklist(item) {
+    const { ABILITIES, RANGED_ATTACKS } = Forest.AbilityCatalog;
+    const MAX_PICKED = 4;
+    const locked = Levels.lockedAbilities(state.levels.slice(0, state.index + 1).map(entry => entry.world));
+    const picked = (item.abilities || []).filter(id => ABILITIES[id]);
+    const box = document.createElement('div');
+    box.className = 'abilities';
+    const heading = document.createElement('div');
+    heading.innerHTML = `<b>abilities</b> <span class="hint">${picked.length ? `exactly these ${picked.length}` : 'none ticked: random'}</span>`;
+    box.append(heading);
+    const fits = (a, b) => ABILITIES[a].movements.some(movement => ABILITIES[b].movements.includes(movement));
+    const choose = id => edit(() => {
+      let next = picked.filter(other => other !== id);
+      if (next.length === picked.length) {
+        // Ticking one leaves out what can't go with it
+        next = next.filter(other => fits(other, id) && !(RANGED_ATTACKS.includes(id) && RANGED_ATTACKS.includes(other)));
+        next.push(id);
+      }
+      if (next.length) item.abilities = next;
+      else delete item.abilities;
+    });
+    ['attack', 'passive'].forEach(group => {
+      const list = document.createElement('div');
+      list.className = 'ability-list';
+      Object.values(ABILITIES).filter(ability => ability.type === group).forEach(ability => {
+        const row = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = picked.includes(ability.id);
+        const isLocked = locked.includes(ability.id);
+        input.disabled = (isLocked && !input.checked) || (!input.checked && picked.length >= MAX_PICKED);
+        input.addEventListener('change', () => choose(ability.id));
+        const notes = [ability.cyberOnly ? 'cyber' : '', ability.movements.length === 1 ? `${ability.movements[0]}s` : ability.movements.length === 2 ? 'ground' : '', isLocked ? `from ${abilityWorldName(ability.id)}` : ''].filter(Boolean);
+        row.title = isLocked ? `Not until ${abilityWorldName(ability.id)}: the game leaves it out before then` : RANGED_ATTACKS.includes(ability.id) ? 'Ranged attack: only one of these at a time' : '';
+        row.className = isLocked ? 'locked' : '';
+        row.append(input, ` ${ability.label}`);
+        if (notes.length) {
+          const note = document.createElement('span');
+          note.className = 'hint';
+          note.textContent = ` (${notes.join(', ')})`;
+          row.append(note);
+        }
+        list.append(row);
+      });
+      box.append(list);
+    });
+    if (picked.length) {
+      const clear = document.createElement('button');
+      clear.textContent = 'Random again';
+      clear.addEventListener('click', () => edit(() => { delete item.abilities; }));
+      box.append(clear);
+    }
+    return box;
   }
 
   function refreshStatus() {

@@ -264,6 +264,73 @@
     return list ? list[selection.index] : null;
   }
 
+  // Several pieces picked together (Shift/Ctrl+click, or Shift+drag a box): state.selection is
+  // { type: 'group', items: [{ type, index }, ...] }. The start and the arena never join one.
+  const isGroup = () => Boolean(state.selection && state.selection.type === 'group');
+  /** Every piece picked, as { type, index } (one or many; not the start or the arena). */
+  function pickedPieces() {
+    const { selection } = state;
+    if (!selection) return [];
+    if (selection.type === 'group') return selection.items;
+    return LISTS[selection.type] ? [selection] : [];
+  }
+  const samePiece = (a, b) => a.type === b.type && a.index === b.index;
+  /** Pick these pieces: none clears, one is a plain selection, more make a group. */
+  function pick(items) {
+    state.selection = items.length === 0 ? null : items.length === 1 ? items[0] : { type: 'group', items };
+  }
+  /** The box around some pieces (world units). */
+  function boxAround(items) {
+    const box = { left: Infinity, right: -Infinity, bottom: Infinity, top: -Infinity };
+    items.forEach(({ type, item }) => {
+      const own = boxOf(type, item);
+      box.left = Math.min(box.left, own.left);
+      box.right = Math.max(box.right, own.right);
+      box.bottom = Math.min(box.bottom, own.bottom);
+      box.top = Math.max(box.top, own.top);
+    });
+    return box;
+  }
+  /** Every piece whose box touches the box (world units) dragged out with Shift. */
+  function piecesInBox(box) {
+    const found = [];
+    Object.keys(LISTS).forEach(type => {
+      listOf(type).forEach((item, index) => {
+        const own = boxOf(type, item);
+        if (own.right >= box.left && own.left <= box.right && own.top >= box.bottom && own.bottom <= box.top) found.push({ type, index });
+      });
+    });
+    return found;
+  }
+  /** Move a piece by (dx, dy), keeping its shape (traps keep their height above what they stand on). */
+  function shiftPiece(type, item, dx, dy) {
+    if (type === 'ground') {
+      item[0] += dx;
+      item[1] += dx;
+      item[2] = (item[2] || 0) + dy;
+    } else if (type === 'spike') {
+      const top = trapTop(item, item.x + item.width / 2);
+      item.x += dx;
+      item.y = top + dy;
+      delete item.height;
+    } else if (type === 'special' || type === 'egg') {
+      const top = trapTop(item);
+      item.x += dx;
+      item.y = top + dy;
+      delete item.height;
+    } else if (type === 'enemy') {
+      const top = enemyTop(item);
+      item.x += dx;
+      item.y = top + dy;
+    } else {
+      item.x += dx;
+      item.y += dy;
+    }
+    const round = value => Math.round(value * 1000) / 1000;
+    if (type === 'ground') [item[0], item[1], item[2]] = [round(item[0]), round(item[1]), round(item[2])];
+    else [item.x, item.y] = [round(item.x), round(item.y)];
+  }
+
   /** The highest grass line under x (null over a pit). */
   function groundTopAt(x) {
     let top = null;
@@ -651,6 +718,21 @@
   }
 
   function drawSelection() {
+    if (isGroup()) {
+      context.lineWidth = 2;
+      state.selection.items.forEach(({ type, index }) => {
+        const box = boxOf(type, listOf(type)[index]);
+        rect(box.left - 0.05, box.bottom - 0.05, box.right + 0.05, box.top + 0.05, null, '#ffffff');
+      });
+      context.lineWidth = 1;
+    }
+    // The box being dragged out with Shift
+    const { drag } = state;
+    if (drag && drag.mode === 'box') {
+      context.setLineDash([4, 3]);
+      rect(Math.min(drag.startX, drag.x), Math.min(drag.startY, drag.y), Math.max(drag.startX, drag.x), Math.max(drag.startY, drag.y), 'rgba(120, 190, 255, 0.12)', '#9ad0ff');
+      context.setLineDash([]);
+    }
     const item = selected();
     if (!item) return;
     const box = boxOf(state.selection.type, item);
@@ -735,6 +817,20 @@
 
   function refreshProperties() {
     propertiesElement.innerHTML = '';
+    if (isGroup()) {
+      const counts = {};
+      state.selection.items.forEach(({ type }) => { counts[type] = (counts[type] || 0) + 1; });
+      const title = document.createElement('div');
+      title.innerHTML = `<b>${state.selection.items.length} pieces</b><br>`
+        + Object.entries(counts).map(([type, count]) => `${count} × ${NAMES[type]}`).join('<br>')
+        + '<br><br>Drag, arrows, Ctrl+C / Ctrl+X / Ctrl+D and Del work on all of them. Shift+click one to leave it out.';
+      const remove = document.createElement('button');
+      remove.textContent = 'Delete all (Del)';
+      remove.style.marginTop = '8px';
+      remove.addEventListener('click', deleteSelection);
+      propertiesElement.append(title, document.createElement('br'), remove);
+      return;
+    }
     const item = selected();
     if (!item) {
       propertiesElement.textContent = 'Click something in the level.';
@@ -987,15 +1083,33 @@
   }
 
   function deleteSelection() {
-    const { selection } = state;
-    if (!selection || !LISTS[selection.type]) return;
+    const pieces = pickedPieces();
+    if (!pieces.length) return;
     edit(() => {
-      listOf(selection.type).splice(selection.index, 1);
+      // Back to front, so the indexes still left point at the right pieces
+      [...pieces].sort((a, b) => b.index - a.index).forEach(({ type, index }) => listOf(type).splice(index, 1));
       state.selection = null;
     });
   }
 
+  /** The height a piece stands at (for lining up a pasted group with where the mouse points). */
+  function baseOf(type, item) {
+    if (type === 'ground') return item[2] || 0;
+    if (type === 'spike') return trapTop(item, item.x + item.width / 2);
+    if (type === 'special' || type === 'egg') return trapTop(item);
+    if (type === 'enemy') return enemyTop(item);
+    return item.y;
+  }
+
   function copySelection({ cut = false } = {}) {
+    if (isGroup()) {
+      const pieces = state.selection.items.map(({ type, index }) => ({ type, item: clone(listOf(type)[index]) }));
+      state.clipboard = { type: 'group', pieces, box: boxAround(pieces), base: Math.min(...pieces.map(({ type, item }) => baseOf(type, item))) };
+      if (cut) deleteSelection();
+      say(`${cut ? 'Cut' : 'Copied'}: ${pieces.length} pieces. Ctrl+V pastes them where the mouse points (their lowest piece stands there).`);
+      refreshClipboardButtons();
+      return;
+    }
     const { selection } = state;
     if (!selection || !LISTS[selection.type]) {
       say('Select a piece first (the start and the arena cannot be copied).', 'error');
@@ -1007,10 +1121,56 @@
     refreshClipboardButtons();
   }
 
+  /** Traps, spikes and eggs that ended up in the air drop onto the ledge (or ground) below; hanging axes stay. */
+  function settleTraps(pieces) {
+    pieces.forEach(({ type, index }) => {
+      const item = listOf(type)[index];
+      if (!['spike', 'special', 'egg'].includes(type) || (type === 'special' && trapHangs(item))) return;
+      const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
+      item.y = standingTopBelow(centerX, trapTop(item, centerX));
+    });
+  }
+
+  /** Put copies of some pieces into the level, moved by (dx, dy), and pick them all. */
+  function addPieces(pieces, dx, dy) {
+    edit(() => {
+      const added = pieces.map(({ type, item }) => {
+        const copy = clone(item);
+        shiftPiece(type, copy, dx, dy);
+        const list = listOf(type);
+        list.push(copy);
+        return { type, index: list.length - 1 };
+      });
+      settleTraps(added);
+      pick(added);
+    });
+    return pickedPieces();
+  }
+
+  /** Paste a copied group: centred on the mouse with its lowest piece standing there, or (from the button) just to the right. */
+  function pasteGroup(clipboard) {
+    const { box, base } = clipboard;
+    const atPointer = state.pointerInside;
+    const { x, y } = state.pointer;
+    const dx = atPointer ? snap(x - (box.left + box.right) / 2) : Math.ceil(box.right - box.left + 1);
+    const dy = atPointer ? snap(y - base) : 0;
+    const added = addPieces(clipboard.pieces, dx, dy);
+    // Pasting again from the button carries on along the level
+    if (!atPointer) {
+      const pieces = added.map(({ type, index }) => ({ type, item: clone(listOf(type)[index]) }));
+      state.clipboard = { type: 'group', pieces, box: boxAround(pieces), base: Math.min(...pieces.map(piece => baseOf(piece.type, piece.item))) };
+    }
+    say(`Pasted ${added.length} pieces.`);
+  }
+
   /** Paste what was copied: where the mouse points, or (from the button) just beside where it came from. */
   function paste() {
     const { clipboard } = state;
     if (!clipboard) return;
+    if (clipboard.type === 'group') {
+      pasteGroup(clipboard);
+      return;
+    }
     const { type } = clipboard;
     const item = clone(clipboard.item);
     const atPointer = state.pointerInside;
@@ -1051,13 +1211,20 @@
   }
 
   function refreshClipboardButtons() {
-    document.getElementById('btn-copy').disabled = !state.selection || !LISTS[state.selection.type];
-    document.getElementById('btn-delete').disabled = !state.selection || !LISTS[state.selection.type];
+    document.getElementById('btn-copy').disabled = pickedPieces().length === 0;
+    document.getElementById('btn-delete').disabled = pickedPieces().length === 0;
     document.getElementById('btn-paste').disabled = !state.clipboard;
-    document.getElementById('btn-paste').title = state.clipboard ? `Paste ${NAMES[state.clipboard.type]} (Ctrl+V: where the mouse points)` : 'Paste (Ctrl+V)';
+    const what = !state.clipboard ? '' : state.clipboard.type === 'group' ? `${state.clipboard.pieces.length} pieces` : NAMES[state.clipboard.type];
+    document.getElementById('btn-paste').title = state.clipboard ? `Paste ${what} (Ctrl+V: where the mouse points)` : 'Paste (Ctrl+V)';
   }
 
   function duplicateSelection() {
+    if (isGroup()) {
+      const pieces = state.selection.items.map(({ type, index }) => ({ type, item: listOf(type)[index] }));
+      const box = boxAround(pieces);
+      addPieces(pieces, Math.ceil(box.right - box.left + 1), 0);
+      return;
+    }
     const { selection } = state;
     if (!selection || !LISTS[selection.type]) return;
     const copy = clone(selected());
@@ -1077,6 +1244,10 @@
 
   /** Move the selection by (dx, dy) world units (arrow keys). */
   function nudge(dx, dy) {
+    if (isGroup()) {
+      edit(() => state.selection.items.forEach(({ type, index }) => shiftPiece(type, listOf(type)[index], dx, dy)));
+      return;
+    }
     const item = selected();
     if (!item) return;
     const { type } = state.selection;
@@ -1182,6 +1353,25 @@
       return;
     }
     const hit = hitTest(x, y);
+    const adding = event.shiftKey || event.ctrlKey || event.metaKey;
+    if (adding) {
+      if (hit && LISTS[hit.type]) {
+        // Shift/Ctrl+click: add the piece to the picked ones, or take it out again
+        const picked = pickedPieces();
+        pick(picked.some(piece => samePiece(piece, hit)) ? picked.filter(piece => !samePiece(piece, hit)) : [...picked, hit]);
+        refreshAll();
+      } else if (!hit) {
+        // Shift/Ctrl+drag on empty space: a box picks everything it touches
+        state.drag = { mode: 'box', startX: x, startY: y, x, y };
+      }
+      return;
+    }
+    if (hit && isGroup() && state.selection.items.some(piece => samePiece(piece, hit))) {
+      // Grabbing one of the picked pieces drags them all
+      const items = state.selection.items;
+      state.drag = { mode: 'group', startX: x, startY: y, before: clone(level()), originals: items.map(({ type, index }) => clone(listOf(type)[index])), moved: false };
+      return;
+    }
     state.selection = hit;
     if (!hit) {
       state.drag = { mode: 'pan', startPx: event.offsetX, startPy: event.offsetY, camX: state.camX, camY: state.camY };
@@ -1212,6 +1402,27 @@
     if (drag.mode === 'pan') {
       state.camX = drag.camX - (event.offsetX - drag.startPx) / state.zoom;
       state.camY = drag.camY + (event.offsetY - drag.startPy) / state.zoom;
+      draw();
+      refreshStatus();
+      return;
+    }
+    if (drag.mode === 'box') {
+      drag.x = x;
+      drag.y = y;
+      draw();
+      refreshStatus();
+      return;
+    }
+    if (drag.mode === 'group') {
+      const shiftX = snap(x - drag.startX);
+      const shiftY = snap(y - drag.startY);
+      if (!drag.moved && Math.abs(x - drag.startX) * state.zoom < 3 && Math.abs(y - drag.startY) * state.zoom < 3) return;
+      drag.moved = true;
+      state.selection.items.forEach(({ type, index }, i) => {
+        const copy = clone(drag.originals[i]);
+        shiftPiece(type, copy, shiftX, shiftY);
+        listOf(type)[index] = copy;
+      });
       draw();
       refreshStatus();
       return;
@@ -1345,8 +1556,24 @@
   canvas.addEventListener('pointerup', () => {
     const { drag } = state;
     state.drag = null;
+    if (drag && drag.mode === 'box') {
+      const box = { left: Math.min(drag.startX, drag.x), right: Math.max(drag.startX, drag.x), bottom: Math.min(drag.startY, drag.y), top: Math.max(drag.startY, drag.y) };
+      const picked = pickedPieces();
+      const found = piecesInBox(box).filter(piece => !picked.some(other => samePiece(other, piece)));
+      pick([...picked, ...found]);
+      refreshAll();
+      return;
+    }
+    if (drag && drag.mode === 'group' && !drag.moved) {
+      // A click (no drag) on one of the picked pieces picks just that one
+      const hit = hitTest(drag.startX, drag.startY);
+      if (hit) pick([hit]);
+      refreshAll();
+      return;
+    }
     if (!drag || drag.mode === 'pan' || !drag.moved) return;
-    dropTrap();
+    if (drag.mode === 'group') settleTraps(state.selection.items);
+    else dropTrap();
     // One undo step for the whole drag
     state.undo.push({ index: state.index, level: drag.before });
     if (state.undo.length > UNDO_LIMIT) state.undo.shift();
@@ -1407,6 +1634,11 @@
     } else if (ctrl && event.key.toLowerCase() === 'v') {
       event.preventDefault();
       paste();
+    } else if (ctrl && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      setTool('select');
+      pick(piecesInBox({ left: -Infinity, right: Infinity, bottom: -Infinity, top: Infinity }));
+      refreshAll();
     } else if (ctrl && event.key.toLowerCase() === 'd') {
       event.preventDefault();
       duplicateSelection();

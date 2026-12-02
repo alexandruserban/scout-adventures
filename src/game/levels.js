@@ -1410,6 +1410,17 @@
    */
   const HANGING_TRAPS = Object.freeze(['pendulum']);
 
+  /**
+   * Which trap a spot is: its own `kind` (any world's trap, picked in the level editor) or else its
+   * world's. Every world brings a new trap, and a level may borrow any of them.
+   */
+  const trapKindOf = (theme, spot) => (spot && spot.kind) || theme.trap;
+  /** Every trap a spot can be, with the world that brings it, in the order the worlds come. */
+  const TRAP_KINDS = Object.freeze(RUN_ORDER
+    .map(id => THEMES.find(theme => theme.id === id))
+    .filter(theme => theme && SPECIAL_TRAP_SPACE[theme.trap])
+    .map(theme => Object.freeze({ kind: theme.trap, world: theme.id })));
+
   /** A trap or egg put at height y stands on a surface this far below it at most (it's snapped there in the editor). */
   const STAND_TOLERANCE = 0.3;
 
@@ -1462,13 +1473,13 @@
       const { platform, ...rest } = spot;
       return { ...rest, height: surface.top, left: surface.left, right: surface.right, ...(surface.platform !== undefined ? { platform: surface.platform } : {}) };
     };
-    const hangs = HANGING_TRAPS.includes(theme.trap);
+    const hangs = spot => HANGING_TRAPS.includes(trapKindOf(theme, spot));
     const hangFree = spot => {
       const { platform, ...rest } = spot;
       return { ...rest, height: spot.y, left: spot.x, right: spot.x };
     };
     const specialTraps = (copy.specialTraps || [])
-      .map(spot => (hangs && Number.isFinite(spot.y) ? hangFree(spot) : standOn(spot, true)))
+      .map(spot => (hangs(spot) && Number.isFinite(spot.y) ? hangFree(spot) : standOn(spot, true)))
       .sort((a, b) => a.x - b.x);
     const traps = (copy.traps || []).map(trap => {
       const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
@@ -1518,6 +1529,8 @@
     ARENA_WIDTH,
     BOSS_OFFSET,
     PENDULUM,
-    HANGING_TRAPS
+    HANGING_TRAPS,
+    TRAP_KINDS,
+    trapKindOf
   });
 })(window.Forest);

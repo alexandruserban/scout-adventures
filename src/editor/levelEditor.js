@@ -56,6 +56,7 @@
   const view = document.getElementById('view');
   const levelSelect = document.getElementById('level-select');
   const enemyKindSelect = document.getElementById('enemy-kind');
+  const trapKindSelect = document.getElementById('trap-kind');
   const snapSelect = document.getElementById('snap');
   const propertiesElement = document.getElementById('properties');
   const levelTitle = document.getElementById('level-title');
@@ -310,7 +311,10 @@
    * air too. Their `y` is still the floor under the blade; what's shown and grabbed is the blade at
    * the bottom of its swing, HANG_LOW above that.
    */
-  const trapsHang = () => Levels.HANGING_TRAPS.includes(theme().trap);
+  const trapsHang = (kind = theme().trap) => Levels.HANGING_TRAPS.includes(kind);
+  /** Which trap a trap spot is: its own `kind` (borrowed from another world) or its world's. */
+  const trapKind = spot => Levels.trapKindOf(theme(), spot);
+  const trapHangs = spot => trapsHang(trapKind(spot));
   const HANG_LOW = Levels.PENDULUM.pivotHeight - Levels.PENDULUM.length;
   const BLADE_HALF = 0.6;
   /** The start's height: where it was put, or the ground there. */
@@ -363,7 +367,7 @@
       case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: enemyTop(item), top: enemyTop(item) + 1 };
       case 'spike': return { left: item.x, right: item.x + item.width, bottom: trapTop(item, item.x + item.width / 2), top: trapTop(item, item.x + item.width / 2) + 0.5 };
       case 'special':
-        if (trapsHang()) {
+        if (trapHangs(item)) {
           const blade = trapTop(item) + HANG_LOW;
           return { left: item.x - BLADE_HALF, right: item.x + BLADE_HALF, bottom: blade - BLADE_HALF, top: blade + BLADE_HALF };
         }
@@ -577,13 +581,17 @@
     });
     (lv.specialTraps || []).forEach(spot => {
       const top = trapTop(spot);
-      if (trapsHang()) {
+      // A trap borrowed from another world says which it is
+      const borrowed = spot.kind && spot.kind !== theme().trap;
+      if (trapHangs(spot)) {
         drawHangingTrap(spot.x, top);
+        if (borrowed) text(spot.kind, spot.x, top + HANG_LOW - BLADE_HALF - 0.45, '#ffcf5a', 'center', 10);
         return;
       }
       drawDropLine(spot.x, top);
       rect(spot.x - 0.45, top, spot.x + 0.45, top + 1.4, 'rgba(255, 150, 40, 0.5)', '#ff9628');
       text('⚠', spot.x, top + 0.55, '#fff', 'center', Math.max(9, state.zoom * 0.45));
+      if (borrowed) text(spot.kind, spot.x, top + 1.75, '#ffcf5a', 'center', 10);
     });
     (lv.eggs || []).forEach(egg => {
       const top = trapTop(egg);
@@ -672,7 +680,7 @@
       + `Boss: ${th.boss ? th.boss.name : 'none'}<br>`
       + `${count('platforms')} ledges &middot; ${count('enemies')} monsters &middot; ${count('coins')} coins<br>`
       + `${count('traps')} spikes &middot; ${count('specialTraps')} traps &middot; ${count('heartSpots')} hearts${th.eggs ? ` &middot; ${count('eggs')} eggs` : ''}`;
-    document.getElementById('tool-special').disabled = !th.trap;
+    document.getElementById('tool-special').disabled = !Levels.TRAP_KINDS.length;
     document.getElementById('tool-egg').disabled = !th.eggs;
   }
 
@@ -762,7 +770,21 @@
         })));
       }
     } else {
+      // Which trap it is: the world's own, or one borrowed from another world
+      if (type === 'special') {
+        const select = document.createElement('select');
+        fillTrapKinds(select, trapKind(item));
+        select.addEventListener('change', () => edit(() => {
+          const wasHanging = trapHangs(item);
+          if (select.value === theme().trap) delete item.kind;
+          else item.kind = select.value;
+          // An axe let go of as something that stands drops onto what's below it
+          if (wasHanging && !trapHangs(item)) item.y = standingTopBelow(item.x, trapTop(item) + 0.3);
+        }));
+        propertiesElement.append(field('trap', select));
+      }
       Object.entries(item).forEach(([key, value]) => {
+        if (type === 'special' && key === 'kind') return;
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
         if (key === 'kind' && type === 'enemy') {
@@ -895,6 +917,24 @@
     return [...new Set([...natives, 'mutant', 'mushroom', ...SKY_KINDS, ...all])];
   }
 
+  /** Trap choices: this world's own first, then every other world's (in the order they come). */
+  function trapKindOptions() {
+    const own = theme().trap;
+    const worldName = id => {
+      const world = Levels.themes.find(other => other.id === id);
+      return world ? world.name.replace(/^THE /, '').toLowerCase() : id;
+    };
+    const kinds = Levels.TRAP_KINDS.slice().sort((a, b) => (b.kind === own) - (a.kind === own));
+    return kinds.map(({ kind, world }) => ({ kind, label: kind === own ? `${kind} (this world's)` : `${kind} (${worldName(world)})` }));
+  }
+
+  /** A dropdown of the traps a spot can be. */
+  function fillTrapKinds(select, value) {
+    select.innerHTML = '';
+    trapKindOptions().forEach(({ kind, label }) => select.add(new Option(label, kind)));
+    if (value && [...select.options].some(option => option.value === value)) select.value = value;
+  }
+
   function fillEnemyKinds() {
     const previous = enemyKindSelect.value;
     enemyKindSelect.innerHTML = '';
@@ -917,6 +957,7 @@
       state.camY = -EARTH_DEPTH;
     }
     fillEnemyKinds();
+    fillTrapKinds(trapKindSelect, theme().trap); // each level starts on its world's own trap
     refreshAll();
   }
 
@@ -984,7 +1025,7 @@
       item.x = atPointer ? snap(x) : item.x + 1;
       if (type === 'enemy' && atPointer) item.y = snap(y);
       // Traps and eggs stand on the ledge (or ground) under where they go
-      if (type === 'special' && trapsHang()) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
+      if (type === 'special' && trapHangs(item)) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
       else if (type === 'special' || type === 'egg') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
@@ -1040,7 +1081,7 @@
         item.x += dx;
         if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
         // A trap or egg hops to the next surface up or down, or stays on its own as it slides along
-        if (type === 'special' && trapsHang()) {
+        if (type === 'special' && trapHangs(item)) {
           item.y = snap(trapTop(item) + dy);
           delete item.height;
         } else if (['spike', 'special', 'egg'].includes(type)) {
@@ -1072,8 +1113,10 @@
     } else if (tool === 'spike') item = { x: snap(x - 1), y: standingTopBelow(x, y), width: 2, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
     else if (tool === 'special') {
       // A hanging axe goes where it was put (that's the bottom of its swing); others stand on what's below
-      const spotY = trapsHang() ? snap(y - HANG_LOW) : standingTopBelow(x, y);
+      const kind = trapKindSelect.value || theme().trap;
+      const spotY = trapsHang(kind) ? snap(y - HANG_LOW) : standingTopBelow(x, y);
       item = { x: snap(x), y: spotY, phase: Math.round(Math.random() * 100) / 100 };
+      if (kind !== theme().trap) item.kind = kind;
     }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
     if (!item) return;
@@ -1236,7 +1279,7 @@
     const item = selected();
     const type = state.selection && state.selection.type;
     if (!item || !['spike', 'special', 'egg'].includes(type)) return;
-    if (type === 'special' && trapsHang()) return; // it stays up where it was let go
+    if (type === 'special' && trapHangs(item)) return; // it stays up where it was let go
     const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
     item.y = standingTopBelow(centerX, trapTop(item, centerX));
   }
@@ -1370,6 +1413,7 @@
 
   document.querySelectorAll('#tools [data-tool]').forEach(button => button.addEventListener('click', () => setTool(button.dataset.tool)));
   enemyKindSelect.addEventListener('change', () => setTool('enemy'));
+  trapKindSelect.addEventListener('change', () => setTool('special'));
   levelSelect.addEventListener('change', () => goToLevel(Number(levelSelect.value)));
   document.getElementById('btn-prev-level').addEventListener('click', () => goToLevel(state.index - 1));
   document.getElementById('btn-next-level').addEventListener('click', () => goToLevel(state.index + 1));

@@ -1191,13 +1191,16 @@
     /**
      * @param {object} context { scene, particles, effects, terrain, say(text, x, y, color), snapCamera() }
      * @param {string} kind the world's trap (see TRAP_CLASSES)
-     * @param {Array<{x:number, height:number, left:number, right:number, phase:number}>} spots
+     * @param {Array<{x:number, height:number, left:number, right:number, phase:number, kind?:string}>} spots
+     *   (a spot's own `kind` is another world's trap borrowed for this level)
      */
     constructor(context, kind, spots = []) {
-      const TrapClass = TRAP_CLASSES[kind];
-      this.traps = TrapClass
-        ? spots.map(spot => new TrapClass(context, { ...spot, top: spot.height }, kind))
-        : [];
+      // One per spot (null where there's no such trap), so this.traps[i] belongs to spots[i]
+      this.traps = spots.map(spot => {
+        const spotKind = spot.kind || kind;
+        const TrapClass = TRAP_CLASSES[spotKind];
+        return TrapClass ? new TrapClass(context, { ...spot, top: spot.height }, spotKind) : null;
+      });
       // Traps standing on a moving ledge ride along on it
       const platforms = (context.terrain && context.terrain.platforms) || [];
       this.riders = [];
@@ -1206,6 +1209,7 @@
         if (!ledge || !ledge.move || !this.traps[index]) return;
         this.riders.push({ trap: this.traps[index], ledge, left: ledge.start.x, top: ledge.start.y });
       });
+      this.traps = this.traps.filter(Boolean);
       this.particles = context.particles;
       this.starTimer = 0;
     }

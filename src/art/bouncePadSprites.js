@@ -1,6 +1,7 @@
 /**
- * Every world's own bounce pad, so none of them is left with the plain red trampoline: a vine mat in
- * the forest, a war drum in the dungeon, a leaf in the canopy, a jellyfish in Atlantis...
+ * Every world's own bounce pad, so none of them is left with the plain red trampoline. Like the
+ * candy kingdom's marshmallow, each is a solid, squishy block, not a trampoline on legs: a moss
+ * cushion in the forest, a tufted leather cushion in the dungeon, a sea sponge in Atlantis...
  * (The fae garden, the rainbow, the kitchen and the concert paint theirs in futureSprites.js and
  * strangeSprites.js; the candy kingdom has the marshmallow.)
  *
@@ -35,258 +36,165 @@
     return { canvas, surfaceRow: 0 };
   }
 
-  /** Legs two pixels wide near both ends (and in the middle of a wide pad); 0 or 1 across the leg, else -1. */
-  function legColumn(x, w) {
-    const legs = [2, w - 4];
-    if (w > 30) legs.push(Math.floor(w / 2) - 1);
-    const leg = legs.find(left => x === left || x === left + 1);
-    return leg === undefined ? -1 : x - leg;
-  }
-
   /** 0 to 1 across the pad. */
   const across = (x, w) => x / Math.max(1, w - 1);
   /** How many pixels in from the nearer end. */
   const fromEdge = (x, w) => Math.min(x, w - 1 - x);
-  /** The top of a domed pad: `rise` pixels lower at the ends than in the middle. */
-  const domeTop = (x, w, rise) => Math.round((1 - Math.sin(across(x, w) * Math.PI)) * rise);
-  /** Alternating light and dark rows, like a coiled spring. */
-  const coil = (x, y, light, dark) => ((x + y) % 2 === 0 ? light : dark);
 
   // ==========================================
   // The pads
   // ==========================================
+  /**
+   * A solid, squishy cushion `height` rows tall with rounded corners, like the candy kingdom's
+   * marshmallow: no legs, no frame. colorAt(x, y, w, h) paints the inside.
+   */
+  function cushion(widthPixels, colorAt, height = 12) {
+    return paintPad(widthPixels, height, (x, y, w, h) => {
+      const edge = fromEdge(x, w);
+      if (edge < 2 && (y < 2 || y > h - 3)) {
+        // Rounded corners: just the outermost pixels cut away
+        if (edge === 0 || y === 0 || y === h - 1) return null;
+      }
+      return colorAt(x, y, w, h);
+    });
+  }
+
   const bouncePads = {
-    /** A woven mat of leaves on a log frame, standing on mossy stumps. */
-    forest: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const isEnd = x < 3 || x > w - 4;
-      if (y <= 2) {
-        if (isEnd) return y === 0 ? '#c8945a' : '#a0703c';
-        if (y === 0) return noise(x, y) > 0.9 ? '#ffd84a' : '#8fdc5a';
-        return (Math.floor(x / 2) + y) % 2 === 0 ? '#4fa83a' : '#3a8a2e';
-      }
-      if (y === 3) return x % 7 === 3 ? '#8a5a32' : '#6a4426';
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === h - 1) return '#4f7a2a';
-      if (y <= 6) return coil(x, y, '#5cc24a', '#2f6a24'); // springy vine coils
-      return leg === 0 ? '#8a5a32' : '#6a4426';
+    /** A springy cushion of thick green moss, with a few tiny flowers. */
+    forest: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return noise(x, y) > 0.9 ? '#ffd84a' : (noise(x + 7, y) > 0.5 ? '#a8e878' : '#8fdc5a');
+      if (y >= h - 2) return '#2f6a24';
+      if (noise(x, y) > 0.85) return '#2f6a24';
+      return (Math.floor(x / 3) + Math.floor(y / 2)) % 3 === 0 ? '#4fa83a' : '#5cc24a';
     }),
 
-    /** An old war drum: a leather skin on a wooden shell with iron bands and a laced rope. */
-    dungeon: widthPixels => paintPad(widthPixels, 12, (x, y, w, h) => {
-      const edge = fromEdge(x, w);
-      if (y === 0) return edge < 1 ? null : '#ecd7a6';
-      if (y <= 2) return '#c9a86a';
-      if (y === 3 || y === h - 2) return x % 6 === 2 ? '#b4bcc8' : '#5e6573'; // iron bands and rivets
-      if (y === h - 1) return edge < 2 ? null : '#2a2420';
-      if (edge < 1) return null;
-      // Rope laced in a zigzag around the shell
-      const zig = (x % 8 < 4 ? x % 8 : 7 - x % 8) + 4;
-      if (y === zig) return '#e8d8a8';
-      return x % 6 === 0 ? '#5a3418' : '#7a4a26';
+    /** A fat leather cushion, tufted with brass buttons. */
+    dungeon: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#c08a54';
+      if (y >= h - 2) return '#4a2a14';
+      const isButton = y === 5 && x % 8 === 4;
+      if (isButton) return '#ffd25e';
+      // The creases running out from each button
+      if ((y === 4 || y === 6) && x % 8 === 4) return '#5a3418';
+      if (y === 5 && (x % 8 === 3 || x % 8 === 5)) return '#5a3418';
+      return y < 5 ? '#a0703c' : '#8a5a32';
     }),
 
-    /** A big springy leaf, its tips curling down, on a curly stem. */
-    treetops: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const top = domeTop(x, w, 2);
-      const mid = Math.floor(w / 2);
-      if (y >= top && y <= top + 3) {
-        if (y === top) return '#a8e878';
-        if (y === top + 3) return '#2f7a2a';
-        if (y === top + 1 && fromEdge(x, w) > 2) return '#d9f59a'; // the vein down the middle
-        return x % 5 === 0 ? '#4fb043' : '#5cc24a';
-      }
-      if (y > top + 3 && (x === mid || x === mid - 1)) return '#6a4426';
-      if (y === h - 3 && x > mid && x <= mid + 2) return '#6a4426'; // the curl
-      if (y === h - 4 && x === mid + 2) return '#6a4426';
-      return null;
+    /** A springy heap of fresh leaves. */
+    treetops: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return noise(x, y) > 0.5 ? '#c8f08a' : '#a8e878';
+      if (y >= h - 2) return '#2f7a2a';
+      const leaf = noise(Math.floor(x / 3), Math.floor(y / 2));
+      return leaf > 0.66 ? '#4fb043' : (leaf > 0.33 ? '#6fd060' : '#8fdc5a');
     }),
 
-    /** A camel-hide drum stretched between bleached bone posts. */
-    desert: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const isEnd = x < 3 || x > w - 4;
-      if (y <= 3 && isEnd) return y === 0 ? '#ffffff' : '#f6efe0';
-      if (y === 0) return '#f6d89a';
-      if (y <= 2) return noise(x, y) > 0.86 ? '#a86c38' : '#e2ae6a';
-      if (y === 3) return x % 3 === 0 ? '#f6efe0' : '#8f5a2e'; // lashing
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === h - 1) return '#cfc4a8';
-      return leg === 0 ? '#f6efe0' : '#cfc4a8';
+    /** A plump prickly-pear cactus pad, with a pink flower or two. */
+    desert: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y === 1 && x % 13 === 6) return '#ff7ab0';
+      if (y <= 1) return '#9ad870';
+      if (y >= h - 2) return '#3a6a2a';
+      if ((x + y * 3) % 7 === 0 && y > 2 && y < h - 3) return '#f6efe0'; // spines
+      return y < 5 ? '#6cb04a' : '#5a9a3e';
     }),
 
-    /** A snowdrift heaped on an ice block, on icy springs. */
-    ice: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const top = domeTop(x, w, 2);
-      if (y < top) return null;
-      if (y === top) return '#ffffff';
-      if (y < 4) return noise(x, y) > 0.9 ? '#ffffff' : '#eef8ff';
-      if (y === 4) return '#bfe3ff';
-      if (y === 5) return fromEdge(x, w) < 1 ? '#4a7aa6' : '#9fd0f2';
-      const leg = legColumn(x, w);
-      if (leg < 0) return x % 7 === 3 && y === 6 ? '#cfeaff' : null; // little icicles
-      if (y === h - 1) return '#4a7aa6';
-      return coil(x, y, '#dff2ff', '#6fa8d8');
+    /** A soft, packed snow cushion. */
+    ice: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#ffffff';
+      if (y >= h - 2) return '#9fc8e8';
+      if (noise(x, y) > 0.9) return '#ffffff';
+      return y < 6 ? '#eef8ff' : '#d6ecfb';
     }),
 
-    /** A rubbery basalt cushion with lava glowing through its cracks, on red-hot springs. */
-    volcano: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const edge = fromEdge(x, w);
-      if (y <= 4) {
-        if (edge < 2 && (y === 0 || y === 4)) return null;
-        if (y === 0) return '#5a3028';
-        if (y === 4) return '#0d0606';
-        if (y === 2 + Math.round(Math.sin(x * 0.55))) return noise(x, y) > 0.8 ? '#ffd25e' : '#ff6a1f';
-        return noise(x, y) < 0.3 ? '#1c100e' : '#2a1714';
-      }
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === h - 1) return '#1c100e';
-      return coil(x, y, '#ff8a3a', '#7a2a10');
+    /** A rubbery blob of cooled magma, still glowing inside. */
+    volcano: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#6a3a30';
+      if (y >= h - 2) return '#1c100e';
+      if (y === 5 + Math.round(Math.sin(x * 0.45) * 2)) return noise(x, y) > 0.7 ? '#ffd25e' : '#ff6a1f';
+      return noise(x, y) < 0.3 ? '#3a1d18' : '#4a2620';
     }),
 
-    /** A moon-rock pad dimpled with craters, on springs with little thruster lights. */
-    moon: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      const edge = fromEdge(x, w);
-      if (y <= 4) {
-        if (edge < 2 && (y === 0 || y === 4)) return null;
-        if (y === 0) return '#e0e0ea';
-        if (y === 4) return '#5a5a66';
-        const fromCrater = Math.abs((x % 11) - 5);
-        if (fromCrater <= 1 && y === 1) return '#6a6a78';
-        if (fromCrater <= 1 && y === 2) return '#d0d0dc';
-        return noise(x, y) < 0.2 ? '#a8a8b4' : '#b8b8c4';
-      }
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === h - 1) return '#4fc3ff';
-      return coil(x, y, '#e0e4ea', '#8a909a');
+    /** A spongy, porous moon-rock cushion. */
+    moon: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#e6e6ee';
+      if (y >= h - 2) return '#6a6a78';
+      const hole = noise(Math.floor(x / 2), Math.floor(y / 2)) > 0.78;
+      return hole ? '#8a8a98' : '#c4c4d0';
     }),
 
-    /** A slab of springy crystal, faceted, with crystal spikes underneath. */
-    crystal: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      if (y === 0) return fromEdge(x, w) < 1 ? null : '#e0fff6';
-      if (y <= 3) return (x + y * 2) % 10 < 5 ? '#7fffd4' : '#4fd8c0';
-      if (y === 4) return '#2a8f8a';
-      // Points hanging below, shorter towards the ends
-      const point = x % 6;
-      const length = h - 5 - (fromEdge(x, w) < 3 ? 3 : 0);
-      if (Math.abs(point - 2.5) < (length - (y - 5)) / 2.5) return point < 3 ? '#2fd8b8' : '#1a7a78';
-      return null;
+    /** A wobbly block of glowing crystal jelly. */
+    crystal: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#e0fff6';
+      if (y >= h - 2) return '#2a8f8a';
+      return (x + y * 2) % 12 < 6 ? '#7fffd4' : '#4fd8c0';
     }),
 
-    /** A bouncy jellyfish dome, trailing its tentacles. */
-    atlantis: widthPixels => paintPad(widthPixels, 12, (x, y, w, h) => {
-      const top = domeTop(x, w, 3);
-      if (y < top) return null;
-      if (y === top) return '#e0f8ff';
-      if (y < 5) return noise(x, y) > 0.86 ? '#ffffff' : '#7fd8ff';
-      if (y === 5) return x % 4 === 0 ? null : '#3a8fd0'; // scalloped rim
-      return x % 5 === 1 + (y % 2) ? '#9ae6ff' : null; // wavy tentacles
+    /** A big yellow sea sponge. */
+    atlantis: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#fff08a';
+      if (y >= h - 2) return '#b08a20';
+      const hole = noise(Math.floor(x / 2), Math.floor(y / 2)) > 0.75;
+      return hole ? '#c89a28' : '#f0c840';
     }),
 
-    /** A dark pad edged with glowing neon tubes, on thin glowing legs. */
-    neon: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      if (y <= 5) {
-        if (y === 0) return '#ffd6f6';
-        if (y === 1) return '#ff4fd8';
-        if (y === 4) return '#4ff0ff';
-        if (y === 5) return '#1a8fa0';
-        return fromEdge(x, w) < 1 ? '#ff4fd8' : '#22143a';
-      }
-      const leg = legColumn(x, w);
-      if (leg !== 0) return null;
-      return y === h - 1 ? '#ffd6f6' : '#ff4fd8';
+    /** A glowing pink gel cube with a cyan rim. */
+    neon: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#ffd6f6';
+      if (y >= h - 2) return '#4ff0ff';
+      if (fromEdge(x, w) < 2) return '#4ff0ff';
+      return y < 6 ? '#ff7ae0' : '#ff4fd8';
     }),
 
-    /** A riveted brass plate on one big coiled spring. */
-    clockwork: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      if (y === 0) return '#ffe08a';
-      if (y === 1) return x % 8 === 3 ? '#fff3c0' : '#d4a240';
-      if (y === 2) return '#d4a240';
-      if (y === 3) return '#8a6420';
-      const half = Math.max(3, Math.floor(w / 4));
-      const offset = Math.abs(x - (w - 1) / 2);
-      if (offset > half) return null;
-      if (y === h - 1) return '#6b4a2a';
-      if (y % 2 === 0) return offset > half - 1 ? '#8a6420' : '#c8933a'; // the coils
-      return offset > half - 1 ? '#c8933a' : null;
+    /** A red rubber bumper bound with brass bands. */
+    clockwork: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#ff8a7a';
+      if (y >= h - 2) return '#7a1c18';
+      if (x % 12 < 2) return y === 5 ? '#fff3c0' : '#d4a240'; // brass bands with a rivet
+      return y < 6 ? '#e0443a' : '#c0302a';
     }),
 
-    /** A steel pad with hazard stripes, on pistons. */
-    mechKeep: widthPixels => paintPad(widthPixels, 11, (x, y, w, h) => {
-      if (y === 0) return '#d6dbe4';
-      if (y === 1) return '#9aa3b2';
-      if (y <= 3) return Math.floor((x + y) / 3) % 2 === 0 ? '#ffd23f' : '#2a2a2a';
-      if (y === 4) return '#3a404c';
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === h - 1) return '#2a2a2a';
-      if (y === 5) return '#ff3b3b'; // warning light
-      return y <= 7 ? '#c8ccd4' : '#5e6573';
+    /** A thick black rubber bumper with hazard stripes. */
+    mechKeep: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#5e6573';
+      if (y >= h - 2) return '#1a1a1a';
+      if (y >= 4 && y <= 7) return Math.floor((x + y) / 3) % 2 === 0 ? '#ffd23f' : '#2a2a2a';
+      return '#3a3a40';
     }),
 
-    /** A pad of swirling void energy, floating over sparks. */
-    rift: widthPixels => paintPad(widthPixels, 10, (x, y, w, h) => {
-      const edge = fromEdge(x, w);
-      if (y <= 4) {
-        if (edge < 2 && (y === 0 || y === 4)) return null;
-        if (y === 0) return '#e0b0ff';
-        if (y === 4) return '#2a0a50';
-        return ['#7a3ad0', '#4a1a8a', '#b06aff'][Math.floor((x + y * 2 + Math.sin(y) * 2) / 3) % 3];
-      }
-      return noise(x, y) > 0.9 ? '#b06aff' : null;
+    /** A block of swirling void jelly. */
+    rift: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#e0b0ff';
+      if (y >= h - 2) return '#2a0a50';
+      return ['#7a3ad0', '#4a1a8a', '#b06aff'][Math.floor((x + y * 2 + Math.sin(y) * 2) / 4) % 3];
     }),
 
-    /** A gravity pad: a steel disc with a blue glow ring and the glow shining down. */
-    station: widthPixels => paintPad(widthPixels, 10, (x, y, w, h) => {
-      const edge = fromEdge(x, w);
-      if (y <= 4) {
-        if (edge < 1 && (y === 0 || y === 4)) return null;
-        if (y === 0) return '#bfefff';
-        if (y === 1) return '#4fc3ff';
-        if (y === 3 && x % 6 === 2) return '#4fc3ff';
-        if (y === 4) return '#3a404c';
-        return '#9aa3b2';
-      }
-      // The glow under it, fading out
-      if (edge < 3 || (x + y) % 2 === 1) return null;
-      return y < 7 ? '#4fc3ff' : (y < 9 && (x + y) % 4 === 0 ? '#2a7aa6' : null);
+    /** A blue gel cushion in a steel trim. */
+    station: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#bfefff';
+      if (y >= h - 2) return '#3a404c';
+      if (fromEdge(x, w) < 2) return '#9aa3b2';
+      return y < 6 ? '#6fd4ff' : '#4fc3ff';
     }),
 
-    /** An old circus trampoline in black and white: striped frame, dark mat. */
-    noir: widthPixels => paintPad(widthPixels, 10, (x, y, w) => {
-      const isEnd = x < 2 || x > w - 3;
-      if (y === 0) return isEnd ? '#ffffff' : '#8a8a8a';
-      if (y === 1) return isEnd ? '#c8c8c8' : '#3a3a3a';
-      if (y === 2) return Math.floor(x / 3) % 2 === 0 ? '#ffffff' : '#111111';
-      if (y === 3) return '#111111';
-      const leg = legColumn(x, w);
-      if (leg < 0) return null;
-      if (y === 9) return '#111111';
-      if (y <= 6) return coil(x, y, '#ffffff', '#3a3a3a');
-      return '#8a8a8a';
+    /** An old striped mattress, in black and white. */
+    noir: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#ffffff';
+      if (y >= h - 2) return '#3a3a3a';
+      return Math.floor(x / 3) % 2 === 0 ? '#e0e0e0' : '#8a8a8a';
     }),
 
-    /** A quivering blob of alien goo, dripping. */
-    mothership: widthPixels => paintPad(widthPixels, 10, (x, y, w, h) => {
-      const top = domeTop(x, w, 2);
-      if (y < top) return null;
-      if (y === top) return '#c8ff8a';
-      if (y < 5) return noise(x, y) > 0.9 ? '#e0ffc0' : '#7ae04a';
-      if (y === 5) return '#3a8a20';
-      return x % 5 === 2 && y < 6 + (x % 3) + 1 ? '#4fb030' : null; // drips
+    /** A quivering block of alien goo. */
+    mothership: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#c8ff8a';
+      if (y >= h - 2) return '#3a8a20';
+      return noise(x, y) > 0.9 ? '#e0ffc0' : (y < 6 ? '#8ae85a' : '#7ae04a');
     }),
 
-    /** A floating soap bubble with a rainbow sheen. */
-    rising: widthPixels => paintPad(widthPixels, 10, (x, y, w, h) => {
-      const top = domeTop(x, w, 3);
-      const bottom = h - 1 - domeTop(x, w, 3);
-      if (y < top || y > bottom) return null;
-      if (y === top || y === bottom || fromEdge(x, w) < 1) return '#9ad0ff';
-      if (y === top + 1 && across(x, w) > 0.2 && across(x, w) < 0.45) return '#ffffff'; // shine
-      if (y === bottom - 1) return across(x, w) < 0.5 ? '#ffd6f6' : '#d6fff0'; // sheen
-      return '#e8f4ff';
+    /** A soft, floating balloon cushion with a rainbow sheen. */
+    rising: widthPixels => cushion(widthPixels, (x, y, w, h) => {
+      if (y <= 1) return '#ffffff';
+      if (y >= h - 2) return '#9ad0ff';
+      if (y === 3 && across(x, w) > 0.15 && across(x, w) < 0.35) return '#ffffff'; // shine
+      return across(x, w) < 0.5 ? '#f0e6ff' : '#e0f6ff';
     }),
 
     /** The candy kingdom's marshmallow. */

@@ -1159,18 +1159,21 @@
    * so no mutant in this level has them: the level's own list, or else worked out from the run.
    */
   /**
-   * A mutant given its abilities in the level editor: exactly those (still none from a world not
+   * A mutant given its abilities (and/or how it moves) in the level editor: exactly those (still none from a world not
    * reached yet), a way of moving they all fit (Charge walks, Dive Bomb flies), and implants when
    * one needs them (the laser). {} when none were picked: then it rolls its own.
    */
   function pickedAbilities(entry) {
     const { ABILITIES, ALL_MOVEMENTS } = Forest.AbilityCatalog;
     const locked = lockedMutantAbilities();
-    const abilities = (entry.abilities || []).filter(id => ABILITIES[id] && !locked.includes(id));
-    if (!abilities.length) return {};
+    // Walker, hopper or flyer, if the editor chose one
+    const chosenMovement = ALL_MOVEMENTS.includes(entry.movement) ? entry.movement : null;
+    const abilities = (entry.abilities || []).filter(id => ABILITIES[id] && !locked.includes(id)
+      && (!chosenMovement || ABILITIES[id].movements.includes(chosenMovement)));
+    if (!abilities.length) return chosenMovement ? { movement: chosenMovement } : {};
     const movements = ALL_MOVEMENTS.filter(movement => abilities.every(id => ABILITIES[id].movements.includes(movement)));
     const options = movements.length ? movements : ALL_MOVEMENTS;
-    const picked = { abilities, movement: options[Math.floor(Math.random() * options.length)] };
+    const picked = { abilities, movement: chosenMovement || options[Math.floor(Math.random() * options.length)] };
     if (abilities.some(id => ABILITIES[id].cyberOnly)) picked.cyber = true;
     return picked;
   }

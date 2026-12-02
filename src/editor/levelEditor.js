@@ -697,7 +697,7 @@
         context.beginPath();
         context.arc(toScreenX(enemy.x), toScreenY(top + 0.45), 0.42 * state.zoom, 0, Math.PI * 2);
         context.fill();
-        text(enemy.kind === 'mutant' ? `M${enemy.power || ''}${enemy.abilities && enemy.abilities.length ? '✦' : ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
+        text(enemy.kind === 'mutant' ? `M${enemy.power || ''}${(enemy.abilities && enemy.abilities.length) || enemy.movement ? '✦' : ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
       }
       if (!Number.isFinite(enemy.y) && enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
       // From a world still to come: in the game it's swapped for this world's own creature
@@ -896,6 +896,7 @@
             if (kind !== 'mutant') {
               delete item.power;
               delete item.abilities;
+              delete item.movement;
             }
           })));
         } else if (key === 'dropOffChance' && type === 'enemy') {
@@ -994,6 +995,8 @@
    * attack, and moves that fit one way of getting about (Charge walks, Dive Bomb flies). Laser and
    * Blink stay locked until their worlds (see Forest.Levels.ABILITY_WORLDS).
    */
+  const ALL_MOVEMENT_NAMES = { walker: 'Walker', hopper: 'Hopper', flyer: 'Flyer' };
+
   function abilityChecklist(item) {
     const { ABILITIES, RANGED_ATTACKS } = Forest.AbilityCatalog;
     const MAX_PICKED = 4;
@@ -1001,6 +1004,23 @@
     const picked = (item.abilities || []).filter(id => ABILITIES[id]);
     const box = document.createElement('div');
     box.className = 'abilities';
+    // How it gets about: random, or walks, hops or flies. Moves that can't go with it are left out.
+    const movement = ALL_MOVEMENT_NAMES[item.movement] ? item.movement : '';
+    const moveSelect = document.createElement('select');
+    moveSelect.add(new Option('random', ''));
+    Object.entries(ALL_MOVEMENT_NAMES).forEach(([id, name]) => moveSelect.add(new Option(name, id)));
+    moveSelect.value = movement;
+    moveSelect.addEventListener('change', () => edit(() => {
+      if (!moveSelect.value) {
+        delete item.movement;
+        return;
+      }
+      item.movement = moveSelect.value;
+      const kept = picked.filter(id => ABILITIES[id].movements.includes(item.movement));
+      if (kept.length) item.abilities = kept;
+      else delete item.abilities;
+    }));
+    box.append(field('moves', moveSelect));
     const heading = document.createElement('div');
     heading.innerHTML = `<b>abilities</b> <span class="hint">${picked.length ? `exactly these ${picked.length}` : 'none ticked: random'}</span>`;
     box.append(heading);
@@ -1024,11 +1044,13 @@
         input.type = 'checkbox';
         input.checked = picked.includes(ability.id);
         const isLocked = locked.includes(ability.id);
-        input.disabled = (isLocked && !input.checked) || (!input.checked && picked.length >= MAX_PICKED);
+        const wrongMoves = Boolean(movement) && !ability.movements.includes(movement);
+        input.disabled = !input.checked && (isLocked || wrongMoves || picked.length >= MAX_PICKED);
         input.addEventListener('change', () => choose(ability.id));
         const notes = [ability.cyberOnly ? 'cyber' : '', ability.movements.length === 1 ? `${ability.movements[0]}s` : ability.movements.length === 2 ? 'ground' : '', isLocked ? `from ${abilityWorldName(ability.id)}` : ''].filter(Boolean);
         row.title = isLocked ? `Not until ${abilityWorldName(ability.id)}: the game leaves it out before then` : RANGED_ATTACKS.includes(ability.id) ? 'Ranged attack: only one of these at a time' : '';
-        row.className = isLocked ? 'locked' : '';
+        if (wrongMoves && !isLocked) row.title = `A ${ALL_MOVEMENT_NAMES[movement].toLowerCase()} can't do this`;
+        row.className = isLocked || wrongMoves ? 'locked' : '';
         row.append(input, ` ${ability.label}`);
         if (notes.length) {
           const note = document.createElement('span');

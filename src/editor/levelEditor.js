@@ -601,6 +601,7 @@
       context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
       context.fill();
     });
+    const isMet = monsterMet();
     (lv.enemies || []).forEach(enemy => {
       const top = enemyTop(enemy);
       // Above a ledge or the ground: a dotted line shows where it will land in the game
@@ -632,6 +633,8 @@
         text(enemy.kind === 'mutant' ? `M${enemy.power || ''}` : enemy.kind[0].toUpperCase(), enemy.x, top + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.4));
       }
       if (!Number.isFinite(enemy.y) && enemy.allowLedges) text('↑', enemy.x + 0.45, top + 0.9, '#9ad0ff');
+      // From a world still to come: in the game it's swapped for this world's own creature
+      if (!isMet(enemy.kind)) text('not met yet', enemy.x, top + 1.25, '#ff5a5a', 'center', 10);
     });
     (lv.heartSpots || []).forEach(spot => text('♥', spot.x, spot.y + 0.35, '#ff5a72', 'center', Math.max(10, state.zoom * 0.6)));
     context.fillStyle = '#ffd84a';
@@ -723,6 +726,8 @@
   function kindSelect(value, onChange) {
     const select = document.createElement('select');
     enemyKinds().forEach(kind => select.add(new Option(kind, kind)));
+    // One from a world still to come keeps its own name in the list (so it can be changed)
+    if (!enemyKinds().includes(value)) select.add(new Option(`${value} (not met yet)`, value), 0);
     select.value = value;
     select.addEventListener('change', () => edit(() => onChange(select.value)));
     return select;
@@ -910,11 +915,19 @@
     levelSelect.value = String(state.index);
   }
 
-  /** Monster kinds: the world's own first, then the forest's, then everyone else's. */
+  /**
+   * Which monsters this level may have: none from a world that comes later in the campaign (each
+   * world brings its own creature and boss; see Forest.Levels.metMonsters).
+   */
+  function monsterMet() {
+    return Levels.metMonsters(state.levels.slice(0, state.index + 1).map(entry => entry.world));
+  }
+
+  /** Monster kinds already met by this level: the world's own first, then the forest's, then everyone else's. */
   function enemyKinds() {
     const natives = (theme().natives && theme().natives.kinds) || [];
     const all = Object.keys((Forest.SkyCreatureSprites && Forest.SkyCreatureSprites.creatures) || {});
-    return [...new Set([...natives, 'mutant', 'mushroom', ...SKY_KINDS, ...all])];
+    return [...new Set([...natives, 'mutant', 'mushroom', ...SKY_KINDS, ...all])].filter(monsterMet());
   }
 
   /** Trap choices: this world's own first, then every other world's (in the order they come). */

@@ -359,6 +359,46 @@
   const BOSS_FIRST_HP = 24;
   const BOSS_HP_PER_LEVEL = 1.2;
   const SKY_KINDS = ['nutling', 'thornback', 'gloomwing', 'jelly'];
+
+  /**
+   * Monsters that belong to no one world, so they may turn up anywhere: the mushroom, the Monster
+   * Forge's mutants and the nutling. Every other monster is brought by a world, as its own creature
+   * or its boss, and never turns up in a level before that world's (see metMonsters).
+   */
+  const EVERYWHERE_MONSTERS = Object.freeze(['mushroom', 'mutant', 'nutling']);
+  /** A world's own monsters: its creatures and its boss. */
+  const monstersOf = theme => [...((theme.natives && theme.natives.kinds) || []), ...(theme.boss ? [theme.boss.kind] : [])];
+
+  /**
+   * The monsters that may appear in a level, given the worlds played up to it (ids, in order, its own
+   * last): the ones belonging to no world, those worlds' creatures and bosses, and any monster no
+   * world claims.
+   * @param {string[]} worldIds
+   * @returns {(kind: string) => boolean}
+   */
+  function metMonsters(worldIds) {
+    const met = new Set(EVERYWHERE_MONSTERS);
+    worldIds.forEach(id => {
+      const theme = THEMES.find(other => other.id === id);
+      if (theme) monstersOf(theme).forEach(kind => met.add(kind));
+    });
+    const claimed = new Set(THEMES.flatMap(monstersOf));
+    return kind => met.has(kind) || !claimed.has(kind);
+  }
+
+  /**
+   * A level's monsters with any not met yet (see metMonsters) swapped for its world's own creature,
+   * where they stood (or a mushroom, in a world without one).
+   */
+  function withMetMonsters(enemies, theme, worldIds) {
+    const isMet = metMonsters(worldIds);
+    const stand = (theme.natives && theme.natives.kinds[0]) || 'mushroom';
+    return enemies.map(enemy => {
+      if (isMet(enemy.kind)) return enemy;
+      const { power, genome, ...rest } = enemy;
+      return { ...rest, kind: stand };
+    });
+  }
   /** Share of a world's enemies that are its own creature (see `natives`). */
   const NATIVE_SHARE = 0.45;
   /**
@@ -783,10 +823,13 @@
     const monsterShare = position < EARLY_MONSTER_SHARE.length ? EARLY_MONSTER_SHARE[position] : 1;
     // Some worlds are crawling with their own creatures (spiders on the rainbow, crawlers on the ship)
     const natives = theme.natives || null;
+    // Only monsters already met by this world (its place in the usual run order)
+    const isMet = metMonsters([...RUN_ORDER.slice(0, position), theme.id]);
+    const skyKinds = SKY_KINDS.filter(isMet);
     const rollEnemy = x => {
       const roll = random();
       if (roll < 0.08) return { kind: 'mushroom', x };
-      if (roll < 0.36) return { kind: pick(SKY_KINDS), x };
+      if (roll < 0.36) return { kind: pick(skyKinds), x };
       return { kind: 'mutant', x, power: Math.min(MAX_POWER, basePower + Math.floor((x / arena.start) * 2.5)) };
     };
     // Fewer monsters in the first levels: they stand further apart
@@ -1440,8 +1483,10 @@
    * @param {object} theme an entry of themes
    * @param {object} layout
    * @param {number} position how many levels come before it (0 = first)
+   * @param {string[]} [worldIds] the worlds played up to it (its own last): any monster from a
+   *   world still to come is swapped for this world's own creature (see withMetMonsters)
    */
-  function fromLayout(theme, layout, position = 0) {
+  function fromLayout(theme, layout, position = 0, worldIds = null) {
     const copy = layoutOf(layout);
     // What traps and eggs can stand on: the ground and every still, solid ledge
     // (moving ledges, where they start, only for the world's own traps: those ride along on them)
@@ -1486,7 +1531,8 @@
       return surface ? { ...trap, height: surface.top } : trap;
     });
     const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
-    const enemies = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
+    const placed = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
+    const enemies = worldIds ? withMetMonsters(placed, theme, worldIds) : placed;
     const boss = theme.boss && {
       ...theme.boss,
       hp: Math.round(BOSS_FIRST_HP + position * BOSS_HP_PER_LEVEL),
@@ -1530,6 +1576,8 @@
     BOSS_OFFSET,
     PENDULUM,
     HANGING_TRAPS,
+    EVERYWHERE_MONSTERS,
+    metMonsters,
     TRAP_KINDS,
     trapKindOf
   });

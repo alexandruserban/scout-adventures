@@ -610,7 +610,7 @@
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
         const levelData = course || (isCampaign
-          ? Levels.fromLayout(worldTheme, campaignLevels[index], index)
+          ? Levels.fromLayout(worldTheme, campaignLevels[index], index, campaignLevels.slice(0, index + 1).map(entry => entry.world))
           : Levels.generate(worldTheme, { position: index, seed }));
         buildLevel(levelData, { hp, maxHp });
         if (toBoss) skipToArena();

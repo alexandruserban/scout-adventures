@@ -607,6 +607,9 @@
         this.safeY = surface.top;
       }
       if (surface.isBouncy && !this.isDefeated) {
+        // The pad wobbles under him (see LevelScenery), harder the harder he lands
+        surface.wobbleSeconds = 0;
+        surface.wobbleImpact = impactSpeed;
         this.bounce(surface.bounceLevel);
         return;
       }

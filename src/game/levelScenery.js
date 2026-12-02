@@ -54,6 +54,18 @@
   const BACK_BRANCH_Z = -0.5;
   const BACK_BRANCH_SHADE = 0.82;
   const ISLAND_TAPERS = [[0.78, 0.45], [0.5, 0.35]];
+  /**
+   * A bounce pad landed on wobbles for WOBBLE_SECONDS: squashed by WOBBLE_BASE of its height plus
+   * WOBBLE_PER_SPEED for each unit/s he landed at (WOBBLE_MAX at most), spreading sideways
+   * WOBBLE_SPREAD as much, springing back and forth WOBBLE_SPEED radians a second and dying away.
+   */
+  const WOBBLE_SECONDS = 0.7;
+  const WOBBLE_BASE = 0.12;
+  const WOBBLE_PER_SPEED = 0.015;
+  const WOBBLE_MAX = 0.32;
+  const WOBBLE_SPREAD = 0.35;
+  const WOBBLE_SPEED = 26;
+  const WOBBLE_DAMPING = 6;
   /** Trampolines that fling higher (bounce 2 and 3) are tinted these colours. */
   const BOUNCE_TINTS = { 2: 0xffe08a, 3: 0xff9a7a };
   /** Roots hanging under a sky island with trees on it are this thick. */
@@ -134,6 +146,8 @@
       this.movingMeshes = [];
       /** Moving thick ledges: a whole group each (slab, trees, flowers), following its surface. */
       this.movingGroups = [];
+      /** Meshes of bounce pads, which wobble when bounced on (see updateWobbles). */
+      this.bouncyMeshes = [];
       /** Meshes of crumbling ledges, with their terrain surface and resting spot. */
       this.crumblingMeshes = [];
       /** Height of the ground segment being decorated. */
@@ -285,6 +299,7 @@
         mesh.material.opacity = opacity;
         mesh.visible = opacity > 0;
       });
+      this.updateWobbles(deltaSeconds);
       const frames = this.tiles.brazier;
       this.braziers.forEach(brazier => {
         brazier.timer -= deltaSeconds;
@@ -301,6 +316,30 @@
         floater.mesh.rotation.z = Math.sin(floater.climbed * 1.3) * 0.25;
         // Fade in as it lifts off and out as it reaches the clouds
         floater.mesh.material.opacity = Math.min(1, t * 8, (1 - t) * 4);
+      });
+    }
+
+    /**
+     * A bounce pad just landed on (its surface's wobbleSeconds set by the boy) jiggles like jelly:
+     * squashed down and spread out, then springing back and forth, smaller each time. Its bottom
+     * stays put; only its top bobs.
+     */
+    updateWobbles(deltaSeconds) {
+      this.bouncyMeshes.forEach(({ mesh, surface, offsetY, restY, heightUnits }) => {
+        const baseY = surface.move ? surface.top + offsetY : restY;
+        if (surface.wobbleSeconds === undefined || surface.wobbleSeconds > WOBBLE_SECONDS) {
+          if (mesh.scale.y !== 1) {
+            mesh.scale.set(1, 1, 1);
+            mesh.position.y = baseY;
+          }
+          return;
+        }
+        surface.wobbleSeconds += deltaSeconds;
+        const t = surface.wobbleSeconds;
+        const strength = Math.min(WOBBLE_MAX, WOBBLE_BASE + (surface.wobbleImpact || 0) * WOBBLE_PER_SPEED);
+        const squash = strength * Math.exp(-t * WOBBLE_DAMPING) * Math.cos(t * WOBBLE_SPEED);
+        mesh.scale.set(1 + squash * WOBBLE_SPREAD, 1 - squash, 1);
+        mesh.position.y = baseY - (heightUnits * squash) / 2;
       });
     }
 
@@ -337,6 +376,7 @@
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);
+      if (bouncy && surface && !surface.isCrumbly) this.bouncyMeshes.push({ mesh, surface, offsetY, restY: mesh.position.y, heightUnits });
       // (a moving ledge that also crumbles crumbles wherever it has got to)
       if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y, offsetY });
       else if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });

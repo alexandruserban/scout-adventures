@@ -165,6 +165,13 @@
    * the difficulty's lavaBombAimedChance of them land close to him. Each one's landing spot flashes.
    */
   const LAVA_BOMB_SAFE_DISTANCE = 1.6;
+  /**
+   * Climbing back out of a pit, the boy comes back at least this far (sideways) from any monster at
+   * about his height, looking along the ground in steps this long for such a spot.
+   */
+  const RESPAWN_CLEAR_DISTANCE = 3;
+  const RESPAWN_CLEAR_HEIGHT = 2.5;
+  const RESPAWN_SEARCH_STEP = 0.5;
   const LAVA_BOMB_MARKER_COLOR = '#ff3b3b';
   /**
    * Walking through a sticky web on the ground (the rainbow) slows the boy to this share of his
@@ -1550,7 +1557,42 @@
       player.x = world.terrain.safeGroundFrom(player.minX + 0.5);
       player.y = world.terrain.groundTopAt(player.x);
     }
+    // Never right next to a monster: it would knock him straight back into the pit, again and again
+    if (!player.isDefeated && isMonsterNear(player.x, player.y)) {
+      const spot = clearRespawnSpot(player.x, player.y);
+      if (spot) {
+        player.x = spot.x;
+        player.y = spot.y;
+        player.safeX = spot.x;
+        player.safeY = spot.y;
+      }
+    }
     cameraController.snapTo(player);
+  }
+
+  /** A monster that could hurt the boy is within RESPAWN_CLEAR_DISTANCE of (x, y) (his feet). */
+  function isMonsterNear(x, y) {
+    return enemies.some(enemy => !enemy.isGone && enemy.canHurtPlayer
+      && Math.abs(enemy.x - x) < RESPAWN_CLEAR_DISTANCE && Math.abs(enemy.centerY - (y + 0.6)) < RESPAWN_CLEAR_HEIGHT);
+  }
+
+  /**
+   * The nearest spot on solid ground (well onto it, inside his bounds) with no monster close by,
+   * searching out from x either way; null if there's none.
+   */
+  function clearRespawnSpot(x) {
+    const margin = 1.0;
+    let best = null;
+    world.terrain.ground.forEach(segment => {
+      const left = Math.max(segment.left + margin, player.minX + 0.5);
+      const right = Math.min(segment.right - margin, player.maxX - 0.5);
+      for (let spotX = left; spotX <= right; spotX += RESPAWN_SEARCH_STEP) {
+        const distance = Math.abs(spotX - x);
+        if (best && distance >= best.distance) continue;
+        if (!isMonsterNear(spotX, segment.top)) best = { x: spotX, y: segment.top, distance };
+      }
+    });
+    return best;
   }
 
   // ==========================================

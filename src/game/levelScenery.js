@@ -112,6 +112,13 @@
     }
   }
 
+  /** A '#rrggbb' colour darkened (factor < 1). */
+  function shadeColor(hex, factor) {
+    const value = parseInt(hex.slice(1), 16);
+    const channel = shift => Math.round(((value >> shift) & 255) * factor);
+    return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0')}`;
+  }
+
   class LevelScenery {
     /**
      * @param {THREE.Scene} scene
@@ -156,6 +163,10 @@
       segments.forEach((segment, index) => this.addGroundSegment(segment, index, segments));
       if (this.style.pit) this.addPits(segments);
       level.platforms.forEach((platform, index) => this.addPlatform(platform, terrain.platforms[index]));
+      // Still trampolines stand on a mound of the world's ground, not in mid air
+      level.platforms.forEach((platform, index) => {
+        if (platform.bouncy && !platform.move && !platform.crumble && !platform.island) this.addPadMound(platform, index, level);
+      });
       scene.add(this.group);
     }
 
@@ -302,6 +313,70 @@
         // Fade in as it lifts off and out as it reaches the clouds
         floater.mesh.material.opacity = Math.min(1, t * 8, (1 - t) * 4);
       });
+    }
+
+    /**
+     * A block of the world's ground under a trampoline, from the bottom of its legs down to what's
+     * beneath (the ground, or a still ledge or island) or on down into the pit: the ground's tile on
+     * top, its earth below, its dark edges at the sides.
+     */
+    addPadMound(pad, padIndex, level) {
+      const sprite = this.bouncePadSprite(pad);
+      const top = pad.y - sprite.canvas.height * PIXEL_SCALE;
+      const centerX = pad.x + pad.width / 2;
+      // The highest thing below the pad's middle
+      let below = null;
+      level.ground.forEach(([left, right, height = 0]) => {
+        const groundTop = GROUND_Y + height;
+        if (centerX >= left && centerX <= right && groundTop <= top + 0.01 && (below === null || groundTop > below)) below = groundTop;
+      });
+      level.platforms.forEach((other, index) => {
+        if (index === padIndex || other.bouncy || other.move || other.crumble) return;
+        if (centerX >= other.x && centerX <= other.x + other.width && other.y <= top + 0.01 && (below === null || other.y > below)) below = other.y;
+      });
+      if (below !== null && top - below < 0.1) return; // already standing on something
+      const bottom = below === null ? top - FILL_DEPTH : below;
+      const width = pad.width;
+      const tile = this.tiles[this.theme];
+      const tileHeight = tile.height * PIXEL_SCALE;
+      const fill = this.style.fill || this.groundColorOf(tile);
+      const edge = this.style.edge || shadeColor(fill, 0.6);
+      // Just behind the real ground, so where it reaches into the ground below that covers it
+      const MOUND_Z = GROUND_Z - 0.004;
+      const strip = this.tiledStrip(tile, pad.x, width, top);
+      strip.position.z = MOUND_Z + this.depthShift;
+      if (top - tileHeight > bottom) {
+        const depth = top - tileHeight - bottom + PIXEL_SCALE;
+        this.solidRect(fill, width, depth, centerX, top - tileHeight + PIXEL_SCALE - depth / 2, FILL_Z + 0.004);
+      }
+      const edgeHeight = top - 0.4 - bottom;
+      if (edgeHeight > 0) {
+        [pad.x + EDGE_WIDTH / 2, pad.x + width - EDGE_WIDTH / 2].forEach(x => {
+          this.solidRect(edge, EDGE_WIDTH, edgeHeight, x, top - 0.4 - edgeHeight / 2, MOUND_Z + 0.001);
+        });
+      }
+    }
+
+    /** A pad's painted sprite, as addPlatform paints it (same painter, same width). */
+    bouncePadSprite({ width }) {
+      const paint = (WorldArt.bouncePads && WorldArt.bouncePads[this.theme]) || this.defaultBouncePad;
+      return paint(Math.round(width / PIXEL_SCALE));
+    }
+
+    /** The world's earth colour where it has none set: the ground tile's most common colour. */
+    groundColorOf(tile) {
+      const { canvas } = tile;
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      const counts = new Map();
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 200) continue;
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      let best = 0x5a3a25;
+      let bestCount = 0;
+      counts.forEach((count, key) => { if (count > bestCount) { best = key; bestCount = count; } });
+      return `#${best.toString(16).padStart(6, '0')}`;
     }
 
     addPlatform({ x, y, width, bouncy, bounce = 1, crumble, island, thickness }, surface) {

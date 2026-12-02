@@ -21,7 +21,8 @@
  *               reached by the trampoline under their near end, with monsters of their own
  *  - coins:     { x, y } centre of each coin
  *  - specialTraps: where the world's own trap goes (`trap`, see Forest.WorldTraps): { x, height,
- *               left, right } with the ends of the ground it stands on
+ *               left, right } with the ends of the ground it stands on, and `platform` (its index
+ *               in platforms) when that is a moving ledge it rides along on
  *  - eggs:      alien eggs { x, height } on the ground that hatch little crawlers as the boy comes
  *               near (only in worlds with `eggs`, see Forest.AlienEggs)
  *  - heartSpots: where hearts wait to be picked up (on the sky islands, at the end of the high
@@ -1421,28 +1422,36 @@
   function fromLayout(theme, layout, position = 0) {
     const copy = layoutOf(layout);
     // What traps and eggs can stand on: the ground and every still, solid ledge
+    // (moving ledges, where they start, only for the world's own traps: those ride along on them)
     const surfaces = [
       ...copy.ground.map(([left, right, height = 0]) => ({ left, right, top: height })),
-      ...(copy.platforms || []).filter(platform => !platform.move && !platform.bouncy && !platform.crumble)
-        .map(platform => ({ left: platform.x, right: platform.x + platform.width, top: platform.y }))
+      ...(copy.platforms || []).map((platform, index) => ({ platform, index }))
+        .filter(({ platform }) => !platform.bouncy && !platform.crumble)
+        .map(({ platform, index }) => ({
+          left: platform.x, right: platform.x + platform.width, top: platform.y,
+          ...(platform.move ? { platform: index } : {})
+        }))
     ];
     /** The surface under x at (or just below) height y; with no y, the ground (as older layouts had it). */
-    const surfaceAt = (x, y) => {
+    const surfaceAt = (x, y, allowMoving = false) => {
       if (!Number.isFinite(y)) {
         const segment = groundUnder(copy.ground, x);
         return segment ? { left: segment[0], right: segment[1], top: segment[2] || 0 } : null;
       }
       let best = null;
       surfaces.forEach(surface => {
+        if (surface.platform !== undefined && !allowMoving) return;
         if (x >= surface.left && x <= surface.right && surface.top <= y + STAND_TOLERANCE && (!best || surface.top > best.top)) best = surface;
       });
       return best || surfaceAt(x);
     };
-    const standOn = spot => {
-      const surface = surfaceAt(spot.x, spot.y);
-      return surface ? { ...spot, height: surface.top, left: surface.left, right: surface.right } : spot;
+    const standOn = (spot, allowMoving = false) => {
+      const surface = surfaceAt(spot.x, spot.y, allowMoving);
+      if (!surface) return spot;
+      const { platform, ...rest } = spot;
+      return { ...rest, height: surface.top, left: surface.left, right: surface.right, ...(surface.platform !== undefined ? { platform: surface.platform } : {}) };
     };
-    const specialTraps = (copy.specialTraps || []).map(standOn).sort((a, b) => a.x - b.x);
+    const specialTraps = (copy.specialTraps || []).map(spot => standOn(spot, true)).sort((a, b) => a.x - b.x);
     const traps = (copy.traps || []).map(trap => {
       const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
       return surface ? { ...trap, height: surface.top } : trap;

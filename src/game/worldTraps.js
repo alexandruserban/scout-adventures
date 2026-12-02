@@ -68,6 +68,10 @@
     return (nearestX - x) ** 2 + (nearestY - y) ** 2 < radius * radius;
   }
 
+  /** Places some traps keep (worked out from their spot) that move with it when it rides a ledge. */
+  const RIDING_X_FIELDS = ['from', 'to', 'minX', 'maxX', 'ballX', 'mouthX', 'waveX'];
+  const RIDING_Y_FIELDS = ['pivotY', 'mouthY', 'restY'];
+
   class Trap {
     /**
      * @param {object} context { scene, particles, effects, terrain, say(text, x, y, color), snapCamera() }
@@ -121,6 +125,20 @@
 
     update(deltaSeconds) {
       this.time += deltaSeconds;
+    }
+
+    /**
+     * Carried along (dx, dy) by the moving ledge it stands on: its spot, its meshes and whatever
+     * places it worked out from them.
+     */
+    moveBy(dx, dy) {
+      this.x += dx;
+      this.left += dx;
+      this.right += dx;
+      this.top += dy;
+      this.meshes.forEach(mesh => { mesh.position.x += dx; mesh.position.y += dy; });
+      RIDING_X_FIELDS.forEach(field => { if (Number.isFinite(this[field])) this[field] += dx; });
+      RIDING_Y_FIELDS.forEach(field => { if (Number.isFinite(this[field])) this[field] += dy; });
     }
 
     dispose() {
@@ -267,6 +285,12 @@
       if (isLow && !this.wasLow) this.sound(player, 'swordSwing');
       this.wasLow = isLow;
       if (touchesCircle(player, bladeX, bladeY, AXE_RADIUS)) this.hurt(player, bladeX);
+    }
+
+    moveBy(dx, dy) {
+      super.moveBy(dx, dy);
+      this.group.position.x += dx;
+      this.group.position.y += dy;
     }
 
     dispose() {
@@ -1173,11 +1197,26 @@
       this.traps = TrapClass
         ? spots.map(spot => new TrapClass(context, { ...spot, top: spot.height }, kind))
         : [];
+      // Traps standing on a moving ledge ride along on it
+      const platforms = (context.terrain && context.terrain.platforms) || [];
+      this.riders = [];
+      spots.forEach((spot, index) => {
+        const ledge = Number.isInteger(spot.platform) ? platforms[spot.platform] : null;
+        if (!ledge || !ledge.move || !this.traps[index]) return;
+        this.riders.push({ trap: this.traps[index], ledge, left: ledge.start.x, top: ledge.start.y });
+      });
       this.particles = context.particles;
       this.starTimer = 0;
     }
 
     update(deltaSeconds, player) {
+      this.riders.forEach(rider => {
+        const { ledge } = rider;
+        if (ledge.left === rider.left && ledge.top === rider.top) return;
+        rider.trap.moveBy(ledge.left - rider.left, ledge.top - rider.top);
+        rider.left = ledge.left;
+        rider.top = ledge.top;
+      });
       this.traps.forEach(trap => trap.update(deltaSeconds, player));
       // Dizzy: little stars spin round his head
       if (player.isDizzy) {

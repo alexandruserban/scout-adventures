@@ -1399,6 +1399,17 @@
     return layout;
   }
 
+  /**
+   * The dungeon's swinging axe: its pivot is `pivotHeight` above its spot's height and the chain
+   * `length` long, so at the bottom of its swing the blade's middle is pivotHeight - length up.
+   */
+  const PENDULUM = Object.freeze({ pivotHeight: 7.1, length: 4.9, swing: 1.0 });
+  /**
+   * Traps that hang from above rather than standing on something: they stay wherever they were put,
+   * in the air too (their height is the floor under the blade, as if they stood there).
+   */
+  const HANGING_TRAPS = Object.freeze(['pendulum']);
+
   /** A trap or egg put at height y stands on a surface this far below it at most (it's snapped there in the editor). */
   const STAND_TOLERANCE = 0.3;
 
@@ -1451,7 +1462,14 @@
       const { platform, ...rest } = spot;
       return { ...rest, height: surface.top, left: surface.left, right: surface.right, ...(surface.platform !== undefined ? { platform: surface.platform } : {}) };
     };
-    const specialTraps = (copy.specialTraps || []).map(spot => standOn(spot, true)).sort((a, b) => a.x - b.x);
+    const hangs = HANGING_TRAPS.includes(theme.trap);
+    const hangFree = spot => {
+      const { platform, ...rest } = spot;
+      return { ...rest, height: spot.y, left: spot.x, right: spot.x };
+    };
+    const specialTraps = (copy.specialTraps || [])
+      .map(spot => (hangs && Number.isFinite(spot.y) ? hangFree(spot) : standOn(spot, true)))
+      .sort((a, b) => a.x - b.x);
     const traps = (copy.traps || []).map(trap => {
       const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
       return surface ? { ...trap, height: surface.top } : trap;
@@ -1498,6 +1516,8 @@
     runOrder: Object.freeze(RUN_ORDER.slice()),
     /** The boss arena's width, and how far into it the boss lands. */
     ARENA_WIDTH,
-    BOSS_OFFSET
+    BOSS_OFFSET,
+    PENDULUM,
+    HANGING_TRAPS
   });
 })(window.Forest);

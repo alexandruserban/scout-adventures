@@ -305,6 +305,14 @@
 
   /** Where a trap or egg stands: the surface it was put on (`y`), or the ground under it (older entries). */
   const trapTop = (item, x = item.x) => (Number.isFinite(item.y) ? item.y : groundTopAt(x) ?? 0);
+  /**
+   * This level's traps hang from above (the dungeon's axes): they stay wherever they're put, in the
+   * air too. Their `y` is still the floor under the blade; what's shown and grabbed is the blade at
+   * the bottom of its swing, HANG_LOW above that.
+   */
+  const trapsHang = () => Levels.HANGING_TRAPS.includes(theme().trap);
+  const HANG_LOW = Levels.PENDULUM.pivotHeight - Levels.PENDULUM.length;
+  const BLADE_HALF = 0.6;
   /** The start's height: where it was put, or the ground there. */
   const startTop = lv => (Number.isFinite(lv.playerStartY) ? lv.playerStartY : groundTopAt(lv.playerStartX ?? 2) ?? 0);
 
@@ -354,7 +362,12 @@
       case 'heart': return { left: item.x - 0.3, right: item.x + 0.3, bottom: item.y + 0.3, top: item.y + 0.9 };
       case 'enemy': return { left: item.x - 0.5, right: item.x + 0.5, bottom: enemyTop(item), top: enemyTop(item) + 1 };
       case 'spike': return { left: item.x, right: item.x + item.width, bottom: trapTop(item, item.x + item.width / 2), top: trapTop(item, item.x + item.width / 2) + 0.5 };
-      case 'special': return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
+      case 'special':
+        if (trapsHang()) {
+          const blade = trapTop(item) + HANG_LOW;
+          return { left: item.x - BLADE_HALF, right: item.x + BLADE_HALF, bottom: blade - BLADE_HALF, top: blade + BLADE_HALF };
+        }
+        return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
       case 'start': return { left: (item.playerStartX ?? 2) - 0.35, right: (item.playerStartX ?? 2) + 0.35, bottom: startTop(item), top: startTop(item) + 1.3 };
       case 'arena': return { left: item.start, right: item.end, bottom: ARENA_HANDLE_Y, top: ARENA_HANDLE_Y + 0.8 };
@@ -564,6 +577,10 @@
     });
     (lv.specialTraps || []).forEach(spot => {
       const top = trapTop(spot);
+      if (trapsHang()) {
+        drawHangingTrap(spot.x, top);
+        return;
+      }
       drawDropLine(spot.x, top);
       rect(spot.x - 0.45, top, spot.x + 0.45, top + 1.4, 'rgba(255, 150, 40, 0.5)', '#ff9628');
       text('⚠', spot.x, top + 0.55, '#fff', 'center', Math.max(9, state.zoom * 0.45));
@@ -967,7 +984,8 @@
       item.x = atPointer ? snap(x) : item.x + 1;
       if (type === 'enemy' && atPointer) item.y = snap(y);
       // Traps and eggs stand on the ledge (or ground) under where they go
-      if (type === 'special' || type === 'egg') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
+      if (type === 'special' && trapsHang()) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
+      else if (type === 'special' || type === 'egg') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
       const list = listOf(type);
@@ -1022,7 +1040,10 @@
         item.x += dx;
         if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
         // A trap or egg hops to the next surface up or down, or stays on its own as it slides along
-        if (['spike', 'special', 'egg'].includes(type)) {
+        if (type === 'special' && trapsHang()) {
+          item.y = snap(trapTop(item) + dy);
+          delete item.height;
+        } else if (['spike', 'special', 'egg'].includes(type)) {
           const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
           item.y = dy ? nextSurface(centerX, trapTop(item, centerX), dy) : standingTopBelow(centerX, trapTop(item, centerX) + 0.3);
           delete item.height;
@@ -1049,7 +1070,11 @@
       item = { kind, x: snap(x), y: snap(y), allowLedges: true };
       if (kind === 'mutant') item.power = defaultPower(x);
     } else if (tool === 'spike') item = { x: snap(x - 1), y: standingTopBelow(x, y), width: 2, period: 3.2, phase: Math.round(Math.random() * 100) / 100 };
-    else if (tool === 'special') item = { x: snap(x), y: standingTopBelow(x, y), phase: Math.round(Math.random() * 100) / 100 };
+    else if (tool === 'special') {
+      // A hanging axe goes where it was put (that's the bottom of its swing); others stand on what's below
+      const spotY = trapsHang() ? snap(y - HANG_LOW) : standingTopBelow(x, y);
+      item = { x: snap(x), y: spotY, phase: Math.round(Math.random() * 100) / 100 };
+    }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
     if (!item) return;
     const type = tool;
@@ -1211,8 +1236,39 @@
     const item = selected();
     const type = state.selection && state.selection.type;
     if (!item || !['spike', 'special', 'egg'].includes(type)) return;
+    if (type === 'special' && trapsHang()) return; // it stays up where it was let go
     const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
     item.y = standingTopBelow(centerX, trapTop(item, centerX));
+  }
+
+  /** A swinging axe: its pivot and chain, the arc its blade swings through, and the blade at the bottom. */
+  function drawHangingTrap(x, top) {
+    const { pivotHeight, length, swing } = Levels.PENDULUM;
+    const pivotY = top + pivotHeight;
+    const blade = top + HANG_LOW;
+    // The arc (dashed)
+    context.setLineDash([3, 3]);
+    context.strokeStyle = 'rgba(255, 150, 40, 0.6)';
+    context.beginPath();
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const angle = -swing + (2 * swing * i) / steps;
+      const px = toScreenX(x + length * Math.sin(angle));
+      const py = toScreenY(pivotY - length * Math.cos(angle));
+      if (i === 0) context.moveTo(px, py);
+      else context.lineTo(px, py);
+    }
+    context.stroke();
+    context.setLineDash([]);
+    // The chain, the pivot and the blade
+    context.strokeStyle = '#8a8f99';
+    context.beginPath();
+    context.moveTo(toScreenX(x) + 0.5, toScreenY(pivotY));
+    context.lineTo(toScreenX(x) + 0.5, toScreenY(blade));
+    context.stroke();
+    rect(x - 0.25, pivotY, x + 0.25, pivotY + 0.25, '#3a3f48', '#8a8f99');
+    rect(x - BLADE_HALF, blade - BLADE_HALF, x + BLADE_HALF, blade + BLADE_HALF, 'rgba(255, 150, 40, 0.5)', '#ff9628');
+    text('⚠', x, blade - 0.15, '#fff', 'center', Math.max(9, state.zoom * 0.45));
   }
 
   /** While a trap or egg is held up in the air: a dotted line down to where it will drop. */

@@ -250,11 +250,12 @@
   ];
   /**
    * High enough that at the bottom of its swing the blade passes over the boy's head (lowest edge
-   * about 1.65 up, he's about 1.3 tall): it only gets him if he jumps into it.
+   * about 1.65 up, he's about 1.3 tall): it only gets him if he jumps into it. (Shared with the
+   * level editor, which draws it.)
    */
-  const PENDULUM_PIVOT_HEIGHT = 7.1;
-  const PENDULUM_LENGTH = 4.9;
-  const PENDULUM_SWING = 1.0;
+  const PENDULUM_PIVOT_HEIGHT = Forest.Levels.PENDULUM.pivotHeight;
+  const PENDULUM_LENGTH = Forest.Levels.PENDULUM.length;
+  const PENDULUM_SWING = Forest.Levels.PENDULUM.swing;
   const PENDULUM_PERIOD = 2.6;
   const AXE_RADIUS = 0.55;
 

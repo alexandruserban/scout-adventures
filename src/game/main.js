@@ -938,7 +938,7 @@
       const cyber = level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined;
       // Easier difficulties meet weaker (fewer abilities, less health) monsters in the later worlds
       const power = Math.max(1, Math.round(entry.power * difficulty.monsterPowerScale));
-      const genome = Forest.MonsterForge.generate({ power, cyber });
+      const genome = Forest.MonsterForge.generate({ power, cyber, excludeAbilities: lockedMutantAbilities() });
       enemy = Forest.MonsterForge.create(world, { ...options, genome, stats: Forest.MonsterForge.statsFor(genome, difficulty) });
     } else {
       const ramp = levelIndex * RAMP_PER_LEVEL * difficulty.cycleRamp;
@@ -1057,8 +1057,11 @@
     bossName = bossData.name;
     if (bossData.kind === 'mutant') {
       // Seeded, so the same world always has the very same monster
-      const genome = Forest.MonsterForge.generate({ power: bossData.power, movement: bossData.movement, seed: bossData.seed, cyber: Boolean(bossData.cyber) });
+      const genome = Forest.MonsterForge.generate({
+        power: bossData.power, movement: bossData.movement, seed: bossData.seed, cyber: Boolean(bossData.cyber), excludeAbilities: lockedMutantAbilities()
+      });
       boss = Forest.MonsterForge.create(world, { ...bossOptions, genome });
+      boss.lockedAbilities = lockedMutantAbilities(); // its rage doesn't unlock them either
     } else {
       boss = new Forest.SkyCreatures[bossData.kind](world, bossOptions);
     }
@@ -1151,6 +1154,16 @@
     }
   }
 
+  /**
+   * Mutant abilities a later world brings (the laser, Neon Spell City; the blink, the Quantum Rift),
+   * so no mutant in this level has them: the level's own list, or else worked out from the run.
+   */
+  function lockedMutantAbilities() {
+    if (level && level.lockedAbilities) return level.lockedAbilities;
+    const worldIds = runOrder.slice(0, levelIndex + 1).map(index => Levels.themes[index] && Levels.themes[index].id);
+    return Levels.lockedAbilities(worldIds);
+  }
+
   /** One helper mutant at x. Returns false when the arena already holds as many as allowed. */
   function summonMinion(x) {
     if (!boss || boss.isGone || boss.hp <= 0 || livingMinions() >= MAX_MINIONS) return false;
@@ -1161,7 +1174,7 @@
     let look = bossLook || { cyber: level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined };
     // Some bosses bring flyers along with their walkers (see flyingMinionShare in Forest.Levels)
     if (level.boss.flyingMinionShare && Math.random() < level.boss.flyingMinionShare) look = { ...look, movement: 'flyer' };
-    const genome = Forest.MonsterForge.generate({ power, ...look, excludeAbilities: bossAbilityIds() });
+    const genome = Forest.MonsterForge.generate({ power, ...look, excludeAbilities: [...bossAbilityIds(), ...lockedMutantAbilities()] });
     const stats = Forest.MonsterForge.statsFor(genome, Difficulty.current);
     const companion = Forest.MonsterForge.create(world, {
       genome, x, allowLedges: false, onDefeated: onEnemyDefeated, sizeScale: HELPER_SIZE,

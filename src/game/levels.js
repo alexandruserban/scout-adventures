@@ -387,6 +387,17 @@
   }
 
   /**
+   * Mutant tricks that a world brings: no mutant has them before that world's level. Neon Spell City
+   * brings the laser beam, the Quantum Rift the blink (vanishing and popping up somewhere else).
+   */
+  const ABILITY_WORLDS = Object.freeze({ laser: 'neon', blink: 'rift' });
+
+  /** The mutant abilities still locked after the worlds `worldIds` (in order, the level's own last). */
+  function lockedAbilities(worldIds) {
+    return Object.keys(ABILITY_WORLDS).filter(id => !worldIds.includes(ABILITY_WORLDS[id]));
+  }
+
+  /**
    * A level's monsters with any not met yet (see metMonsters) swapped for its world's own creature,
    * where they stood (or a mushroom, in a world without one).
    */
@@ -1022,7 +1033,9 @@
     const arenaLift = Math.min(1.4, Math.sqrt(jumpScaleOf(theme)));
     const arenaLedges = rollArenaLedges(seed).map(([x, y, width]) => ({ x: course.arena.start + x, y: y * arenaLift, width, essential: true, arenaLedge: true }));
     return finishLevel({
-      ...theme, ...course, platforms: [...course.platforms, ...arenaLedges], number: position + 1, seed, playerStartX: 2, boss
+      ...theme, ...course, platforms: [...course.platforms, ...arenaLedges], number: position + 1, seed, playerStartX: 2, boss,
+      // Mutant abilities a world still to come (in the usual run order) brings
+      lockedAbilities: lockedAbilities([...RUN_ORDER.slice(0, position), theme.id])
     }, random);
   }
 
@@ -1533,6 +1546,8 @@
     const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
     const placed = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
     const enemies = worldIds ? withMetMonsters(placed, theme, worldIds) : placed;
+    // Mutant abilities no mutant may have here yet (without the campaign's order: none)
+    const locked = worldIds ? lockedAbilities(worldIds) : [];
     const boss = theme.boss && {
       ...theme.boss,
       hp: Math.round(BOSS_FIRST_HP + position * BOSS_HP_PER_LEVEL),
@@ -1544,6 +1559,7 @@
       ...theme,
       ...copy,
       traps, specialTraps, eggs, enemies,
+      lockedAbilities: locked,
       coins: copy.coins || [],
       heartSpots: (copy.heartSpots || []).slice().sort((a, b) => a.x - b.x),
       playerStartX: copy.playerStartX !== undefined ? copy.playerStartX : 2,
@@ -1578,6 +1594,8 @@
     HANGING_TRAPS,
     EVERYWHERE_MONSTERS,
     metMonsters,
+    ABILITY_WORLDS,
+    lockedAbilities,
     TRAP_KINDS,
     trapKindOf
   });

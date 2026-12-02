@@ -369,7 +369,8 @@
      */
     onRage() {
       const extra = this.genome.appearance.cyber ? ['laser', 'rockets'] : ['spit', 'nova'];
-      extra.forEach(id => {
+      // (never one this level has yet to bring, see lockedAbilities in Forest.Levels)
+      extra.filter(id => !(this.lockedAbilities || []).includes(id)).forEach(id => {
         const attack = MonsterAbilities[id];
         if (!this.attacks.includes(attack)) this.attacks.push(attack);
       });

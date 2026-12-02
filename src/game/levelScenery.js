@@ -266,10 +266,10 @@
       this.movingGroups.forEach(({ group, surface, baseLeft, baseTop }) => {
         group.position.set(surface.left - baseLeft, surface.top - baseTop, 0);
       });
-      this.crumblingMeshes.forEach(({ mesh, surface, restX, restY }) => {
+      this.crumblingMeshes.forEach(({ mesh, surface, restX, restY, offsetY }) => {
         const seconds = surface.stateSeconds;
-        let x = restX;
-        let y = restY;
+        let x = surface.move ? surface.left + surface.width / 2 : restX;
+        let y = surface.move ? surface.top + offsetY : restY;
         let opacity = 1;
         if (surface.crumbleState === 'shaking') {
           x += Math.sin(seconds * 70) * CRUMBLE_SHAKE;
@@ -337,8 +337,9 @@
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);
-      if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });
-      else if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y });
+      // (a moving ledge that also crumbles crumbles wherever it has got to)
+      if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y, offsetY });
+      else if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });
     }
 
     /**

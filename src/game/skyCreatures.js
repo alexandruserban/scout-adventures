@@ -1629,15 +1629,14 @@
     }
 
     /**
-     * The ground's top at x for a fireball: none (-Infinity) over a pit, so it can fall into one,
-     * onto a ledge down there or past it (Terrain.groundTopAt gives the grass line there instead).
+     * Whether the ground stops a fireball at (x, y). Never over a pit, so it can fall into one (onto a
+     * ledge down there, or past it), nor inside walk-through ground (only its top crust is solid).
      */
-    solidGroundTopAt(x) {
+    groundStops(x, y) {
       const terrain = this.world.terrain;
-      if (!terrain) return GROUND_Y;
-      if (!terrain.groundAt) return terrain.groundTopAt(x);
-      const segment = terrain.groundAt(x);
-      return segment ? segment.top : -Infinity;
+      if (!terrain) return y <= GROUND_Y + 0.1;
+      if (terrain.groundBlocksProjectile) return terrain.groundBlocksProjectile(x, y);
+      return y <= terrain.groundTopAt(x) + 0.1;
     }
 
     /** Whether a fireball lobbed like this would hit the ground (or a ledge) before it comes down at (toX, toY). */
@@ -1648,7 +1647,7 @@
         const t = (flightSeconds * step) / ARC_CHECK_STEPS;
         const x = fromX + ((toX - fromX) * step) / ARC_CHECK_STEPS;
         const y = fromY + velocityY * t - 0.5 * FIREBALL_GRAVITY * t * t;
-        if (y <= this.solidGroundTopAt(x) + 0.1) return true;
+        if (this.groundStops(x, y)) return true;
         const nearStart = Math.abs(x - fromX) < 0.4 && Math.abs(y - fromY) < 0.4;
         if (!passesPlatforms && !nearStart && terrain && terrain.blocksProjectile && terrain.blocksProjectile(x, y)) return true;
       }
@@ -1678,7 +1677,7 @@
           if (fireball.entangle) player.entangle(fireball.entangle.seconds, fireball.entangle.speedFactor);
           this.burst(fireball);
           this.removeAt(i);
-        } else if (fireball.y <= this.solidGroundTopAt(fireball.x) + 0.1 || fireball.y < GROUND_Y + FIREBALL_LOWEST || this.isHittingPlatform(fireball)
+        } else if (this.groundStops(fireball.x, fireball.y) || fireball.y < GROUND_Y + FIREBALL_LOWEST || this.isHittingPlatform(fireball)
           || fireball.x < LEVEL_START_X - 2 || fireball.x > LEVEL_END_X + 2) {
           this.burst(fireball);
           this.removeAt(i);

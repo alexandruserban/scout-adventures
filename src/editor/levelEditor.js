@@ -331,6 +331,9 @@
     else [item.x, item.y] = [round(item.x), round(item.y)];
   }
 
+  /** Ground whose sides and inside can be walked through (only its top is solid). */
+  const isWalkThrough = segment => Boolean(segment[3] && segment[3].walkThrough);
+
   /** The highest grass line under x (null over a pit). */
   function groundTopAt(x) {
     let top = null;
@@ -577,7 +580,23 @@
   }
 
   function drawGround() {
-    level().ground.forEach(([left, right, h = 0]) => {
+    level().ground.forEach(segment => {
+      const [left, right, h = 0] = segment;
+      if (isWalkThrough(segment)) {
+        // Open inside: a see-through body with dashed sides, only the top is solid
+        rect(left, Math.min(0, h) - EARTH_DEPTH, right, h, 'rgba(90, 58, 34, 0.45)');
+        context.setLineDash([5, 4]);
+        context.strokeStyle = '#a77a52';
+        context.beginPath();
+        [left, right].forEach(x => {
+          context.moveTo(toScreenX(x) + 0.5, toScreenY(h));
+          context.lineTo(toScreenX(x) + 0.5, toScreenY(Math.min(0, h) - EARTH_DEPTH));
+        });
+        context.stroke();
+        context.setLineDash([]);
+        rect(left, h - 0.18, right, h, '#4fa354');
+        return;
+      }
       rect(left, Math.min(0, h) - EARTH_DEPTH, right, h, '#5a3a22');
       rect(left, h - 0.18, right, h, '#4fa354');
     });
@@ -844,8 +863,18 @@
       propertiesElement.append(
         field('left', numberInput(item[0], value => { item[0] = Math.min(value, item[1] - 0.5); })),
         field('right', numberInput(item[1], value => { item[1] = Math.max(value, item[0] + 0.5); })),
-        field('height', numberInput(item[2] || 0, value => { item[2] = value; }))
+        field('height', numberInput(item[2] || 0, value => { item[2] = value; })),
+        // Only its top is solid: the boy and monsters go in through its sides (to ledges inside it)
+        field('walk through', checkbox(isWalkThrough(item), checked => {
+          item[2] = item[2] || 0;
+          if (checked) item[3] = { walkThrough: true };
+          else item.length = 3;
+        }))
       );
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = 'Walk through: only the top is solid; you can go in through its sides.';
+      propertiesElement.append(hint);
     } else if (type === 'start') {
       propertiesElement.append(
         field('x', numberInput(item.playerStartX ?? 2, value => { item.playerStartX = value; })),

@@ -30,6 +30,8 @@
   const LEDGE_DEPTH = 0.45;
   const ISLAND_SURFACE_DEPTH = 0.5;
   const PROJECTILE_MARGIN = 0.1;
+  /** Walk-through ground stops thrown things only this far down from its top (it is open inside). */
+  const WALK_THROUGH_CRUST = 0.4;
 
   /** A platform's surface, from its level data. */
   function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0 }) {
@@ -62,8 +64,9 @@
   class Terrain {
     /**
      * @param {object} level
-     * @param {Array<[number, number, number?]>} level.ground [left, right, height] of every ground
-     *   segment (height above the grass line, 0 when left out)
+     * @param {Array<[number, number, number?, object?]>} level.ground [left, right, height, options] of
+     *   every ground segment (height above the grass line, 0 when left out). options.walkThrough: only
+     *   its top is solid (to stand on); its sides and inside let the boy and monsters through
      * @param {Array<{x:number, y:number, width:number, bouncy?:boolean, crumble?:boolean,
      *   move?:{dx?:number, dy?:number, period:number, phase?:number, rise?:number}}>} [level.platforms]
      *   x is the left edge, y the top. Bouncy ones launch whoever lands on them; moving ones travel
@@ -72,8 +75,15 @@
      */
     constructor({ ground, platforms = [] }) {
       this.ground = ground
-        .map(([left, right, height = 0]) => ({ left, right, top: GROUND_Y + height, isGround: true }))
+        .map(([left, right, height = 0, options]) => ({
+          left, right, top: GROUND_Y + height, isGround: true, walkThrough: Boolean(options && options.walkThrough)
+        }))
         .sort((a, b) => a.left - b.left);
+      // Inside walk-through hills the floor is the grass line, as outside (not a pit)
+      const innerFloors = this.ground
+        .filter(segment => segment.walkThrough && segment.top > GROUND_Y + WALK_THROUGH_CRUST)
+        .map(({ left, right }) => ({ left, right, top: GROUND_Y, isGround: true, walkThrough: true }));
+      if (innerFloors.length) this.ground = [...this.ground, ...innerFloors].sort((a, b) => a.left - b.left);
       this.platforms = platforms.map(createPlatform);
       this.movingPlatforms = this.platforms.filter(platform => platform.move);
       this.crumblyPlatforms = this.platforms.filter(platform => platform.isCrumbly);
@@ -151,13 +161,13 @@
 
     /**
      * Stop something moving sideways from fromX to toX (feet at y, x ± halfWidth wide) at the side
-     * of any ground taller than its feet: hills and cliff faces are walls.
+     * of any ground taller than its feet: hills and cliff faces are walls (not walk-through ground).
      * @returns {number} where it ends up
      */
     blockSideways(fromX, toX, y, halfWidth) {
       let x = toX;
       for (const segment of this.ground) {
-        if (segment.top <= y + WALL_STEP) continue;
+        if (segment.walkThrough || segment.top <= y + WALL_STEP) continue;
         if (x > fromX && fromX + halfWidth <= segment.left + WALL_STEP && x + halfWidth > segment.left) {
           x = segment.left - halfWidth;
         } else if (x < fromX && fromX - halfWidth >= segment.right - WALL_STEP && x - halfWidth < segment.right) {
@@ -175,6 +185,15 @@
       return this.platforms.some(platform => !platform.isGone
         && x > platform.left && x < platform.right
         && y <= platform.top + PROJECTILE_MARGIN && y >= platform.top - platform.depth);
+    }
+
+    /**
+     * Whether the ground stops a thrown thing at (x, y): it hit the top or went into the earth.
+     * Walk-through ground is only solid in a thin crust at its top. Over a pit: never.
+     */
+    groundBlocksProjectile(x, y) {
+      return this.ground.some(segment => x >= segment.left && x <= segment.right && y <= segment.top + PROJECTILE_MARGIN
+        && (!segment.walkThrough || y >= segment.top - WALK_THROUGH_CRUST));
     }
 
     /** Height of the ground at x (the grass line over a pit). */

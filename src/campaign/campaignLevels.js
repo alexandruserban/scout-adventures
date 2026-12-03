@@ -3607,8 +3607,8 @@
           {"x":291.848,"y":1.224}
         ],
         "arena": {"start":328.329,"end":350.329},
-        "playerStartX": 81.4,
-        "playerStartY": 0.4
+        "playerStartX": -1.1,
+        "playerStartY": 0.3
       },
       {
         "world": "moon",

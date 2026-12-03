@@ -274,7 +274,7 @@
       if (!this.isActive || !this.rule.deflect || !fireballs || !fireballs.length) return;
       const { boss } = this;
       const { x, y } = fireballs[0];
-      this.context.projectiles.launchFireball(x, y, boss.x, boss.centerY, SWAT_BACK_SECONDS, 0, { harmless: true, trail: ['#ffffff', '#ffe066', '#ffb347'] });
+      this.context.projectiles.launchFireball(x, y, boss.x, boss.centerY, SWAT_BACK_SECONDS, 0, { harmless: true, exactTarget: true, trail: ['#ffffff', '#ffe066', '#ffb347'] });
       this.later(SWAT_BACK_SECONDS, () => this.expose('BACK AT YOU!'));
     }
   }

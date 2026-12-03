@@ -222,7 +222,7 @@
         startX: monster.x,
         startY: monster.y,
         distanceX,
-        depth: Math.max(0.5, monster.y - (monster.floorY + 0.3))
+        depth: Math.max(0.5, monster.y - (monster.diveFloorFor(player) + 0.3))
       };
       monster.tint = NOVA_TINT;
       monster.showFrame('attack');

@@ -666,6 +666,17 @@
      * How long a dive that crosses `distanceX` sideways lasts: at least `baseSeconds`, longer when
      * it would otherwise be faster than SWOOP_MAX_SPEED, and quicker for faster creatures.
      */
+    /**
+     * How low a dive at the boy goes: its own floor, or the floor under the boy when that's lower
+     * (him down in a dip below a plateau), so the dive can't pass over his head.
+     */
+    diveFloorFor(player) {
+      const terrain = this.world.terrain;
+      if (!player || player.isDefeated || !terrain || !terrain.surfaceBelow) return this.floorY;
+      const under = terrain.surfaceBelow(player.x, player.y);
+      return under ? Math.min(this.floorY, under.top) : this.floorY;
+    }
+
     swoopDuration(baseSeconds, distanceX) {
       return Math.max(baseSeconds, Math.abs(distanceX) / SWOOP_MAX_SPEED) / this.speed;
     }
@@ -1132,7 +1143,7 @@
       this.stateTimer = this.swoopSeconds;
       this.swoopStartX = this.x;
       this.swoopStartY = this.y;
-      this.swoopDepth = Math.max(0.5, this.y - (this.floorY + MOTH_DIVE_BOTTOM));
+      this.swoopDepth = Math.max(0.5, this.y - (this.diveFloorFor(player) + MOTH_DIVE_BOTTOM));
       this.tint = MOTH_DIVE_TINT;
       this.showFrame('up');
       Sfx.swoopScreech();
@@ -1518,6 +1529,13 @@
   // Fireballs
   // ==========================================
   const FIREBALL_GRAVITY = 12;
+  /** A fireball aimed at a floor comes down this far above it (as the throwers aim: floorY + 0.3). */
+  const FLOOR_AIM_LIFT = 0.3;
+  /** Such a lower throw that would clip high ground on the way flies a higher arc: this much slower each try. */
+  const FLOOR_AIM_SLOWER = 1.2;
+  const FLOOR_AIM_MAX_TRIES = 6;
+  /** Points along a lob checked against the ground. */
+  const ARC_CHECK_STEPS = 16;
   const FIREBALL_HIT_RADIUS = 0.35;
   const FIREBALL_SPIN_SPEED = 10;
   const FIREBALL_Z = 0.45;
@@ -1551,7 +1569,21 @@
      * @param {boolean} [style.passesPlatforms] flies through ledges and sky islands (everything a boss
      *   throws, so a ledge never stops its attacks)
      */
-    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false, spin = true } = {}) {
+    launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false, spin = true, exactTarget = false } = {}) {
+      // Most throws aim at the thrower's own floor. Where the ground there is lower (the boy down
+      // in a dip, or below a high plateau) it comes down on that lower floor instead, so it can't sail
+      // over his head. `exactTarget`: aimed at a point (a web at the boy, a swatted-back fireball).
+      if (!exactTarget) {
+        const floor = this.world.terrain && this.world.terrain.surfaceBelow ? this.world.terrain.surfaceBelow(toX, toY) : null;
+        if (floor && floor.top + FLOOR_AIM_LIFT < toY) {
+          toY = floor.top + FLOOR_AIM_LIFT;
+          // Coming down that far it could clip the edge of the high ground on the way: a higher,
+          // slower arc then, until it clears it
+          for (let tries = 0; tries < FLOOR_AIM_MAX_TRIES && this.arcHitsGround(fromX, fromY, toX, toY, flightSeconds); tries++) {
+            flightSeconds *= FLOOR_AIM_SLOWER;
+          }
+        }
+      }
       let sprite = customSprite || this.sprite;
       let burstColors = customSprite ? [trail[0], trail[trail.length - 1]] : ['#ffb347', '#ff5a1f'];
       const pickedIndex = colorIndex !== undefined ? colorIndex : (randomColor ? Math.floor(Math.random() * this.variants.length) : -1);
@@ -1592,6 +1624,18 @@
         trail,
         burstColors
       });
+    }
+
+    /** Whether a fireball lobbed like this would hit the ground before it comes down at (toX, toY). */
+    arcHitsGround(fromX, fromY, toX, toY, flightSeconds) {
+      const velocityY = (toY - fromY + 0.5 * FIREBALL_GRAVITY * flightSeconds * flightSeconds) / flightSeconds;
+      for (let step = 1; step < ARC_CHECK_STEPS; step++) {
+        const t = (flightSeconds * step) / ARC_CHECK_STEPS;
+        const x = fromX + ((toX - fromX) * step) / ARC_CHECK_STEPS;
+        const y = fromY + velocityY * t - 0.5 * FIREBALL_GRAVITY * t * t;
+        if (y <= this.groundTopAt(x) + 0.1) return true;
+      }
+      return false;
     }
 
     update(deltaSeconds, player) {

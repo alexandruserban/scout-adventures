@@ -168,7 +168,7 @@
       // Aim at where his body will be, not his feet, so a web ball can't fly under a standing boy
       this.world.projectiles.launchFireball(this.x, this.y + this.height * 0.6, player.x, player.y + 0.4, SPIDER_WEB_FLIGHT_SECONDS,
         this.isRaging ? this.damage : 0,
-        { sprite: this.world.sprites.webBall, trail: ['#ffffff', '#cfd8ff'], entangle: SPIDER_WEB_STICK, passesPlatforms: Boolean(this.isBoss) });
+        { sprite: this.world.sprites.webBall, trail: ['#ffffff', '#cfd8ff'], entangle: SPIDER_WEB_STICK, exactTarget: true, passesPlatforms: Boolean(this.isBoss) });
       this.setSquash(1.15, 0.85);
       Sfx.fireballLaunch();
     }

@@ -509,7 +509,7 @@
       this.stateTimer = this.swoopSeconds;
       this.swoopStartX = this.x;
       this.swoopStartY = this.y;
-      this.swoopDepth = Math.max(0.5, this.y - (this.floorY + SWOOP_BOTTOM));
+      this.swoopDepth = Math.max(0.5, this.y - (this.diveFloorFor(player) + SWOOP_BOTTOM));
       this.showFrame('attack');
       Sfx.swoopScreech();
     }

@@ -242,7 +242,7 @@
   const particles = new Forest.ParticleSystem(stage.scene);
   const ambientLeaves = new Forest.AmbientLeaves(stage.scene);
   const effects = new Forest.EffectsSystem(stage.scene);
-  const cameraController = new Forest.CameraController(stage.camera, stage.viewWidthUnits);
+  const cameraController = new Forest.CameraController(stage.camera, stage.viewWidthUnits, () => stage.viewHeightUnits);
 
   const input = new Forest.InputController({
     onPress: {

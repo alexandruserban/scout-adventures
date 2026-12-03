@@ -1533,7 +1533,9 @@
   const FLOOR_AIM_LIFT = 0.3;
   /** Such a lower throw that would clip high ground on the way flies a higher arc: this much slower each try. */
   const FLOOR_AIM_SLOWER = 1.2;
-  const FLOOR_AIM_MAX_TRIES = 6;
+  const FLOOR_AIM_MAX_TRIES = 4;
+  /** A fireball that fell into a pit is gone this far below the grass line. */
+  const FIREBALL_LOWEST = -5;
   /** Points along a lob checked against the ground. */
   const ARC_CHECK_STEPS = 16;
   const FIREBALL_HIT_RADIUS = 0.35;
@@ -1579,7 +1581,7 @@
           toY = floor.top + FLOOR_AIM_LIFT;
           // Coming down that far it could clip the edge of the high ground on the way: a higher,
           // slower arc then, until it clears it
-          for (let tries = 0; tries < FLOOR_AIM_MAX_TRIES && this.arcHitsGround(fromX, fromY, toX, toY, flightSeconds); tries++) {
+          for (let tries = 0; tries < FLOOR_AIM_MAX_TRIES && this.arcIsBlocked(fromX, fromY, toX, toY, flightSeconds, passesPlatforms); tries++) {
             flightSeconds *= FLOOR_AIM_SLOWER;
           }
         }
@@ -1626,14 +1628,29 @@
       });
     }
 
-    /** Whether a fireball lobbed like this would hit the ground before it comes down at (toX, toY). */
-    arcHitsGround(fromX, fromY, toX, toY, flightSeconds) {
+    /**
+     * The ground's top at x for a fireball: none (-Infinity) over a pit, so it can fall into one,
+     * onto a ledge down there or past it (Terrain.groundTopAt gives the grass line there instead).
+     */
+    solidGroundTopAt(x) {
+      const terrain = this.world.terrain;
+      if (!terrain) return GROUND_Y;
+      if (!terrain.groundAt) return terrain.groundTopAt(x);
+      const segment = terrain.groundAt(x);
+      return segment ? segment.top : -Infinity;
+    }
+
+    /** Whether a fireball lobbed like this would hit the ground (or a ledge) before it comes down at (toX, toY). */
+    arcIsBlocked(fromX, fromY, toX, toY, flightSeconds, passesPlatforms) {
+      const terrain = this.world.terrain;
       const velocityY = (toY - fromY + 0.5 * FIREBALL_GRAVITY * flightSeconds * flightSeconds) / flightSeconds;
       for (let step = 1; step < ARC_CHECK_STEPS; step++) {
         const t = (flightSeconds * step) / ARC_CHECK_STEPS;
         const x = fromX + ((toX - fromX) * step) / ARC_CHECK_STEPS;
         const y = fromY + velocityY * t - 0.5 * FIREBALL_GRAVITY * t * t;
-        if (y <= this.groundTopAt(x) + 0.1) return true;
+        if (y <= this.solidGroundTopAt(x) + 0.1) return true;
+        const nearStart = Math.abs(x - fromX) < 0.4 && Math.abs(y - fromY) < 0.4;
+        if (!passesPlatforms && !nearStart && terrain && terrain.blocksProjectile && terrain.blocksProjectile(x, y)) return true;
       }
       return false;
     }
@@ -1661,7 +1678,7 @@
           if (fireball.entangle) player.entangle(fireball.entangle.seconds, fireball.entangle.speedFactor);
           this.burst(fireball);
           this.removeAt(i);
-        } else if (fireball.y <= this.groundTopAt(fireball.x) + 0.1 || this.isHittingPlatform(fireball)
+        } else if (fireball.y <= this.solidGroundTopAt(fireball.x) + 0.1 || fireball.y < GROUND_Y + FIREBALL_LOWEST || this.isHittingPlatform(fireball)
           || fireball.x < LEVEL_START_X - 2 || fireball.x > LEVEL_END_X + 2) {
           this.burst(fireball);
           this.removeAt(i);

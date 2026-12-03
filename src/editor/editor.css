@@ -127,8 +127,9 @@ main {
 /* A mutant's ability checkboxes (none ticked: random) */
 .abilities { margin: 8px 0; padding: 6px 8px; border: 1px solid #2c3846; border-radius: 4px; }
 .abilities .hint { color: #7f93a8; font-size: 11px; }
-.ability-list { display: grid; grid-template-columns: 1fr; gap: 2px; margin-top: 4px; }
+.ability-list { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 4px; }
 .ability-list + .ability-list { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #2c3846; }
 .ability-list label { cursor: pointer; }
 .ability-list label.locked { color: #6b7785; cursor: not-allowed; }
 .abilities button { margin-top: 6px; }
+.ability-list .about { display: block; margin: 0 0 4px 22px; color: #7f93a8; font-size: 11px; line-height: 1.3; }

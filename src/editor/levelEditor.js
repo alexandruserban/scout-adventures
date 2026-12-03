@@ -1048,8 +1048,11 @@
         input.disabled = !input.checked && (isLocked || wrongMoves || picked.length >= MAX_PICKED);
         input.addEventListener('change', () => choose(ability.id));
         const notes = [ability.cyberOnly ? 'cyber' : '', ability.movements.length === 1 ? `${ability.movements[0]}s` : ability.movements.length === 2 ? 'ground' : '', isLocked ? `from ${abilityWorldName(ability.id)}` : ''].filter(Boolean);
-        row.title = isLocked ? `Not until ${abilityWorldName(ability.id)}: the game leaves it out before then` : RANGED_ATTACKS.includes(ability.id) ? 'Ranged attack: only one of these at a time' : '';
-        if (wrongMoves && !isLocked) row.title = `A ${ALL_MOVEMENT_NAMES[movement].toLowerCase()} can't do this`;
+        // Hovering tells why it can't be ticked, or a little more about it
+        const why = isLocked ? `Not until ${abilityWorldName(ability.id)}: the game leaves it out before then.`
+          : wrongMoves ? `A ${ALL_MOVEMENT_NAMES[movement].toLowerCase()} can't do this.`
+            : RANGED_ATTACKS.includes(ability.id) ? 'Ranged attack: only one of these at a time.' : '';
+        row.title = [ability.description, why].filter(Boolean).join('\n');
         row.className = isLocked || wrongMoves ? 'locked' : '';
         row.append(input, ` ${ability.label}`);
         if (notes.length) {
@@ -1057,6 +1060,12 @@
           note.className = 'hint';
           note.textContent = ` (${notes.join(', ')})`;
           row.append(note);
+        }
+        if (ability.description) {
+          const about = document.createElement('span');
+          about.className = 'about';
+          about.textContent = ability.description;
+          row.append(about);
         }
         list.append(row);
       });

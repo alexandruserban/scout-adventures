@@ -79,11 +79,6 @@
           left, right, top: GROUND_Y + height, isGround: true, walkThrough: Boolean(options && options.walkThrough)
         }))
         .sort((a, b) => a.left - b.left);
-      // Inside walk-through hills the floor is the grass line, as outside (not a pit)
-      const innerFloors = this.ground
-        .filter(segment => segment.walkThrough && segment.top > GROUND_Y + WALK_THROUGH_CRUST)
-        .map(({ left, right }) => ({ left, right, top: GROUND_Y, isGround: true, walkThrough: true }));
-      if (innerFloors.length) this.ground = [...this.ground, ...innerFloors].sort((a, b) => a.left - b.left);
       this.platforms = platforms.map(createPlatform);
       this.movingPlatforms = this.platforms.filter(platform => platform.move);
       this.crumblyPlatforms = this.platforms.filter(platform => platform.isCrumbly);

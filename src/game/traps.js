@@ -77,8 +77,10 @@
      * @param {THREE.Scene} scene
      * @param {Array<{x:number, width:number, height?:number, period:number, phase:number}>} traps
      *   from the level (x is the left edge, height the ground's height there)
+     * @param {{depthShiftAt?: function(number, number): number}} [options] how far back the surface at
+     *   (x, top) was built (see LevelScenery.depthShiftAt): spikes hide in it and rise behind its front
      */
-    constructor(scene, traps = []) {
+    constructor(scene, traps = [], { depthShiftAt = null } = {}) {
       this.scene = scene;
       this.time = 0;
       this.traps = traps.map(({ x, width, height = 0, period, phase }) => {
@@ -88,15 +90,16 @@
         const spanWidth = sprite.width * PIXEL_SCALE * SPRITE_SCALE;
         const top = GROUND_Y + height;
         const centerX = x + width / 2;
+        const depthShift = depthShiftAt ? depthShiftAt(centerX, top) : 0;
         scene.add(mesh);
         const slot = new THREE.Mesh(
           new THREE.PlaneGeometry(spanWidth + 0.1, 0.07),
           new THREE.MeshBasicMaterial({ color: SLOT_COLOR, transparent: true, opacity: 0.7 })
         );
-        slot.position.set(centerX, top - 0.03, SLOT_Z);
+        slot.position.set(centerX, top - 0.03, SLOT_Z + depthShift);
         scene.add(slot);
         return {
-          mesh, slot, top, centerX, spikeHeight, period, phase,
+          mesh, slot, top, centerX, spikeHeight, period, phase, depthShift,
           left: centerX - spanWidth / 2, right: centerX + spanWidth / 2,
           raised: 0, wasOut: false
         };
@@ -135,7 +138,7 @@
         const rattle = trap.isRattling ? Math.sin(this.time * 80) * RATTLE : 0;
         // Fully hidden, the tips sit just under the grass line
         const bottom = trap.top - trap.spikeHeight - 0.05 + (trap.spikeHeight + 0.02) * trap.raised;
-        trap.mesh.position.set(trap.centerX + rattle, bottom + trap.spikeHeight / 2, SPIKES_Z);
+        trap.mesh.position.set(trap.centerX + rattle, bottom + trap.spikeHeight / 2, SPIKES_Z + trap.depthShift);
       });
     }
 

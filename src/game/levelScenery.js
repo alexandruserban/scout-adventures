@@ -170,6 +170,8 @@
       /** Added to the depth of everything built (pushes a back branch behind the rest), and its tint. */
       this.depthShift = 0;
       this.shade = 1;
+      /** Surfaces built pushed back (the treetops' canopy islands): { left, right, top, shift }. */
+      this.shiftedSurfaces = [];
       /** Sticky spider webs on the ground (the rainbow): { left, right, top, bottom } in world units. */
       this.stickyWebs = [];
       /** Worlds without a pad of their own get marshmallows if they're bouncy, trampolines otherwise. */
@@ -396,6 +398,15 @@
      * slab of earth tapering away underneath (just the surface where the ground floats anyway),
      * with the world's trees and props on top.
      */
+    /**
+     * How far back the surface at x with its top at `top` was built (0 for most; the treetops'
+     * canopy islands sit far back), so what stands on it (spike traps) can go back with it.
+     */
+    depthShiftAt(x, top) {
+      const surface = this.shiftedSurfaces.find(s => x >= s.left && x <= s.right && Math.abs(s.top - top) < 0.05);
+      return surface ? surface.shift : 0;
+    }
+
     addSkyIsland(left, top, width, depth = ISLAND_DEPTH) {
       if (this.theme === 'treetops' && this.depthShift === 0) {
         this.depthShift = BACK_BRANCH_Z;
@@ -411,6 +422,7 @@
       const tile = this.tiles[this.theme];
       const tileHeight = tile.height * PIXEL_SCALE;
       const centerX = left + width / 2;
+      if (this.depthShift) this.shiftedSurfaces.push({ left, right: left + width, top, shift: this.depthShift });
       this.tiledStrip(tile, left, width, top);
       if (this.style.fill) {
         let bottom = top - tileHeight + PIXEL_SCALE;

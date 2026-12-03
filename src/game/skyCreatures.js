@@ -1568,8 +1568,8 @@
      *   (music notes, web balls), bursting in its trail colours
      * @param {{seconds:number, speedFactor:number}} [style.entangle] sticky (web balls): a hit slows the boy
      *   down like this (see Player.entangle). With `damage` 0 it only slows him, without hurting.
-     * @param {boolean} [style.passesPlatforms] flies through ledges and sky islands (everything a boss
-     *   throws, so a ledge never stops its attacks)
+     * @param {boolean} [style.passesPlatforms] flies up through ledges and sky islands (everything a
+     *   boss throws), though coming down it lands on them like any other (see isHittingPlatform)
      */
     launchFireball(fromX, fromY, toX, toY, flightSeconds, damage, { tint, trail = FLAME_COLORS, randomColor = false, colorIndex, sprite: customSprite, entangle = null, marker = null, harmless = false, passesPlatforms = false, spin = true, exactTarget = false } = {}) {
       // Most throws aim at the thrower's own floor. Where the ground there is lower (the boy down
@@ -1687,11 +1687,14 @@
 
     /**
      * Ledges and sky islands stop fireballs too, but only once they've left where they were thrown
-     * from, so a monster standing on a ledge can still throw.
+     * from, so a monster standing on a ledge can still throw. A boss's (`passesPlatforms`) go up
+     * through ledges, so the boy can't hide from below on one, but anything coming down (what it
+     * rains from the sky, its lobs falling) lands on the ledge: there he can take cover.
      */
     isHittingPlatform(fireball) {
       const terrain = this.world.terrain;
-      if (fireball.passesPlatforms || !terrain || !terrain.blocksProjectile) return false;
+      if (!terrain || !terrain.blocksProjectile) return false;
+      if (fireball.passesPlatforms && fireball.velocityY >= 0) return false;
       if (Math.abs(fireball.x - fireball.fromX) < 0.4 && Math.abs(fireball.y - fireball.fromY) < 0.4) return false;
       return terrain.blocksProjectile(fireball.x, fireball.y);
     }

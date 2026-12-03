@@ -172,6 +172,9 @@
   const RESPAWN_CLEAR_DISTANCE = 3;
   const RESPAWN_CLEAR_HEIGHT = 2.5;
   const RESPAWN_SEARCH_STEP = 0.5;
+  /** Nor this close (sideways, past either end) to a trap on the same floor, give or take this much height. */
+  const RESPAWN_TRAP_DISTANCE = 0.8;
+  const RESPAWN_TRAP_HEIGHT = 0.5;
   const LAVA_BOMB_MARKER_COLOR = '#ff3b3b';
   /**
    * Walking through a sticky web on the ground (the rainbow) slows the boy to this share of his
@@ -526,7 +529,7 @@
     if (scenery) scenery.dispose();
     scenery = new Forest.LevelScenery(stage.scene, sprites, level, world.terrain);
     if (spikeTraps) spikeTraps.dispose();
-    spikeTraps = new Forest.SpikeTraps(stage.scene, level.traps);
+    spikeTraps = new Forest.SpikeTraps(stage.scene, level.traps, { depthShiftAt: (x, top) => scenery.depthShiftAt(x, top) });
     if (worldTraps) worldTraps.dispose();
     worldTraps = new Forest.WorldTraps({
       scene: stage.scene,
@@ -1590,8 +1593,9 @@
       player.x = world.terrain.safeGroundFrom(player.minX + 0.5);
       player.y = world.terrain.groundTopAt(player.x);
     }
-    // Never right next to a monster: it would knock him straight back into the pit, again and again
-    if (!player.isDefeated && isMonsterNear(player.x, player.y)) {
+    // Never right next to a monster (it would knock him straight back into the pit, again and again)
+    // nor on a trap (his last safe spot may have been on spikes that were down at the time)
+    if (!player.isDefeated && isRespawnSpotUnsafe(player.x, player.y)) {
       const spot = clearRespawnSpot(player.x, player.y);
       if (spot) {
         player.x = spot.x;
@@ -1609,8 +1613,18 @@
       && Math.abs(enemy.x - x) < RESPAWN_CLEAR_DISTANCE && Math.abs(enemy.centerY - (y + 0.6)) < RESPAWN_CLEAR_HEIGHT);
   }
 
+  /** A spike trap or a world trap (flytrap, axe, geyser...) at or right beside (x, y) (his feet). */
+  function isTrapNear(x, y) {
+    const spikes = spikeTraps ? spikeTraps.traps : [];
+    if (spikes.some(trap => x > trap.left - RESPAWN_TRAP_DISTANCE && x < trap.right + RESPAWN_TRAP_DISTANCE && Math.abs(trap.top - y) < RESPAWN_TRAP_HEIGHT)) return true;
+    const traps = worldTraps ? worldTraps.traps : [];
+    return traps.some(trap => Math.abs(trap.x - x) < RESPAWN_TRAP_DISTANCE + 0.6 && Math.abs(Config.GROUND_Y + trap.top - y) < RESPAWN_TRAP_HEIGHT);
+  }
+
+  const isRespawnSpotUnsafe = (x, y) => isMonsterNear(x, y) || isTrapNear(x, y);
+
   /**
-   * The nearest spot on solid ground (well onto it, inside his bounds) with no monster close by,
+   * The nearest spot on solid ground (well onto it, inside his bounds) with no monster or trap close by,
    * searching out from x either way; null if there's none.
    */
   function clearRespawnSpot(x) {
@@ -1622,7 +1636,7 @@
       for (let spotX = left; spotX <= right; spotX += RESPAWN_SEARCH_STEP) {
         const distance = Math.abs(spotX - x);
         if (best && distance >= best.distance) continue;
-        if (!isMonsterNear(spotX, segment.top)) best = { x: spotX, y: segment.top, distance };
+        if (!isRespawnSpotUnsafe(spotX, segment.top)) best = { x: spotX, y: segment.top, distance };
       }
     });
     return best;

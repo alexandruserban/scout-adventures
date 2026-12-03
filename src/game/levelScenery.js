@@ -22,14 +22,23 @@
   const GROUND_Z = 0.1;
   const EDGE_Z = 0.11;
   const PLATFORM_Z = 0.12;
-  const FRONT_DECOR_Z = 0.15;
+  /**
+   * Flowers, bones, crystals... standing in front of the ground's grass edge, but behind every ledge
+   * and trampoline (one put down among them must never have a plant poking out of it).
+   */
+  const FRONT_DECOR_Z = 0.112;
 
   /** How far below the grass the fills and pits reach, so tall screens never see their bottom. */
   const FILL_DEPTH = 30;
   const EDGE_WIDTH = 0.12;
   const FLOWER_SCALE = 1.1;
-  /** Each decoration sits this much in front of the previous one (see decorationCount). */
-  const DECORATION_DEPTH_STEP = 0.0003;
+  /**
+   * Each decoration sits this much in front of the previous one (see decorationCount), so overlapping
+   * ones never flicker; the steps start over every DECORATION_DEPTH_STEPS, so however many a level
+   * has, they stay within 0.005 of their layer (never drifting in front of ledges, or monsters).
+   */
+  const DECORATION_DEPTH_STEP = 0.00003;
+  const DECORATION_DEPTH_STEPS = 160;
   /** About how long each brazier flame frame shows. */
   const BRAZIER_FRAME_SECONDS = 0.12;
   /** Props in the rising world float this high (units) before reappearing on the ground, at about this speed. */
@@ -469,7 +478,7 @@
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * scale);
       const height = sprite.height * PIXEL_SCALE * scale;
       this.decorationCount++;
-      return this.add(mesh, x, bottomY + height / 2, z + this.decorationCount * DECORATION_DEPTH_STEP);
+      return this.add(mesh, x, bottomY + height / 2, z + (this.decorationCount % DECORATION_DEPTH_STEPS) * DECORATION_DEPTH_STEP);
     }
 
     decorateForest(left, right, index, { island = false } = {}) {

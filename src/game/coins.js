@@ -1,11 +1,13 @@
 /** Spinning gold coins placed around a level. Touch one to collect it for points. */
 (function (Forest) {
   const { PIXEL_SCALE } = Forest.Config;
-  const { createSprite, createSpriteMesh, removeMesh } = Forest.Graphics;
+  const { createSprite, createSpriteMesh, setMeshSprite, removeMesh } = Forest.Graphics;
 
   const COIN_SCALE = 1.0;
   const COIN_Z = 0.28;
   const SPIN_SPEED = 4;
+  /** Frames in one full turn of a coin. */
+  const SPIN_FRAMES = 16;
   const BOB_SPEED = 3;
   const BOB_HEIGHT = 0.05;
   const PICKUP_RADIUS = 0.3;
@@ -21,7 +23,9 @@
       this.scene = world.scene;
       this.particles = world.particles;
       this.onCollected = onCollected;
-      this.sprite = createSprite(Forest.LevelSprites.createCoin());
+      // One full turn, frame by frame (face, rim, back face): crisp pixels, unlike squashing one picture
+      this.frames = Forest.LevelSprites.createCoinSpinFrames(SPIN_FRAMES).map(createSprite);
+      this.sprite = this.frames[0];
       this.unitsPerPixel = PIXEL_SCALE * COIN_SCALE;
       this.coins = [];
       this.elapsed = 0;
@@ -50,9 +54,13 @@
         const coin = this.coins[i];
         if (Math.abs(coin.x - player.x) > ACTIVE_DISTANCE) continue;
 
-        // Spin: squash the coin horizontally, never quite to nothing
-        const spin = Math.cos(this.elapsed * SPIN_SPEED + coin.phase);
-        coin.mesh.scale.x = Math.max(0.15, Math.abs(spin));
+        // Spin: show the frame for how far round it has turned
+        const turns = (this.elapsed * SPIN_SPEED + coin.phase) / (Math.PI * 2);
+        const frame = Math.floor((((turns % 1) + 1) % 1) * SPIN_FRAMES) % SPIN_FRAMES;
+        if (coin.frame !== frame) {
+          coin.frame = frame;
+          setMeshSprite(coin.mesh, this.frames[frame]);
+        }
         coin.mesh.position.y = coin.y + Math.sin(this.elapsed * BOB_SPEED + coin.phase) * BOB_HEIGHT;
 
         const isTouching = !player.isDefeated

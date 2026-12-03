@@ -201,6 +201,83 @@
     return asciiToCanvas(COIN_ROWS, 1, COIN_PALETTE);
   }
 
+  // A coin turning about its upright axis, as pixel-art frames (all 10x10, so they swap in place):
+  // the face narrows to an oval and dims as it turns away, the coin's thick ridged rim shows on the
+  // side it turns towards, the back face comes round, and a glint flashes as the face meets the eye.
+  const COIN_SIZE = 10;
+  const COIN_RADIUS = 5;
+  /** How thick the coin is, in pixels, seen edge-on. */
+  const COIN_THICKNESS = 2.2;
+  const COIN_SPIN = {
+    outline: '#6b3d00', light: '#fff4b0', gold: '#ffcc2e', shade: '#e0901a', dark: '#b86a0a',
+    rim: '#c98112', rimGroove: '#94570a', glint: '#ffffff'
+  };
+
+  /** @param {number} angle 0 = face on, PI/2 = edge on, PI = the back face */
+  function paintCoinTurn(angle) {
+    const { canvas, plot } = canvasWithPlot(COIN_SIZE, COIN_SIZE);
+    const facing = Math.cos(angle);
+    const turn = Math.abs(Math.sin(angle));
+    const rimWidth = COIN_THICKNESS * turn;
+    const halfWidth = Math.max(0.55, COIN_RADIUS * Math.abs(facing) - rimWidth / 2);
+    // The rim shows on the side the face is turning away towards
+    const side = Math.sign(Math.sin(angle) * facing) || 1;
+    const center = COIN_SIZE / 2;
+    const faceX = center - (side * rimWidth) / 2;
+    const backX = center + (side * rimWidth) / 2;
+    const inFace = (x, y) => ((x - faceX) / halfWidth) ** 2 + ((y - center) / COIN_RADIUS) ** 2 <= 1;
+    // The whole coin: the face swept back through its thickness to the back face
+    const nearX = Math.min(faceX, backX);
+    const farX = Math.max(faceX, backX);
+    const inCoin = (x, y) => {
+      const dx = x < nearX ? nearX - x : (x > farX ? x - farX : 0);
+      return (dx / halfWidth) ** 2 + ((y - center) / COIN_RADIUS) ** 2 <= 1;
+    };
+    const thin = halfWidth * 2 + rimWidth < 3.5;
+    // The face gets darker as it turns away from the light; the back face is a touch duller
+    const brightness = Math.abs(facing) * (facing > 0 ? 1 : 0.85);
+    for (let py = 0; py < COIN_SIZE; py++) {
+      for (let px = 0; px < COIN_SIZE; px++) {
+        const x = px + 0.5;
+        const y = py + 0.5;
+        if (!inCoin(x, y)) continue;
+        const isEdge = !inCoin(x - 1, y) || !inCoin(x + 1, y) || !inCoin(x, y - 1) || !inCoin(x, y + 1);
+        if (!inFace(x, y)) {
+          // The rim: ridged, in grooves down its length
+          plot(px, py, isEdge && !thin ? COIN_SPIN.outline : (py % 2 ? COIN_SPIN.rimGroove : COIN_SPIN.rim));
+          continue;
+        }
+        if (isEdge && !thin) {
+          plot(px, py, COIN_SPIN.outline);
+          continue;
+        }
+        // Raised ring just inside the edge, lit from the top left; plain gold inside it
+        const u = (x - faceX) / halfWidth;
+        const v = (y - center) / COIN_RADIUS;
+        const r = Math.hypot(u, v);
+        const light = (-u * side * Math.sign(facing || 1) - v) / Math.max(0.001, r);
+        let color = brightness > 0.55 ? COIN_SPIN.gold : COIN_SPIN.shade;
+        if (r > 0.62) {
+          if (light > 0.4) color = brightness > 0.35 ? COIN_SPIN.light : COIN_SPIN.gold;
+          else if (light < -0.3) color = brightness > 0.55 ? COIN_SPIN.shade : COIN_SPIN.dark;
+        } else if (brightness < 0.3) color = COIN_SPIN.dark;
+        if (thin) color = COIN_SPIN.rim;
+        plot(px, py, color);
+      }
+    }
+    // A glint as the front face looks straight out
+    if (facing > 0.93) {
+      plot(3, 3, COIN_SPIN.glint);
+      plot(4, 2, COIN_SPIN.glint);
+    }
+    return canvas;
+  }
+
+  /** One full turn of a coin, `count` frames (the first one face on). */
+  function createCoinSpinFrames(count = 16) {
+    return Array.from({ length: count }, (_, i) => paintCoinTurn((i / count) * Math.PI * 2));
+  }
+
   // ==========================================
   // Decorations
   // ==========================================
@@ -302,6 +379,7 @@
     createStoneSlab,
     createCloudPlatform,
     createCoin,
+    createCoinSpinFrames,
     createLeafClump,
     BRAZIER_FRAME_COUNT: BRAZIER_FLAMES.length,
     createBrazier,

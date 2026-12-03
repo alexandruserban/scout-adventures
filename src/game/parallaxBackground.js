@@ -303,13 +303,22 @@
       return Math.round(value / this.pixelScale) * this.pixelScale;
     }
 
+    /**
+     * A height for something on the background, a whole number of pixels from the camera. Placed
+     * between pixels, its pixel rows would hop between screen rows as the camera rises and falls
+     * (each layer at its own moment): the background seemed to tremble whenever the boy jumped.
+     */
+    onPixelRow(y, cameraY) {
+      return cameraY + this.snapToPixel(y - cameraY);
+    }
+
     /** Re-position every layer for the current camera position. */
     update(cameraX, cameraY, deltaSeconds) {
       this.elapsed += deltaSeconds;
       const cameraRise = cameraY - this.cameraRestY;
 
       this.sky.position.set(cameraX, this.skyBaseY + cameraRise * 0.97, SKY_DEPTH);
-      if (this.sun) this.sun.position.set(cameraX - this.viewWidthUnits * 0.04, this.snapToPixel(6.0 + cameraRise * 0.95), SUN_DEPTH);
+      if (this.sun) this.sun.position.set(cameraX - this.viewWidthUnits * 0.04, this.onPixelRow(6.0 + cameraRise * 0.95, cameraY), SUN_DEPTH);
 
       this.layers.forEach(layer => {
         layer.driftedPixels += (layer.drift + layer.windDrift * this.wind) * deltaSeconds;
@@ -327,7 +336,7 @@
           const beat = Math.abs(Math.sin(Math.PI * ((this.elapsed * bpm) / 60 + phase)));
           bounceY = Math.round(beat * pixels) * this.pixelScale;
         }
-        layer.mesh.position.set(cameraX, layer.baseY + cameraRise * layer.follow + bounceY, layer.z);
+        layer.mesh.position.set(cameraX, this.onPixelRow(layer.baseY + cameraRise * layer.follow + bounceY, cameraY), layer.z);
 
         if (layer.breathe) {
           layer.mesh.material.opacity = layer.baseOpacity * (0.75 + 0.25 * Math.sin(this.elapsed * 0.6));
@@ -337,10 +346,10 @@
         }
       });
 
-      this.updateMotes(cameraX, cameraRise, deltaSeconds);
+      this.updateMotes(cameraX, cameraRise, deltaSeconds, cameraY);
     }
 
-    updateMotes(cameraX, cameraRise, deltaSeconds) {
+    updateMotes(cameraX, cameraRise, deltaSeconds, cameraY) {
       const wrapSpan = this.planeWidth + 4;
       const RISE_SPAN = 6;
       this.motes.forEach(mote => {
@@ -349,7 +358,7 @@
         let x = mote.offsetX - cameraX * 0.6;
         x = ((x % wrapSpan) + wrapSpan * 1.5) % wrapSpan - wrapSpan / 2;
         const y = mote.baseY + Math.sin(this.elapsed * mote.bobSpeed + mote.phase) * 0.25;
-        mote.mesh.position.set(cameraX + x, y + cameraRise * 0.4, MOTE_DEPTH);
+        mote.mesh.position.set(cameraX + x, this.onPixelRow(y + cameraRise * 0.4, cameraY), MOTE_DEPTH);
 
         const glow = 0.5 + 0.5 * Math.sin(this.elapsed * mote.bobSpeed * 2.2 + mote.phase * 3);
         mote.mesh.material.opacity = glow * glow;

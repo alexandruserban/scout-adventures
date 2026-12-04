@@ -61,6 +61,9 @@
   const DOOR_OPEN_SPEED = 7;
   const DOOR_CLOSE_SPEED = 11;
 
+  /** Closing bars this close above a crate shove it out from under them, this fast (units a second). */
+  const SHOVE_REACH = 0.3;
+  const SHOVE_SPEED = 6;
   /** The boy (and a crate) can press a button this far from its middle. */
   const BUTTON_REACH = 0.45;
   /** Counts as standing on the button's surface within this height. */
@@ -419,15 +422,17 @@
 
     /**
      * The sword throws any lever it hits, and smashes any crate (it comes back where it started),
-     * except the one the boy stands on.
+     * except the one the boy stands on. A swing that hit a monster leaves crates alone (it was
+     * aimed at the monster, and the crate may be what keeps it out).
      * @param {object} hitArea
      * @param {object} [player] the boy (the crate under his feet isn't hit)
+     * @param {{hitMonster?: boolean}} [options]
      */
-    hitInArea({ centerX, centerY, halfWidth, halfHeight }, player = null) {
+    hitInArea({ centerX, centerY, halfWidth, halfHeight }, player = null, { hitMonster = false } = {}) {
       let count = 0;
       const standingOn = player && player.isGrounded ? player.groundSurface : null;
       this.blocks.forEach(block => {
-        if (block.isAway || block.solid === standingOn) return;
+        if (hitMonster || block.isAway || block.solid === standingOn) return;
         const overlaps = Math.abs(block.x - centerX) <= halfWidth + BLOCK_HALF
           && Math.abs(block.y + BLOCK_HALF - centerY) <= halfHeight + BLOCK_HALF;
         if (!overlaps) return;
@@ -477,9 +482,19 @@
         }
       });
       this.blocks.forEach(block => {
-        if (!block.isAway && under(block.x - BLOCK_HALF, block.x + BLOCK_HALF) && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor) {
-          lowest = Math.max(lowest, block.y + BLOCK_SIZE);
+        const isUnder = () => !block.isAway && under(block.x - BLOCK_HALF, block.x + BLOCK_HALF)
+          && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor;
+        if (!isUnder()) return;
+        // Closing bars that reach a crate shove it out to the side its middle is on (so it can't jam the gate)
+        const barsBottom = door.beamBottom - door.shown;
+        if (!door.isOpen && block.isGrounded && barsBottom <= block.y + BLOCK_SIZE + SHOVE_REACH) {
+          const side = block.x < door.x ? -1 : 1;
+          const clearX = door.x + side * (DOOR_HALF + BLOCK_HALF + 0.01);
+          const step = Math.max(-SHOVE_SPEED * deltaSeconds, Math.min(SHOVE_SPEED * deltaSeconds, clearX - block.x));
+          this.slideBlock(block, step);
         }
+        // Only one that couldn't be shoved out holds the bars up
+        if (isUnder()) lowest = Math.max(lowest, block.y + BLOCK_SIZE);
       });
       // (That only holds them up on the way down: bars already down never lift for someone pressing against them)
       const roomLeft = Math.max(0, Math.min(door.barsHeight, door.beamBottom - lowest));

@@ -397,6 +397,8 @@
   let worldTraps = null;
   /** The alien eggs on the deck, in worlds that have them (see Forest.AlienEggs). */
   let alienEggs = null;
+  /** Message boards in the background, with messages set in the level editor (see Forest.MessageSigns). */
+  let messageSigns = null;
   /** Enemies not dropped in yet, in the order the boy will reach them. */
   let pendingEnemies = [];
   let boss = null;
@@ -548,6 +550,10 @@
       say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
       hatch: hatchAlien
     }, level.eggs);
+    if (messageSigns) messageSigns.dispose();
+    messageSigns = new Forest.MessageSigns(stage.scene, level.signs || [], {
+      world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
+    });
     background.setTheme(level.theme);
     stage.scene.background = new THREE.Color(background.topColor);
     // The silent film turns the whole picture black and white, with flickering old-film grain
@@ -1971,6 +1977,7 @@
     bossWeakness.update(gameDeltaSeconds);
     worldTraps.update(gameDeltaSeconds, player);
     alienEggs.update(gameDeltaSeconds, player);
+    messageSigns.update(gameDeltaSeconds, player);
     checkPitFall();
     checkStickyWebs();
     if (!player.isDefeated) {

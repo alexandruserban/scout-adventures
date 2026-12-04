@@ -1425,7 +1425,7 @@
   // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
   // ==========================================
   /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
-  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty'];
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'signs', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty'];
 
   /** How hard a boss fight can be, easiest first (what each means: BOSS_SETTINGS in main.js). */
   const BOSS_DIFFICULTIES = ['easiest', 'easy', 'normal', 'hard', 'hardest'];
@@ -1544,6 +1544,8 @@
       return surface ? { ...trap, height: surface.top } : trap;
     });
     const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
+    // Message boards stand on the ground or ledge they were put on (see Forest.MessageSigns)
+    const signs = (copy.signs || []).map(sign => ({ ...sign, height: standOn(sign).height || 0 }));
     const placed = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
     const enemies = worldIds ? withMetMonsters(placed, theme, worldIds) : placed;
     // Mutant abilities no mutant may have here yet (without the campaign's order: none)
@@ -1558,7 +1560,7 @@
     return Object.freeze({
       ...theme,
       ...copy,
-      traps, specialTraps, eggs, enemies,
+      traps, specialTraps, eggs, signs, enemies,
       lockedAbilities: locked,
       coins: copy.coins || [],
       heartSpots: (copy.heartSpots || []).slice().sort((a, b) => a.x - b.x),

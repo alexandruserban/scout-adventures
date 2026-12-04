@@ -65,6 +65,8 @@
 
   const themeOf = id => Levels.themes.find(theme => theme.id === id);
   const clone = value => JSON.parse(JSON.stringify(value));
+  /** World units per art pixel (message boards are drawn with the game's own art). */
+  const PIXEL_SCALE = Forest.Config.PIXEL_SCALE;
   const fileLevels = () => clone((Forest.CampaignLevels && Forest.CampaignLevels.levels) || []);
 
   // ==========================================
@@ -241,11 +243,11 @@
   /** The lists a selection can point into, by type. */
   const LISTS = {
     ground: 'ground', platform: 'platforms', coin: 'coins', heart: 'heartSpots',
-    enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs'
+    enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs'
   };
   const NAMES = {
     ground: 'Ground', platform: 'Ledge', coin: 'Coin', heart: 'Heart', enemy: 'Monster', spike: 'Spikes',
-    special: 'Trap', egg: 'Alien egg', arena: 'Boss arena', start: 'Start'
+    special: 'Trap', egg: 'Alien egg', sign: 'Message board', arena: 'Boss arena', start: 'Start'
   };
 
   function listOf(type) {
@@ -313,7 +315,7 @@
       item.x += dx;
       item.y = top + dy;
       delete item.height;
-    } else if (type === 'special' || type === 'egg') {
+    } else if (type === 'special' || type === 'egg' || type === 'sign') {
       const top = trapTop(item);
       item.x += dx;
       item.y = top + dy;
@@ -443,6 +445,10 @@
         }
         return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
+      case 'sign': {
+        const size = signSize(item);
+        return { left: item.x - size.width / 2, right: item.x + size.width / 2, bottom: trapTop(item), top: trapTop(item) + size.height };
+      }
       case 'start': return { left: (item.playerStartX ?? 2) - 0.35, right: (item.playerStartX ?? 2) + 0.35, bottom: startTop(item), top: startTop(item) + 1.3 };
       case 'arena': return { left: item.start, right: item.end, bottom: ARENA_HANDLE_Y, top: ARENA_HANDLE_Y + 0.8 };
       default: return null;
@@ -452,7 +458,7 @@
   /** What's under a world point: the smallest things first. */
   function hitTest(x, y) {
     const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
-    const order = ['coin', 'heart', 'enemy', 'egg', 'special', 'spike'];
+    const order = ['coin', 'heart', 'enemy', 'egg', 'special', 'spike', 'sign'];
     for (const type of order) {
       const list = listOf(type);
       for (let i = list.length - 1; i >= 0; i--) if (inside(boxOf(type, list[i]))) return { type, index: i };
@@ -767,6 +773,7 @@
     drawGrid();
     drawArena();
     drawGround();
+    drawSigns();
     drawPlatforms();
     drawThings();
     drawSelection();
@@ -913,7 +920,9 @@
         }));
         propertiesElement.append(field('trap', select));
       }
+      if (type === 'sign') propertiesElement.append(...signFields(item));
       Object.entries(item).forEach(([key, value]) => {
+        if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
         if (type === 'special' && key === 'kind') return;
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
@@ -1010,6 +1019,49 @@
       remove.addEventListener('click', deleteSelection);
       propertiesElement.append(document.createElement('br'), remove);
     }
+  }
+
+  /** A message board's own fields: its message, how it shows it, how big, and in what colour. */
+  function signFields(item) {
+    const fields = [];
+    const message = document.createElement('textarea');
+    message.value = item.text || '';
+    message.rows = 3;
+    message.placeholder = 'Your message (Enter for a new line, <3 for a heart)';
+    message.addEventListener('change', () => edit(() => { item.text = message.value; }));
+    fields.push(field('message', message));
+
+    const select = (value, options, onChange) => {
+      const input = document.createElement('select');
+      options.forEach(([id, label]) => input.add(new Option(label, id)));
+      input.value = value;
+      input.addEventListener('change', () => edit(() => onChange(input.value)));
+      return input;
+    };
+    fields.push(field('effect', select(item.effect || 'still', [['still', 'still'], ['blink', 'blinking'], ['scroll', 'scrolling ⟶']], value => {
+      item.effect = value;
+      if (value === 'scroll' && !item.width) item.width = 12;
+      if (value !== 'scroll') delete item.width;
+    })));
+    if (item.effect === 'scroll') {
+      fields.push(field('letters shown', numberInput(item.width || 12, number => { item.width = Math.max(4, Math.min(40, Math.round(number))); }, 1)));
+    }
+    fields.push(field('letters', select(String(item.size || 1), [['1', 'small'], ['2', 'big']], value => {
+      if (value === '2') item.size = 2;
+      else delete item.size;
+    })));
+    fields.push(field('colour', select(item.ink || '', [
+      ['', "the world's own"], ['#ffffff', 'white'], ['#1a1a1a', 'black'], ['#ffd84a', 'gold'],
+      ['#ff4d4d', 'red'], ['#5ad06a', 'green'], ['#4fc3ff', 'blue'], ['#ff8af0', 'pink']
+    ], value => {
+      if (value) item.ink = value;
+      else delete item.ink;
+    })));
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = "Letters, numbers and . , ! ? : - + = ' / ( ) < > * # & % $ @ ~ (small letters show as capitals, <3 is a heart).";
+    fields.push(hint);
+    return fields;
   }
 
   /** The world that first brings an ability (laser: Neon Spell City...), by name. */
@@ -1228,7 +1280,7 @@
   function baseOf(type, item) {
     if (type === 'ground') return item[2] || 0;
     if (type === 'spike') return trapTop(item, item.x + item.width / 2);
-    if (type === 'special' || type === 'egg') return trapTop(item);
+    if (type === 'special' || type === 'egg' || type === 'sign') return trapTop(item);
     if (type === 'enemy') return enemyTop(item);
     return item.y;
   }
@@ -1257,7 +1309,7 @@
   function settleTraps(pieces) {
     pieces.forEach(({ type, index }) => {
       const item = listOf(type)[index];
-      if (!['spike', 'special', 'egg'].includes(type) || (type === 'special' && trapHangs(item))) return;
+      if (!['spike', 'special', 'egg', 'sign'].includes(type) || (type === 'special' && trapHangs(item))) return;
       const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
       item.y = standingTopBelow(centerX, trapTop(item, centerX));
     });
@@ -1331,7 +1383,7 @@
       if (type === 'enemy' && atPointer) item.y = snap(y);
       // Traps and eggs stand on the ledge (or ground) under where they go
       if (type === 'special' && trapHangs(item)) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
-      else if (type === 'special' || type === 'egg') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
+      else if (type === 'special' || type === 'egg' || type === 'sign') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
       const list = listOf(type);
@@ -1400,7 +1452,7 @@
         if (type === 'special' && trapHangs(item)) {
           item.y = snap(trapTop(item) + dy);
           delete item.height;
-        } else if (['spike', 'special', 'egg'].includes(type)) {
+        } else if (['spike', 'special', 'egg', 'sign'].includes(type)) {
           const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
           item.y = dy ? nextSurface(centerX, trapTop(item, centerX), dy) : standingTopBelow(centerX, trapTop(item, centerX) + 0.3);
           delete item.height;
@@ -1435,6 +1487,7 @@
       if (kind !== theme().trap) item.kind = kind;
     }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
+    else if (tool === 'sign') item = { x: snap(x), y: standingTopBelow(x, y), text: 'HELLO!', effect: 'still' };
     if (!item) return;
     const type = tool;
     edit(() => {
@@ -1608,7 +1661,8 @@
         break;
       case 'spike':
       case 'special':
-      case 'egg': {
+      case 'egg':
+      case 'sign': {
         // It follows the pointer freely; let go and it drops onto the ledge (or ground) below (see dropTrap)
         item.x = snap(original.x + dx);
         item.y = snap(trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy);
@@ -1634,10 +1688,53 @@
   function dropTrap() {
     const item = selected();
     const type = state.selection && state.selection.type;
-    if (!item || !['spike', 'special', 'egg'].includes(type)) return;
+    if (!item || !['spike', 'special', 'egg', 'sign'].includes(type)) return;
     if (type === 'special' && trapHangs(item)) return; // it stays up where it was let go
     const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
     item.y = standingTopBelow(centerX, trapTop(item, centerX));
+  }
+
+  // ==========================================
+  // Message boards (drawn with the game's own art, see Forest.SignArt)
+  // ==========================================
+  const signPictures = new Map();
+  /** The board and its text as pictures, for this world (kept while the sign stays the same). */
+  function signPicture(sign) {
+    const key = JSON.stringify([level().world, sign.text, sign.effect, sign.size, sign.ink, sign.width]);
+    if (!signPictures.has(key)) {
+      if (signPictures.size > 200) signPictures.clear();
+      const box = Forest.SignArt.layout(sign, level().world);
+      // A scrolling sign shows its text part way in, so it can be read in the editor
+      const scroll = box.effect === 'scroll' ? box.textWidth : 0;
+      signPictures.set(key, { box, board: Forest.SignArt.paintBoard(sign, level().world), text: Forest.SignArt.paintText(sign, level().world, scroll) });
+    }
+    return signPictures.get(key);
+  }
+
+  /** A sign's size in world units: the board with its legs. */
+  function signSize(sign) {
+    const { box } = signPicture(sign);
+    return { width: box.width * PIXEL_SCALE, height: box.height * PIXEL_SCALE };
+  }
+
+  /** Message boards stand in the background: drawn before the ledges, as in the game. */
+  function drawSigns() {
+    (level().signs || []).forEach(sign => {
+      const top = trapTop(sign);
+      drawDropLine(sign.x, top);
+      drawSign(sign, top);
+    });
+  }
+
+  function drawSign(sign, top) {
+    const { box, board, text: words } = signPicture(sign);
+    const left = toScreenX(sign.x - (box.width * PIXEL_SCALE) / 2);
+    const topPx = toScreenY(top + box.height * PIXEL_SCALE);
+    const pixel = state.zoom * PIXEL_SCALE;
+    context.imageSmoothingEnabled = false;
+    context.drawImage(board, left, topPx, box.width * pixel, box.height * pixel);
+    context.drawImage(words, left + box.textLeft * pixel, topPx + box.textTop * pixel, box.textWidth * pixel, box.textHeight * pixel);
+    if (box.effect !== 'still') text(box.effect === 'blink' ? 'blinks' : 'scrolls ⟶', sign.x, top + box.height * PIXEL_SCALE + 0.15, '#ffcf5a');
   }
 
   /** A swinging axe: its pivot and chain, the arc its blade swings through, and the blade at the bottom. */

@@ -1834,7 +1834,10 @@
 
   function updateEnemies(deltaSeconds) {
     enemies.forEach(enemy => {
+      const xBefore = enemy.x;
       enemy.update(deltaSeconds, player);
+      // Closed gates and crates keep it on its own side
+      puzzles.stopMonster(enemy, xBefore);
       // Harmless to touch while it drops in and just after (see SPAWN_GRACE_SECONDS); never the boss
       if (enemy.spawnGrace > 0 && enemy !== boss) {
         if (enemy.state !== Forest.CreatureState.FALLING) enemy.spawnGrace -= deltaSeconds;
@@ -1985,7 +1988,7 @@
     worldTraps.update(gameDeltaSeconds, player);
     alienEggs.update(gameDeltaSeconds, player);
     messageSigns.update(gameDeltaSeconds, player);
-    puzzles.update(gameDeltaSeconds, player);
+    puzzles.update(gameDeltaSeconds, player, enemies);
     checkPitFall();
     checkStickyWebs();
     if (!player.isDefeated) {

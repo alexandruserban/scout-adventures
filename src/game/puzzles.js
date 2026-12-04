@@ -12,11 +12,12 @@
  *   (a way out when one gets stuck), comes back where it started.
  *
  * Gates and crates are solid boxes in the terrain (see Terrain.addSolid), so the boy, crates and
- * thrown things bump into them like walls. Whatever is solved stays solved when the boy falls
+ * thrown things bump into them like walls, and monsters are kept on their own side (stopMonster). Whatever is solved stays solved when the boy falls
  * down a pit and climbs back out.
  *
  *   const puzzles = new Forest.Puzzles({ scene, particles, terrain, world, depthShiftAt }, level);
- *   puzzles.update(deltaSeconds, player);   // every frame, after the boy has moved
+ *   puzzles.update(deltaSeconds, player, enemies);   // every frame, after the boy has moved
+ *   puzzles.stopMonster(enemy, xBeforeItMoved);      // after each monster has moved
  *   puzzles.hitInArea(hitArea);             // the sword
  *   puzzles.dispose();
  */
@@ -69,6 +70,10 @@
   const LEVER_HALF = (Art.LEVER_SIZE.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
   const LEVER_HEIGHT = Art.LEVER_SIZE.height * PIXEL_SCALE * SWITCH_SCALE;
 
+  /** How much of a monster's picture width counts as its body, each side, against gates and crates. */
+  const MONSTER_HALF_SHARE = 0.3;
+  /** A wall's top this little above the feet doesn't stop them. */
+  const WALL_STEP = 0.02;
   /** The boy's half-width at his feet (as the game's walls see him). */
   const PLAYER_HALF = 0.22;
 
@@ -185,11 +190,54 @@
     // ==========================================
     // Every frame
     // ==========================================
-    update(deltaSeconds, player) {
+    update(deltaSeconds, player, enemies = []) {
       this.pushBlocks(deltaSeconds, player);
       this.blocks.forEach(block => this.updateBlock(block, deltaSeconds, player));
       this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
-      this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player));
+      this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player, enemies));
+    }
+
+    /** Every solid piece a monster can't walk or fly through: gates (bars and beam) and crates. */
+    walls() {
+      const walls = [];
+      this.doors.forEach(door => walls.push(door.beamSolid, door.barsSolid));
+      this.blocks.forEach(block => walls.push(block.solid));
+      return walls.filter(wall => !wall.isGone);
+    }
+
+    /**
+     * A monster that just moved from fromX into a closed gate or a crate stops at its side and
+     * turns round (its patrol heads back the other way). Flyers above a gate pass over it.
+     */
+    stopMonster(enemy, fromX) {
+      if (!enemy || enemy.isGone || !Number.isFinite(enemy.x)) return;
+      const toX = enemy.x;
+      const halfWidth = (enemy.width || 1) * MONSTER_HALF_SHARE;
+      const height = enemy.height || 1;
+      const feet = enemy.y;
+      let x = toX;
+      this.walls().forEach(wall => {
+        if (wall.top <= feet + WALL_STEP || wall.bottom >= feet + height) return;
+        if (x > fromX && fromX + halfWidth <= wall.left + WALL_STEP && x + halfWidth > wall.left) x = wall.left - halfWidth;
+        else if (x < fromX && fromX - halfWidth >= wall.right - WALL_STEP && x - halfWidth < wall.right) x = wall.right + halfWidth;
+      });
+      // One that ended up overlapping a gate or crate (dropped in on it) is put out on the side its middle is on
+      this.walls().forEach(wall => {
+        if (wall.top <= feet + WALL_STEP || wall.bottom >= feet + height) return;
+        if (x + halfWidth <= wall.left || x - halfWidth >= wall.right) return;
+        x = x < (wall.left + wall.right) / 2 ? wall.left - halfWidth : wall.right + halfWidth;
+      });
+      if (x === toX) return;
+      const direction = Math.sign(toX - fromX) || Math.sign(toX - x);
+      enemy.x = x;
+      if (enemy.mesh) enemy.mesh.position.x += x - toX;
+      if (Number.isFinite(enemy.velocityX)) enemy.velocityX = 0;
+      if (Number.isFinite(enemy.facing)) enemy.facing = -direction;
+      if (Number.isFinite(enemy.flyDirection)) enemy.flyDirection = -direction;
+      // A patrol heading through the gate turns back to the near end of its stretch
+      if (Number.isFinite(enemy.patrolX) && Math.sign(enemy.patrolX - x) === direction) {
+        enemy.patrolX = direction > 0 ? enemy.minX : enemy.maxX;
+      }
     }
 
     /** Walking into the side of a crate on the ground pushes it along, and him with it. */
@@ -404,7 +452,7 @@
       return own.length > 0 && own.every(entry => entry.isOn);
     }
 
-    updateDoor(door, deltaSeconds, player) {
+    updateDoor(door, deltaSeconds, player, enemies = []) {
       const shouldOpen = this.isColorOn(door.color);
       if (shouldOpen !== door.isOpen) {
         door.isOpen = shouldOpen;
@@ -420,12 +468,22 @@
         && player.y < door.beamBottom && player.y + player.height > door.floor) {
         lowest = Math.max(lowest, player.y + player.height);
       }
+      enemies.forEach(enemy => {
+        if (!enemy || enemy.isGone || !Number.isFinite(enemy.x)) return;
+        const half = (enemy.width || 1) * MONSTER_HALF_SHARE;
+        const height = enemy.height || 1;
+        if (under(enemy.x - half, enemy.x + half) && enemy.y < door.beamBottom && enemy.y + height > door.floor) {
+          lowest = Math.max(lowest, enemy.y + height);
+        }
+      });
       this.blocks.forEach(block => {
         if (!block.isAway && under(block.x - BLOCK_HALF, block.x + BLOCK_HALF) && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor) {
           lowest = Math.max(lowest, block.y + BLOCK_SIZE);
         }
       });
-      const target = door.isOpen ? 0 : Math.max(0, Math.min(door.barsHeight, door.beamBottom - lowest));
+      // (That only holds them up on the way down: bars already down never lift for someone pressing against them)
+      const roomLeft = Math.max(0, Math.min(door.barsHeight, door.beamBottom - lowest));
+      const target = door.isOpen ? 0 : Math.max(roomLeft, Math.min(door.shown, door.barsHeight));
       if (door.shown < target) door.shown = Math.min(target, door.shown + DOOR_CLOSE_SPEED * deltaSeconds);
       else if (door.shown > target) door.shown = Math.max(target, door.shown - DOOR_OPEN_SPEED * deltaSeconds);
 

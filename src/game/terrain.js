@@ -32,6 +32,8 @@
   const PROJECTILE_MARGIN = 0.1;
   /** Walk-through ground stops thrown things only this far down from its top (it is open inside). */
   const WALK_THROUGH_CRUST = 0.4;
+  /** How tall a body is for bumping into solid pieces from the side (the boy's height, about). */
+  const BODY_HEIGHT = 1.4;
 
   /** A platform's surface, from its level data. */
   function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0 }) {
@@ -83,6 +85,8 @@
       this.movingPlatforms = this.platforms.filter(platform => platform.move);
       this.crumblyPlatforms = this.platforms.filter(platform => platform.isCrumbly);
       this.surfaces = [...this.ground, ...this.platforms];
+      /** Puzzle pieces that come and go or move (gates, crates): see addSolid. */
+      this.solids = [];
       this.elapsed = 0;
       /** Called with a crumbling ledge as it gives way (for its sound and dust). */
       this.onCrumble = null;
@@ -98,6 +102,25 @@
       this.platforms.push(surface);
       this.surfaces.push(surface);
       return surface;
+    }
+
+    /**
+     * Add a solid box that something else moves or removes (a gate's bars, a crate): it's a wall
+     * to whatever bumps into its side, stops thrown things, and (when `standable`) can be stood on.
+     * Change its left/right/bottom/top or isGone as it moves; with `carries`, whoever stands on it
+     * moves along by its deltaX.
+     * @param {{left:number, right:number, bottom:number, top:number, standable?:boolean, carries?:boolean}} solid
+     * @returns {object} the same box
+     */
+    addSolid(solid) {
+      Object.assign(solid, { isGround: false, isGone: Boolean(solid.isGone), deltaX: solid.deltaX || 0 });
+      this.solids.push(solid);
+      return solid;
+    }
+
+    /** The solid box (see addSolid) with (x, y) inside it, if any. */
+    solidAt(x, y) {
+      return this.solids.find(solid => !solid.isGone && x > solid.left && x < solid.right && y > solid.bottom && y < solid.top) || null;
     }
 
     /**
@@ -157,10 +180,20 @@
     /**
      * Stop something moving sideways from fromX to toX (feet at y, x ± halfWidth wide) at the side
      * of any ground taller than its feet: hills and cliff faces are walls (not walk-through ground).
+     * Solid pieces (gates, crates) in the way of its body (`height` tall) stop it too.
+     * @param {object} [ignore] a solid box that doesn't count (the one moving)
      * @returns {number} where it ends up
      */
-    blockSideways(fromX, toX, y, halfWidth) {
+    blockSideways(fromX, toX, y, halfWidth, height = BODY_HEIGHT, ignore = null) {
       let x = toX;
+      for (const solid of this.solids) {
+        if (solid === ignore || solid.isGone || solid.top <= y + WALL_STEP || solid.bottom >= y + height) continue;
+        if (x > fromX && fromX + halfWidth <= solid.left + WALL_STEP && x + halfWidth > solid.left) {
+          x = solid.left - halfWidth;
+        } else if (x < fromX && fromX - halfWidth >= solid.right - WALL_STEP && x - halfWidth < solid.right) {
+          x = solid.right + halfWidth;
+        }
+      }
       for (const segment of this.ground) {
         if (segment.walkThrough || segment.top <= y + WALL_STEP) continue;
         if (x > fromX && fromX + halfWidth <= segment.left + WALL_STEP && x + halfWidth > segment.left) {
@@ -177,6 +210,7 @@
      * The ground itself is checked with groundTopAt.
      */
     blocksProjectile(x, y) {
+      if (this.solidAt(x, y)) return true;
       return this.platforms.some(platform => !platform.isGone
         && x > platform.left && x < platform.right
         && y <= platform.top + PROJECTILE_MARGIN && y >= platform.top - platform.depth);
@@ -208,6 +242,12 @@
         if (x + halfWidth <= surface.left || x - halfWidth >= surface.right) continue;
         if (surface.top > fromY + SURFACE_TOLERANCE) continue;
         if (!best || surface.top > best.top) best = surface;
+      }
+      for (const solid of this.solids) {
+        if (solid.isGone || !solid.standable) continue;
+        if (x + halfWidth <= solid.left || x - halfWidth >= solid.right) continue;
+        if (solid.top > fromY + SURFACE_TOLERANCE) continue;
+        if (!best || solid.top > best.top) best = solid;
       }
       return best;
     }

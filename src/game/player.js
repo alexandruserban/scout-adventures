@@ -586,7 +586,7 @@
     /** Standing on a ferry or lift: move along with it. */
     rideMovingPlatform() {
       const surface = this.groundSurface;
-      if (!this.isGrounded || !surface || !surface.move) return;
+      if (!this.isGrounded || !surface || !(surface.move || surface.carries)) return;
       // A rising ledge that just popped back down leaves him in the air, to drop onto it again
       if (surface.justWrapped) return;
       this.x += surface.deltaX;

@@ -243,11 +243,15 @@
   /** The lists a selection can point into, by type. */
   const LISTS = {
     ground: 'ground', platform: 'platforms', coin: 'coins', heart: 'heartSpots',
-    enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs'
+    enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs',
+    switch: 'switches', door: 'doors', block: 'blocks'
   };
+  /** Pieces that stand on the ledge or ground under them (dropped onto it when let go of). */
+  const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block'];
   const NAMES = {
     ground: 'Ground', platform: 'Ledge', coin: 'Coin', heart: 'Heart', enemy: 'Monster', spike: 'Spikes',
-    special: 'Trap', egg: 'Alien egg', sign: 'Message board', arena: 'Boss arena', start: 'Start'
+    special: 'Trap', egg: 'Alien egg', sign: 'Message board',
+    switch: 'Switch', door: 'Gate', block: 'Crate', arena: 'Boss arena', start: 'Start'
   };
 
   function listOf(type) {
@@ -315,7 +319,7 @@
       item.x += dx;
       item.y = top + dy;
       delete item.height;
-    } else if (type === 'special' || type === 'egg' || type === 'sign') {
+    } else if (STANDS.includes(type)) {
       const top = trapTop(item);
       item.x += dx;
       item.y = top + dy;
@@ -449,6 +453,9 @@
         const size = signSize(item);
         return { left: item.x - size.width / 2, right: item.x + size.width / 2, bottom: trapTop(item), top: trapTop(item) + size.height };
       }
+      case 'switch':
+      case 'door':
+      case 'block': return puzzleBox(type, item, trapTop(item));
       case 'start': return { left: (item.playerStartX ?? 2) - 0.35, right: (item.playerStartX ?? 2) + 0.35, bottom: startTop(item), top: startTop(item) + 1.3 };
       case 'arena': return { left: item.start, right: item.end, bottom: ARENA_HANDLE_Y, top: ARENA_HANDLE_Y + 0.8 };
       default: return null;
@@ -458,7 +465,7 @@
   /** What's under a world point: the smallest things first. */
   function hitTest(x, y) {
     const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
-    const order = ['coin', 'heart', 'enemy', 'egg', 'special', 'spike', 'sign'];
+    const order = ['coin', 'heart', 'switch', 'enemy', 'egg', 'block', 'special', 'spike', 'door', 'sign'];
     for (const type of order) {
       const list = listOf(type);
       for (let i = list.length - 1; i >= 0; i--) if (inside(boxOf(type, list[i]))) return { type, index: i };
@@ -775,6 +782,7 @@
     drawGround();
     drawSigns();
     drawPlatforms();
+    drawPuzzles();
     drawThings();
     drawSelection();
   }
@@ -921,8 +929,10 @@
         propertiesElement.append(field('trap', select));
       }
       if (type === 'sign') propertiesElement.append(...signFields(item));
+      if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
+        if (['switch', 'door', 'block'].includes(type) && key !== 'x' && key !== 'y') return;
         if (type === 'special' && key === 'kind') return;
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
@@ -1280,7 +1290,7 @@
   function baseOf(type, item) {
     if (type === 'ground') return item[2] || 0;
     if (type === 'spike') return trapTop(item, item.x + item.width / 2);
-    if (type === 'special' || type === 'egg' || type === 'sign') return trapTop(item);
+    if (STANDS.includes(type)) return trapTop(item);
     if (type === 'enemy') return enemyTop(item);
     return item.y;
   }
@@ -1309,7 +1319,7 @@
   function settleTraps(pieces) {
     pieces.forEach(({ type, index }) => {
       const item = listOf(type)[index];
-      if (!['spike', 'special', 'egg', 'sign'].includes(type) || (type === 'special' && trapHangs(item))) return;
+      if (!['spike', ...STANDS].includes(type) || (type === 'special' && trapHangs(item))) return;
       const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
       item.y = standingTopBelow(centerX, trapTop(item, centerX));
     });
@@ -1383,7 +1393,7 @@
       if (type === 'enemy' && atPointer) item.y = snap(y);
       // Traps and eggs stand on the ledge (or ground) under where they go
       if (type === 'special' && trapHangs(item)) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
-      else if (type === 'special' || type === 'egg' || type === 'sign') item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
+      else if (STANDS.includes(type)) item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
       const list = listOf(type);
@@ -1452,7 +1462,7 @@
         if (type === 'special' && trapHangs(item)) {
           item.y = snap(trapTop(item) + dy);
           delete item.height;
-        } else if (['spike', 'special', 'egg', 'sign'].includes(type)) {
+        } else if (['spike', ...STANDS].includes(type)) {
           const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
           item.y = dy ? nextSurface(centerX, trapTop(item, centerX), dy) : standingTopBelow(centerX, trapTop(item, centerX) + 0.3);
           delete item.height;
@@ -1488,6 +1498,9 @@
     }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
     else if (tool === 'sign') item = { x: snap(x), y: standingTopBelow(x, y), text: 'HELLO!', effect: 'still' };
+    else if (tool === 'switch') item = { x: snap(x), y: standingTopBelow(x, y), kind: 'lever', color: state.puzzleColor || 'red' };
+    else if (tool === 'door') item = { x: snap(x), y: standingTopBelow(x, y), color: state.puzzleColor || 'red' };
+    else if (tool === 'block') item = { x: snap(x), y: standingTopBelow(x, y) };
     if (!item) return;
     const type = tool;
     edit(() => {
@@ -1662,7 +1675,10 @@
       case 'spike':
       case 'special':
       case 'egg':
-      case 'sign': {
+      case 'sign':
+      case 'switch':
+      case 'door':
+      case 'block': {
         // It follows the pointer freely; let go and it drops onto the ledge (or ground) below (see dropTrap)
         item.x = snap(original.x + dx);
         item.y = snap(trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy);
@@ -1688,10 +1704,143 @@
   function dropTrap() {
     const item = selected();
     const type = state.selection && state.selection.type;
-    if (!item || !['spike', 'special', 'egg', 'sign'].includes(type)) return;
+    if (!item || !['spike', ...STANDS].includes(type)) return;
     if (type === 'special' && trapHangs(item)) return; // it stays up where it was let go
     const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
     item.y = standingTopBelow(centerX, trapTop(item, centerX));
+  }
+
+  // ==========================================
+  // Puzzles: switches, the gates they open, and crates (drawn with the game's art, see Forest.PuzzleArt)
+  // ==========================================
+  const PuzzleArt = Forest.PuzzleArt;
+  /** A gate's height unless set (as in the game, see Forest.Puzzles). */
+  const DOOR_HEIGHT = 5;
+  /** Levers and buttons are drawn bigger than the game's pixels (as in the game). */
+  const SWITCH_SCALE = 1.5;
+  const puzzlePictures = new Map();
+  function puzzlePicture(key, paint) {
+    if (!puzzlePictures.has(key)) puzzlePictures.set(key, paint());
+    return puzzlePictures.get(key);
+  }
+  const doorHeightOf = door => Math.max(1, Number(door.doorHeight) || DOOR_HEIGHT);
+
+  /** The box (world units) of a switch, gate or crate standing at `top`. */
+  function puzzleBox(type, item, top) {
+    if (type === 'block') {
+      const half = (PuzzleArt.BLOCK_PIXELS * PIXEL_SCALE) / 2;
+      return { left: item.x - half, right: item.x + half, bottom: top, top: top + half * 2 };
+    }
+    if (type === 'door') {
+      const half = (PuzzleArt.BEAM_SIZE.width * PIXEL_SCALE) / 2;
+      return { left: item.x - half, right: item.x + half, bottom: top, top: top + doorHeightOf(item) };
+    }
+    const size = item.kind === 'button' ? PuzzleArt.BUTTON_SIZE : PuzzleArt.LEVER_SIZE;
+    const half = (size.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
+    return { left: item.x - half, right: item.x + half, bottom: top, top: top + Math.max(0.5, size.height * PIXEL_SCALE * SWITCH_SCALE) };
+  }
+
+  /** Draw a picture `widthPx` x `heightPx` game pixels big, its bottom middle at (x, bottom). */
+  function drawPicture(picture, x, bottom, widthPx = picture.width, heightPx = picture.height) {
+    const pixel = state.zoom * PIXEL_SCALE;
+    context.imageSmoothingEnabled = false;
+    context.drawImage(picture, toScreenX(x) - (widthPx * pixel) / 2, toScreenY(bottom) - heightPx * pixel, widthPx * pixel, heightPx * pixel);
+  }
+
+  /** Switches, gates and crates, with a dotted line from each switch to the gates of its colour. */
+  function drawPuzzles() {
+    const lv = level();
+    const switches = lv.switches || [];
+    const doors = lv.doors || [];
+    // Who opens what
+    context.setLineDash([2, 4]);
+    context.lineWidth = 1.5;
+    switches.forEach(entry => {
+      const color = PuzzleArt.colorOf(entry.color).main;
+      doors.filter(door => door.color === entry.color).forEach(door => {
+        context.strokeStyle = color;
+        context.beginPath();
+        context.moveTo(toScreenX(entry.x), toScreenY(trapTop(entry) + 0.4));
+        context.lineTo(toScreenX(door.x), toScreenY(trapTop(door) + doorHeightOf(door) - 0.2));
+        context.stroke();
+      });
+    });
+    context.setLineDash([]);
+    context.lineWidth = 1;
+    doors.forEach(door => {
+      const top = trapTop(door);
+      drawDropLine(door.x, top);
+      const height = doorHeightOf(door);
+      const beamPx = PuzzleArt.BEAM_SIZE.height;
+      const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
+      drawPicture(puzzlePicture(`bars:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color)), door.x, top);
+      drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
+      if (!switches.some(entry => entry.color === door.color)) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
+    });
+    switches.forEach(entry => {
+      const top = trapTop(entry);
+      drawDropLine(entry.x, top);
+      const picture = entry.kind === 'button'
+        ? puzzlePicture(`button:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false))
+        : puzzlePicture(`lever:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false));
+      drawPicture(picture, entry.x, top, picture.width * SWITCH_SCALE, picture.height * SWITCH_SCALE);
+      if (entry.timer) text(`${entry.timer}s`, entry.x, top + 1, '#ffcf5a', 'center', 10);
+    });
+    (lv.blocks || []).forEach(block => {
+      const top = trapTop(block);
+      drawDropLine(block.x, top);
+      drawPicture(puzzlePicture(`block:${PuzzleArt.materialOf(lv.world)}`, () => PuzzleArt.paintBlock(lv.world)), block.x, top);
+    });
+  }
+
+  /** A switch's, gate's or crate's own fields. */
+  function puzzleFields(type, item) {
+    const fields = [];
+    const select = (value, options, onChange) => {
+      const input = document.createElement('select');
+      options.forEach(([id, label]) => input.add(new Option(label, id)));
+      input.value = value;
+      input.addEventListener('change', () => edit(() => onChange(input.value)));
+      return input;
+    };
+    const about = words => {
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = words;
+      return hint;
+    };
+    if (type === 'switch' || type === 'door') {
+      fields.push(field('colour', select(item.color || 'red', PuzzleArt.COLOR_NAMES.map(name => [name, name]), value => {
+        item.color = value;
+        state.puzzleColor = value;
+      })));
+    }
+    if (type === 'switch') {
+      fields.push(field('kind', select(item.kind || 'lever', [['lever', 'lever (hit it with the sword)'], ['button', 'floor button (stand on it, or put a crate on it)']], value => {
+        item.kind = value;
+      })));
+      fields.push(field('timer (s)', numberInput(item.timer || 0, number => {
+        const seconds = Math.max(0, Math.min(60, Math.round(number * 10) / 10));
+        if (seconds > 0) item.timer = seconds;
+        else delete item.timer;
+      }, 0.5)));
+      fields.push(about(item.kind === 'button'
+        ? 'Down while the boy or a crate stands on it. With a timer it stays down that many seconds after it is let go of (0: it springs up at once).'
+        : 'The sword throws it, and throws it back. With a timer it springs back by itself after that many seconds (0: it stays).'));
+      fields.push(about('Opens every gate of its colour; a gate opens only while ALL the switches of its colour are on.'));
+    }
+    if (type === 'door') {
+      fields.push(field('height', numberInput(doorHeightOf(item), number => {
+        const height = Math.max(1.5, Math.min(14, Math.round(number * 10) / 10));
+        if (height !== DOOR_HEIGHT) item.doorHeight = height;
+        else delete item.doorHeight;
+      }, 0.5)));
+      fields.push(about('A gate is a wall until every switch of its colour is on. 5 high is more than the boy can jump, even off a crate.'));
+    }
+    if (type === 'block') {
+      fields.push(about('The boy pushes it by walking into it. He can stand on it, it holds floor buttons down and stops fireballs. One that falls down a pit comes back here.'));
+    }
+    return fields;
   }
 
   // ==========================================

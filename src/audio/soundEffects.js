@@ -273,6 +273,46 @@
     crumble() {
       synth.playNoise({ duration: 0.3, filterType: 'lowpass', filterFrequency: 900, endFilterFrequency: 200, volume: 0.12 });
       synth.playTone({ wave: 'triangle', frequency: 160, endFrequency: 60, duration: 0.2, volume: 0.08, endVolume: 0.005 });
+    },
+
+    /** A lever thrown: a metal clack. */
+    leverFlip() {
+      synth.playTone({ wave: 'square', frequency: 520, endFrequency: 260, duration: 0.05, volume: 0.1 });
+      synth.playNoise({ duration: 0.06, filterType: 'highpass', filterFrequency: 2500, volume: 0.12 });
+    },
+
+    /** A floor button pushed down (`isDown`) or springing back up. */
+    buttonClick(isDown = true) {
+      synth.playTone({ wave: 'square', frequency: isDown ? 300 : 420, endFrequency: isDown ? 180 : 620, duration: 0.06, volume: 0.1 });
+    },
+
+    /** A gate's bars grinding up (opening) or down. */
+    gateMove(isOpening = true) {
+      synth.playNoise({ duration: 0.45, filterType: 'bandpass', filterFrequency: isOpening ? 500 : 700, endFilterFrequency: isOpening ? 900 : 300, resonance: 4, volume: 0.1 });
+      synth.playTone({ wave: 'triangle', frequency: isOpening ? 110 : 140, endFrequency: isOpening ? 160 : 80, duration: 0.4, volume: 0.07, endVolume: 0.005 });
+    },
+
+    /** A gate opening for the first time: a little "solved!" jingle. */
+    puzzleSolved() {
+      [523, 659, 784, 1047].forEach((frequency, index) => {
+        synth.playTone({ wave: 'square', frequency, duration: 0.1, volume: 0.08, delay: index * 0.08 });
+      });
+    },
+
+    /** A crate scraping along the ground as it's pushed. */
+    cratePush() {
+      synth.playNoise({ duration: 0.12, filterType: 'lowpass', filterFrequency: 500, endFilterFrequency: 250, volume: 0.07 });
+    },
+
+    /** A crate landing after a drop. */
+    crateLand() {
+      synth.playTone({ wave: 'sine', frequency: 120, endFrequency: 50, duration: 0.15, volume: 0.25, endVolume: 0.001 });
+      synth.playNoise({ duration: 0.08, filterType: 'lowpass', filterFrequency: 900, volume: 0.12 });
+    },
+
+    /** A switch's timer ticking down (`isLast`: the higher tock of its last second). */
+    timerTick(isLast = false) {
+      synth.playTone({ wave: 'square', frequency: isLast ? 1320 : 990, duration: 0.03, volume: 0.06 });
     }
   };
 })(window.Forest);

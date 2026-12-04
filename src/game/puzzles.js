@@ -1,0 +1,402 @@
+/**
+ * A level's puzzle pieces (set up in the level editor): switches, the gates they open, and crates.
+ *
+ * - Switches come in four colours. A lever is thrown with the sword (hit it again to throw it
+ *   back); a floor button is down while the boy or a crate stands on it. With a `timer`, a lever
+ *   springs back that many seconds after it's thrown, and a button stays down that long after
+ *   it's let go of, ticking as it goes.
+ * - A gate (`doors`) opens while every switch of its colour is on, its bars going up into its
+ *   beam, and closes again when one goes off (never onto anyone standing under it).
+ * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
+ *   down, stop thrown things and fall off edges; one lost down a pit comes back where it started.
+ *
+ * Gates and crates are solid boxes in the terrain (see Terrain.addSolid), so the boy, crates and
+ * thrown things bump into them like walls. Whatever is solved stays solved when the boy falls
+ * down a pit and climbs back out.
+ *
+ *   const puzzles = new Forest.Puzzles({ scene, particles, terrain, world, depthShiftAt }, level);
+ *   puzzles.update(deltaSeconds, player);   // every frame, after the boy has moved
+ *   puzzles.hitInArea(hitArea);             // the sword
+ *   puzzles.dispose();
+ */
+(function (Forest) {
+  const { PIXEL_SCALE, GROUND_Y } = Forest.Config;
+  const { createSprite, createSpriteMesh, setMeshSprite, removeMesh } = Forest.Graphics;
+  const Art = Forest.PuzzleArt;
+  const Sfx = Forest.SoundEffects;
+
+  /** In front of the ledges, behind the monsters and the boy. */
+  const SWITCH_Z = 0.13;
+  /** Levers and buttons are drawn this much bigger than the game's pixels, to be easy to spot. */
+  const SWITCH_SCALE = 1.5;
+  const DOOR_Z = 0.14;
+  const BLOCK_Z = 0.15;
+
+  /** A crate is this wide and tall (world units). */
+  const BLOCK_SIZE = Art.BLOCK_PIXELS * PIXEL_SCALE;
+  const BLOCK_HALF = BLOCK_SIZE / 2;
+  /** How fast the boy pushes a crate (slower than he walks). */
+  const PUSH_SPEED = 2.4;
+  /** He's pushing when his front is this close to the crate's side. */
+  const PUSH_REACH = 0.04;
+  const BLOCK_GRAVITY = 25;
+  const BLOCK_MAX_FALL_SPEED = 16;
+  /** A crate that drops this far below the grass line is lost down a pit and comes back. */
+  const BLOCK_LOST_Y = GROUND_Y - 4;
+  /** Seconds between the scraping sounds of a crate being pushed. */
+  const PUSH_SOUND_SECONDS = 0.22;
+
+  /** How tall a gate is unless the level says (taller than the boy reaches with a double jump off a crate). */
+  const DEFAULT_DOOR_HEIGHT = 5;
+  const DOOR_HALF = (Art.BARS_WIDTH * PIXEL_SCALE) / 2;
+  const BEAM_HALF = (Art.BEAM_SIZE.width * PIXEL_SCALE) / 2;
+  const BEAM_HEIGHT = Art.BEAM_SIZE.height * PIXEL_SCALE;
+  /** How fast a gate's bars go up, and come down (units a second): quick, so it can't be dashed under. */
+  const DOOR_OPEN_SPEED = 7;
+  const DOOR_CLOSE_SPEED = 11;
+
+  /** The boy (and a crate) can press a button this far from its middle. */
+  const BUTTON_REACH = 0.45;
+  /** Counts as standing on the button's surface within this height. */
+  const STAND_TOLERANCE = 0.12;
+  /** A sword hit throws a lever at most this often. */
+  const LEVER_COOLDOWN = 0.35;
+  const LEVER_HALF = (Art.LEVER_SIZE.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
+  const LEVER_HEIGHT = Art.LEVER_SIZE.height * PIXEL_SCALE * SWITCH_SCALE;
+
+  /** The boy's half-width at his feet (as the game's walls see him). */
+  const PLAYER_HALF = 0.22;
+
+  /** Where a piece stands: the height fromLayout worked out, else its own y, else the ground. */
+  function standTop(piece, terrain) {
+    if (Number.isFinite(piece.height)) return GROUND_Y + piece.height;
+    if (Number.isFinite(piece.y)) return GROUND_Y + piece.y;
+    return terrain ? terrain.groundTopAt(piece.x) : GROUND_Y;
+  }
+
+  /** Sprites painted once and shared (levers and buttons by colour and state, crates by world). */
+  const spriteCache = new Map();
+  function cachedSprite(key, paint) {
+    if (!spriteCache.has(key)) spriteCache.set(key, createSprite(paint()));
+    return spriteCache.get(key);
+  }
+
+  class Puzzles {
+    /**
+     * @param {object} context
+     * @param {THREE.Scene} context.scene
+     * @param {object} context.particles
+     * @param {object} context.terrain the level's terrain (gates and crates become solid in it)
+     * @param {string} context.world the level's world id (how crates and beams look)
+     * @param {function(number, number): number} [context.depthShiftAt] how far back the surface at
+     *   (x, top) was built (the treetops' canopies)
+     * @param {{switches?:Array, doors?:Array, blocks?:Array}} level
+     */
+    constructor(context, { switches = [], doors = [], blocks = [] } = {}) {
+      this.context = context;
+      this.scene = context.scene;
+      this.terrain = context.terrain;
+      this.world = context.world;
+      this.depthShiftAt = context.depthShiftAt || (() => 0);
+      this.switches = switches.map(spot => this.buildSwitch(spot));
+      this.doors = doors.map(spot => this.buildDoor(spot));
+      this.blocks = blocks.map(spot => this.buildBlock(spot));
+      this.pushSoundSeconds = 0;
+    }
+
+    // ==========================================
+    // Building the pieces
+    // ==========================================
+    buildSwitch(spot) {
+      const kind = spot.kind === 'button' ? 'button' : 'lever';
+      const color = Art.COLORS[spot.color] ? spot.color : 'red';
+      const y = standTop(spot, this.terrain);
+      const entry = {
+        kind, color, x: spot.x, y,
+        timer: Math.max(0, Number(spot.timer) || 0),
+        isOn: false, timeLeft: 0, cooldown: 0, lastTick: 0
+      };
+      const sprite = this.switchSprite(entry);
+      entry.mesh = createSpriteMesh(sprite, PIXEL_SCALE * SWITCH_SCALE);
+      entry.mesh.position.set(spot.x, y + (sprite.height * PIXEL_SCALE * SWITCH_SCALE) / 2, SWITCH_Z + this.depthShiftAt(spot.x, y));
+      this.scene.add(entry.mesh);
+      return entry;
+    }
+
+    switchSprite({ kind, color, isOn }) {
+      return kind === 'button'
+        ? cachedSprite(`button:${color}:${isOn}`, () => Art.paintButton(color, isOn))
+        : cachedSprite(`lever:${color}:${isOn}`, () => Art.paintLever(color, isOn));
+    }
+
+    buildDoor(spot) {
+      const color = Art.COLORS[spot.color] ? spot.color : 'red';
+      const floor = standTop(spot, this.terrain);
+      const height = Math.max(BEAM_HEIGHT + 0.5, Number(spot.doorHeight) || DEFAULT_DOOR_HEIGHT);
+      const top = floor + height;
+      const beamBottom = top - BEAM_HEIGHT;
+      const barsHeight = beamBottom - floor;
+      const z = DOOR_Z + this.depthShiftAt(spot.x, floor);
+      const barsPixels = Math.max(1, Math.round(barsHeight / PIXEL_SCALE));
+      const barsCanvas = Art.paintBars(barsPixels, barsPixels, color);
+      const barsSprite = createSprite(barsCanvas);
+      const bars = createSpriteMesh(barsSprite, PIXEL_SCALE);
+      bars.position.set(spot.x, beamBottom - (barsPixels * PIXEL_SCALE) / 2, z);
+      this.scene.add(bars);
+      const beam = createSpriteMesh(this.beamSprite(color, false), PIXEL_SCALE);
+      beam.position.set(spot.x, top - BEAM_HEIGHT / 2, z + 0.001);
+      this.scene.add(beam);
+      const door = {
+        color, x: spot.x, floor, top, beamBottom, barsHeight, barsPixels,
+        /** How much of the bars is down (0 open, barsHeight closed). */
+        shown: barsHeight,
+        shownPixels: barsPixels,
+        isOpen: false, wasEverOpened: false,
+        bars, barsSprite, beam
+      };
+      // The beam can be stood on; the bars are a wall while they're down
+      door.beamSolid = this.terrain.addSolid({ left: spot.x - BEAM_HALF, right: spot.x + BEAM_HALF, bottom: beamBottom, top, standable: true });
+      door.barsSolid = this.terrain.addSolid({ left: spot.x - DOOR_HALF, right: spot.x + DOOR_HALF, bottom: floor, top: beamBottom });
+      return door;
+    }
+
+    beamSprite(color, isOpen) {
+      return cachedSprite(`beam:${this.world}:${color}:${isOpen}`, () => Art.paintBeam(color, this.world, isOpen));
+    }
+
+    buildBlock(spot) {
+      const y = standTop(spot, this.terrain);
+      const mesh = createSpriteMesh(cachedSprite(`block:${Art.materialOf(this.world)}`, () => Art.paintBlock(this.world)), PIXEL_SCALE);
+      this.scene.add(mesh);
+      const block = {
+        x: spot.x, y, startX: spot.x, startY: y,
+        velocityY: 0, isGrounded: true, support: null, mesh,
+        solid: this.terrain.addSolid({ left: 0, right: 0, bottom: 0, top: 0, standable: true, carries: true })
+      };
+      this.syncBlock(block, 0);
+      return block;
+    }
+
+    // ==========================================
+    // Every frame
+    // ==========================================
+    update(deltaSeconds, player) {
+      this.pushBlocks(deltaSeconds, player);
+      this.blocks.forEach(block => this.updateBlock(block, deltaSeconds));
+      this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
+      this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player));
+    }
+
+    /** Walking into the side of a crate on the ground pushes it along, and him with it. */
+    pushBlocks(deltaSeconds, player) {
+      if (this.pushSoundSeconds > 0) this.pushSoundSeconds -= deltaSeconds;
+      if (!player || player.isDefeated || player.isIncapacitated || !player.isGrounded) return;
+      const direction = player.steerDirection ? player.steerDirection() : 0;
+      if (!direction) return;
+      const front = player.x + direction * PLAYER_HALF;
+      const block = this.blocks.find(candidate => {
+        if (!candidate.isGrounded) return false;
+        const side = direction > 0 ? candidate.x - BLOCK_HALF : candidate.x + BLOCK_HALF;
+        return Math.abs(front - side) <= PUSH_REACH
+          && player.y < candidate.y + BLOCK_SIZE - 0.05 && player.y + player.height > candidate.y + 0.05;
+      });
+      if (!block) return;
+      const moved = this.slideBlock(block, direction * PUSH_SPEED * deltaSeconds);
+      if (Math.abs(moved) < 1e-4) return;
+      player.x += moved;
+      player.facing = direction;
+      if (this.pushSoundSeconds <= 0) {
+        this.pushSoundSeconds = PUSH_SOUND_SECONDS;
+        Sfx.cratePush();
+      }
+    }
+
+    /** Move a crate sideways as far as it can go (ground walls, gates and other crates stop it). */
+    slideBlock(block, dx) {
+      const from = block.x;
+      const to = this.terrain.blockSideways(from, from + dx, block.y, BLOCK_HALF, BLOCK_SIZE - 0.02, block.solid);
+      block.x = to;
+      this.syncBlock(block, to - from);
+      return to - from;
+    }
+
+    updateBlock(block, deltaSeconds) {
+      const support = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
+      if (block.isGrounded) {
+        if (support && block.y - support.top < 0.06) {
+          // Riding a moving ledge along
+          const ride = support.move && !support.justWrapped ? support.deltaX : 0;
+          if (ride) this.slideBlock(block, ride);
+          block.y = support.top;
+          block.support = support;
+          this.syncBlock(block, ride);
+          return;
+        }
+        // Pushed past an edge: it tips off clear of it, and drops
+        const last = block.support;
+        if (last) {
+          if (block.x > last.right) block.x = Math.max(block.x, last.right + BLOCK_HALF);
+          else if (block.x < last.left) block.x = Math.min(block.x, last.left - BLOCK_HALF);
+        }
+        block.isGrounded = false;
+        block.velocityY = 0;
+      }
+      block.velocityY = Math.max(-BLOCK_MAX_FALL_SPEED, block.velocityY - BLOCK_GRAVITY * deltaSeconds);
+      const nextY = block.y + block.velocityY * deltaSeconds;
+      const landing = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
+      if (landing && nextY <= landing.top) {
+        block.y = landing.top;
+        block.isGrounded = true;
+        block.support = landing;
+        block.velocityY = 0;
+        Sfx.crateLand();
+        this.context.particles.burst(block.x, block.y + 0.05, 8, '#c8b89a', 1.0, 0.35);
+      } else {
+        block.y = nextY;
+      }
+      if (block.y < BLOCK_LOST_Y) this.returnBlock(block);
+      this.syncBlock(block, 0);
+    }
+
+    /** A crate lost down a pit pops back where it started. */
+    returnBlock(block) {
+      block.x = block.startX;
+      block.y = block.startY;
+      block.velocityY = 0;
+      block.isGrounded = true;
+      block.support = null;
+      this.context.particles.burst(block.x, block.y + BLOCK_HALF, 14, '#ffffff', 1.2, 0.5);
+      this.context.particles.burst(block.x, block.y + BLOCK_HALF, 8, '#ffd84a', 1.0, 0.4);
+    }
+
+    syncBlock(block, deltaX) {
+      const { solid } = block;
+      solid.left = block.x - BLOCK_HALF;
+      solid.right = block.x + BLOCK_HALF;
+      solid.bottom = block.y;
+      solid.top = block.y + BLOCK_SIZE;
+      solid.deltaX = deltaX;
+      block.mesh.position.set(block.x, block.y + BLOCK_HALF, BLOCK_Z + this.depthShiftAt(block.x, block.y));
+    }
+
+    updateSwitch(entry, deltaSeconds, player) {
+      if (entry.cooldown > 0) entry.cooldown -= deltaSeconds;
+      if (entry.kind === 'button') {
+        if (this.isButtonPressed(entry, player)) {
+          if (!entry.isOn) this.setSwitch(entry, true);
+          entry.timeLeft = entry.timer;
+          return;
+        }
+        if (!entry.isOn) return;
+        if (entry.timer <= 0) {
+          this.setSwitch(entry, false);
+          return;
+        }
+      } else if (!entry.isOn || entry.timer <= 0) {
+        return;
+      }
+      // Counting down to switching off, ticking each second
+      entry.timeLeft -= deltaSeconds;
+      const second = Math.ceil(entry.timeLeft);
+      if (second !== entry.lastTick && entry.timeLeft > 0) {
+        entry.lastTick = second;
+        Sfx.timerTick(second <= 1);
+      }
+      if (entry.timeLeft <= 0) this.setSwitch(entry, false);
+    }
+
+    /** The boy, or a crate, standing on a button. */
+    isButtonPressed(entry, player) {
+      const onIt = (x, y, halfWidth) => Math.abs(x - entry.x) <= BUTTON_REACH + halfWidth - 0.2 && Math.abs(y - entry.y) <= STAND_TOLERANCE;
+      if (player && !player.isDefeated && player.isGrounded && onIt(player.x, player.y, PLAYER_HALF)) return true;
+      return this.blocks.some(block => block.isGrounded && onIt(block.x, block.y, BLOCK_HALF));
+    }
+
+    setSwitch(entry, isOn) {
+      entry.isOn = isOn;
+      entry.timeLeft = isOn ? entry.timer : 0;
+      entry.lastTick = Math.ceil(entry.timeLeft);
+      setMeshSprite(entry.mesh, this.switchSprite(entry));
+      if (entry.kind === 'button') Sfx.buttonClick(isOn);
+      else Sfx.leverFlip();
+      const { main } = Art.colorOf(entry.color);
+      if (isOn) this.context.particles.burst(entry.x, entry.y + 0.4, 6, main, 0.8, 0.3);
+    }
+
+    /** The sword throws any lever it hits. */
+    hitInArea({ centerX, centerY, halfWidth, halfHeight }) {
+      let count = 0;
+      this.switches.forEach(entry => {
+        if (entry.kind !== 'lever' || entry.cooldown > 0) return;
+        const overlaps = Math.abs(entry.x - centerX) <= halfWidth + LEVER_HALF
+          && Math.abs(entry.y + LEVER_HEIGHT / 2 - centerY) <= halfHeight + LEVER_HEIGHT / 2;
+        if (!overlaps) return;
+        entry.cooldown = LEVER_COOLDOWN;
+        this.setSwitch(entry, !entry.isOn);
+        count++;
+      });
+      return count;
+    }
+
+    /** Every switch of this colour is on (and there is at least one). */
+    isColorOn(color) {
+      const own = this.switches.filter(entry => entry.color === color);
+      return own.length > 0 && own.every(entry => entry.isOn);
+    }
+
+    updateDoor(door, deltaSeconds, player) {
+      const shouldOpen = this.isColorOn(door.color);
+      if (shouldOpen !== door.isOpen) {
+        door.isOpen = shouldOpen;
+        setMeshSprite(door.beam, this.beamSprite(door.color, shouldOpen));
+        if (shouldOpen && !door.wasEverOpened) Sfx.puzzleSolved();
+        door.wasEverOpened = door.wasEverOpened || shouldOpen;
+        Sfx.gateMove(shouldOpen);
+      }
+      // Coming down, the bars stop above whoever (or whatever) is under them
+      let lowest = door.floor;
+      const under = (left, right) => right > door.x - DOOR_HALF && left < door.x + DOOR_HALF;
+      if (player && !player.isDefeated && under(player.x - PLAYER_HALF, player.x + PLAYER_HALF)
+        && player.y < door.beamBottom && player.y + player.height > door.floor) {
+        lowest = Math.max(lowest, player.y + player.height);
+      }
+      this.blocks.forEach(block => {
+        if (under(block.x - BLOCK_HALF, block.x + BLOCK_HALF) && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor) {
+          lowest = Math.max(lowest, block.y + BLOCK_SIZE);
+        }
+      });
+      const target = door.isOpen ? 0 : Math.max(0, Math.min(door.barsHeight, door.beamBottom - lowest));
+      if (door.shown < target) door.shown = Math.min(target, door.shown + DOOR_CLOSE_SPEED * deltaSeconds);
+      else if (door.shown > target) door.shown = Math.max(target, door.shown - DOOR_OPEN_SPEED * deltaSeconds);
+
+      door.barsSolid.bottom = door.beamBottom - door.shown;
+      door.barsSolid.isGone = door.shown < 0.05;
+      const pixels = Math.round(door.shown / PIXEL_SCALE);
+      if (pixels !== door.shownPixels) {
+        door.shownPixels = pixels;
+        const fresh = Art.paintBars(door.barsPixels, pixels, door.color);
+        const context = door.barsSprite.canvas.getContext('2d');
+        context.clearRect(0, 0, fresh.width, fresh.height);
+        context.drawImage(fresh, 0, 0);
+        door.barsSprite.texture.needsUpdate = true;
+      }
+    }
+
+    dispose() {
+      this.switches.forEach(entry => removeMesh(this.scene, entry.mesh, { disposeGeometry: true }));
+      this.doors.forEach(door => {
+        removeMesh(this.scene, door.bars, { disposeGeometry: true });
+        removeMesh(this.scene, door.beam, { disposeGeometry: true });
+        door.barsSprite.texture.dispose();
+      });
+      this.blocks.forEach(block => removeMesh(this.scene, block.mesh, { disposeGeometry: true }));
+      this.switches = [];
+      this.doors = [];
+      this.blocks = [];
+    }
+  }
+
+  Puzzles.DEFAULT_DOOR_HEIGHT = DEFAULT_DOOR_HEIGHT;
+  Puzzles.BLOCK_SIZE = BLOCK_SIZE;
+  Forest.Puzzles = Puzzles;
+})(window.Forest);

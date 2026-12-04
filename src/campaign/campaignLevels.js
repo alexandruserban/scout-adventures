@@ -128,6 +128,21 @@
           {"x":183.1,"left":177.773,"right":190.071,"phase":1.5,"y":-2.2}
         ],
         "eggs": [],
+        "signs": [
+          {"x":3.9,"y":0,"text":"HIT THE LEVER\nWITH YOUR\nSWORD!","effect":"still"},
+          {"x":16.5,"y":0,"text":"PUSH THE\nCRATE ONTO\nTHE BUTTON","effect":"still"}
+        ],
+        "switches": [
+          {"x":5.6,"y":0,"kind":"lever","color":"red"},
+          {"x":19.4,"y":0,"kind":"button","color":"blue"}
+        ],
+        "doors": [
+          {"x":7.3,"y":0,"color":"red"},
+          {"x":22.8,"y":0,"color":"blue","doorHeight":6}
+        ],
+        "blocks": [
+          {"x":17.6,"y":0}
+        ],
         "enemies": [
           {"kind":"mossling","x":30.961},
           {"kind":"nutling","x":64.8,"allowLedges":false,"y":0.1},

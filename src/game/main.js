@@ -399,6 +399,7 @@
   let alienEggs = null;
   /** Message boards in the background, with messages set in the level editor (see Forest.MessageSigns). */
   let messageSigns = null;
+  let puzzles = null;
   /** Enemies not dropped in yet, in the order the boy will reach them. */
   let pendingEnemies = [];
   let boss = null;
@@ -554,6 +555,11 @@
     messageSigns = new Forest.MessageSigns(stage.scene, level.signs || [], {
       world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     });
+    if (puzzles) puzzles.dispose();
+    puzzles = new Forest.Puzzles({
+      scene: stage.scene, particles, terrain: world.terrain, world: level.id,
+      depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
+    }, level);
     background.setTheme(level.theme);
     stage.scene.background = new THREE.Color(background.topColor);
     // The silent film turns the whole picture black and white, with flickering old-film grain
@@ -1817,6 +1823,7 @@
     });
 
     if (alienEggs && alienEggs.smashInArea(hitArea) > 0) hitStop.trigger(0.05);
+    if (puzzles && puzzles.hitInArea(hitArea) > 0) hitStop.trigger(0.04);
 
     if (world.projectiles.destroyInArea(hitArea) > 0) {
       hitStop.trigger(0.05);
@@ -1978,6 +1985,7 @@
     worldTraps.update(gameDeltaSeconds, player);
     alienEggs.update(gameDeltaSeconds, player);
     messageSigns.update(gameDeltaSeconds, player);
+    puzzles.update(gameDeltaSeconds, player);
     checkPitFall();
     checkStickyWebs();
     if (!player.isDefeated) {

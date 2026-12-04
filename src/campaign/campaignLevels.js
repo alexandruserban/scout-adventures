@@ -141,7 +141,8 @@
           {"x":22.8,"y":0,"color":"blue","doorHeight":6}
         ],
         "blocks": [
-          {"x":17.6,"y":0}
+          {"x":17.6,"y":0},
+          {"x":29,"y":0}
         ],
         "enemies": [
           {"kind":"mossling","x":30.961},

@@ -1838,7 +1838,7 @@
       fields.push(about('A gate is a wall until every switch of its colour is on. 5 high is more than the boy can jump, even off a crate.'));
     }
     if (type === 'block') {
-      fields.push(about('The boy pushes it by walking into it. He can stand on it, it holds floor buttons down and stops fireballs. One that falls down a pit comes back here.'));
+      fields.push(about('The boy pushes it by walking into it. He can stand on it, it holds floor buttons down and stops fireballs. One that falls down a pit, or is smashed with the sword, comes back here.'));
     }
     return fields;
   }

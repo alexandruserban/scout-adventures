@@ -1823,7 +1823,7 @@
     });
 
     if (alienEggs && alienEggs.smashInArea(hitArea) > 0) hitStop.trigger(0.05);
-    if (puzzles && puzzles.hitInArea(hitArea) > 0) hitStop.trigger(0.04);
+    if (puzzles && puzzles.hitInArea(hitArea, player) > 0) hitStop.trigger(0.04);
 
     if (world.projectiles.destroyInArea(hitArea) > 0) {
       hitStop.trigger(0.05);

@@ -304,6 +304,12 @@
       synth.playNoise({ duration: 0.12, filterType: 'lowpass', filterFrequency: 500, endFilterFrequency: 250, volume: 0.07 });
     },
 
+    /** A crate smashed by the sword: a crack and a clatter of splinters. */
+    crateBreak() {
+      synth.playNoise({ duration: 0.25, filterType: 'bandpass', filterFrequency: 1800, endFilterFrequency: 400, resonance: 1.5, volume: 0.22 });
+      synth.playTone({ wave: 'square', frequency: 220, endFrequency: 70, duration: 0.12, volume: 0.1, endVolume: 0.005 });
+    },
+
     /** A crate landing after a drop. */
     crateLand() {
       synth.playTone({ wave: 'sine', frequency: 120, endFrequency: 50, duration: 0.15, volume: 0.25, endVolume: 0.001 });

@@ -8,7 +8,8 @@
  * - A gate (`doors`) opens while every switch of its colour is on, its bars going up into its
  *   beam, and closes again when one goes off (never onto anyone standing under it).
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
- *   down, stop thrown things and fall off edges; one lost down a pit comes back where it started.
+ *   down, stop thrown things and fall off edges. One lost down a pit, or smashed with the sword
+ *   (a way out when one gets stuck), comes back where it started.
  *
  * Gates and crates are solid boxes in the terrain (see Terrain.addSolid), so the boy, crates and
  * thrown things bump into them like walls. Whatever is solved stays solved when the boy falls
@@ -43,6 +44,10 @@
   const BLOCK_MAX_FALL_SPEED = 16;
   /** A crate that drops this far below the grass line is lost down a pit and comes back. */
   const BLOCK_LOST_Y = GROUND_Y - 4;
+  /** A smashed or lost crate is back at its start this long after (once the spot is clear). */
+  const RETURN_SECONDS = 0.5;
+  /** The splinters a smashed crate breaks into, by what it's made of. */
+  const SPLINTER_COLORS = { wood: ['#b07a40', '#7a4f26'], stone: ['#a9aeb8', '#60656e'], metal: ['#a8b0ba', '#5c636c'] };
   /** Seconds between the scraping sounds of a crate being pushed. */
   const PUSH_SOUND_SECONDS = 0.22;
 
@@ -182,7 +187,7 @@
     // ==========================================
     update(deltaSeconds, player) {
       this.pushBlocks(deltaSeconds, player);
-      this.blocks.forEach(block => this.updateBlock(block, deltaSeconds));
+      this.blocks.forEach(block => this.updateBlock(block, deltaSeconds, player));
       this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
       this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player));
     }
@@ -220,7 +225,11 @@
       return to - from;
     }
 
-    updateBlock(block, deltaSeconds) {
+    updateBlock(block, deltaSeconds, player) {
+      if (block.isAway) {
+        this.tryBringBack(block, deltaSeconds, player);
+        return;
+      }
       const support = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
       if (block.isGrounded) {
         if (support && block.y - support.top < 0.06) {
@@ -258,13 +267,50 @@
       this.syncBlock(block, 0);
     }
 
-    /** A crate lost down a pit pops back where it started. */
+    /** Smashed to splinters by the sword: it comes back where it started. */
+    smashBlock(block) {
+      const { particles } = this.context;
+      const centerY = block.y + BLOCK_HALF;
+      const chips = SPLINTER_COLORS[Art.materialOf(this.world)] || SPLINTER_COLORS.wood;
+      particles.burst(block.x, centerY, 14, chips[0], 1.6, 0.6);
+      particles.burst(block.x, centerY, 10, chips[1], 1.3, 0.5);
+      particles.burst(block.x, centerY, 6, '#ffffff', 0.9, 0.3);
+      Sfx.crateBreak();
+      this.returnBlock(block);
+    }
+
+    /** A crate lost down a pit (or smashed) pops back where it started. */
     returnBlock(block) {
+      block.isAway = true;
+      block.awaySeconds = RETURN_SECONDS;
+      block.isGrounded = false;
+      block.velocityY = 0;
+      block.support = null;
+      block.mesh.visible = false;
+      block.solid.isGone = true;
+    }
+
+    /** Back at its start after a moment, once nobody (the boy, another crate) is in the way. */
+    tryBringBack(block, deltaSeconds, player) {
+      block.awaySeconds -= deltaSeconds;
+      if (block.awaySeconds > 0) return;
+      const left = block.startX - BLOCK_HALF;
+      const right = block.startX + BLOCK_HALF;
+      const bottom = block.startY;
+      const top = block.startY + BLOCK_SIZE;
+      const boyInWay = player && !player.isDefeated
+        && player.x + PLAYER_HALF > left && player.x - PLAYER_HALF < right
+        && player.y < top && player.y + player.height > bottom;
+      const crateInWay = this.blocks.some(other => other !== block && !other.isAway
+        && other.x + BLOCK_HALF > left && other.x - BLOCK_HALF < right && other.y < top && other.y + BLOCK_SIZE > bottom);
+      if (boyInWay || crateInWay) return;
+      block.isAway = false;
       block.x = block.startX;
       block.y = block.startY;
-      block.velocityY = 0;
       block.isGrounded = true;
-      block.support = null;
+      block.mesh.visible = true;
+      block.solid.isGone = false;
+      this.syncBlock(block, 0);
       this.context.particles.burst(block.x, block.y + BLOCK_HALF, 14, '#ffffff', 1.2, 0.5);
       this.context.particles.burst(block.x, block.y + BLOCK_HALF, 8, '#ffd84a', 1.0, 0.4);
     }
@@ -323,9 +369,23 @@
       if (isOn) this.context.particles.burst(entry.x, entry.y + 0.4, 6, main, 0.8, 0.3);
     }
 
-    /** The sword throws any lever it hits. */
-    hitInArea({ centerX, centerY, halfWidth, halfHeight }) {
+    /**
+     * The sword throws any lever it hits, and smashes any crate (it comes back where it started),
+     * except the one the boy stands on.
+     * @param {object} hitArea
+     * @param {object} [player] the boy (the crate under his feet isn't hit)
+     */
+    hitInArea({ centerX, centerY, halfWidth, halfHeight }, player = null) {
       let count = 0;
+      const standingOn = player && player.isGrounded ? player.groundSurface : null;
+      this.blocks.forEach(block => {
+        if (block.isAway || block.solid === standingOn) return;
+        const overlaps = Math.abs(block.x - centerX) <= halfWidth + BLOCK_HALF
+          && Math.abs(block.y + BLOCK_HALF - centerY) <= halfHeight + BLOCK_HALF;
+        if (!overlaps) return;
+        this.smashBlock(block);
+        count++;
+      });
       this.switches.forEach(entry => {
         if (entry.kind !== 'lever' || entry.cooldown > 0) return;
         const overlaps = Math.abs(entry.x - centerX) <= halfWidth + LEVER_HALF
@@ -361,7 +421,7 @@
         lowest = Math.max(lowest, player.y + player.height);
       }
       this.blocks.forEach(block => {
-        if (under(block.x - BLOCK_HALF, block.x + BLOCK_HALF) && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor) {
+        if (!block.isAway && under(block.x - BLOCK_HALF, block.x + BLOCK_HALF) && block.y < door.beamBottom && block.y + BLOCK_SIZE > door.floor) {
           lowest = Math.max(lowest, block.y + BLOCK_SIZE);
         }
       });

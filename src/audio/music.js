@@ -11,6 +11,8 @@
   const SOUNDTRACK_URL = 'soundtrack.mp3';
   const SOUNDTRACK_VOLUME = 0.55;
   const LEVEL_TRACK_VOLUME = 0.6;
+  /** Under a narrated story page the music plays at this share of its volume. */
+  const DUCKED_SHARE = 0.2;
 
   /** Which file in src/level-soundtrack each world (theme id) plays. */
   const LEVEL_TRACK_BY_THEME = Object.freeze({
@@ -176,6 +178,8 @@
       this.levelLoop = null;
       /** Why everything is silenced right now ('background', 'pause'); it plays again once none are left. */
       this.quietReasons = new Set();
+      /** Share of the usual volume the music plays at (turned down under a narrated story page). */
+      this.duck = 1;
     }
 
     /** Switch to a world's soundtrack (theme id); restarts the music if it's playing. */
@@ -201,7 +205,7 @@
       try {
         // Boss themes are written to end on the bar line, so they repeat without a pause
         this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, bossSong ? { loopGap: 0 } : undefined);
-        this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME);
+        this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.duck);
         this.levelLoop.start();
         return true;
       } catch (error) {
@@ -250,7 +254,7 @@
 
       this.soundtrack.currentTime = 0;
       this.soundtrack.muted = synth.muted;
-      this.soundtrack.volume = SOUNDTRACK_VOLUME;
+      this.soundtrack.volume = SOUNDTRACK_VOLUME * this.duck;
       const playPromise = this.soundtrack.play();
       if (playPromise) {
         playPromise.catch(error => {
@@ -281,8 +285,15 @@
         this.soundtrack.muted = muted;
       }
       if (this.levelLoop) {
-        this.levelLoop.setMuted(muted, LEVEL_TRACK_VOLUME);
+        this.levelLoop.setMuted(muted, LEVEL_TRACK_VOLUME * this.duck);
       }
+    }
+
+    /** Turn the music down (true) while a story page is read aloud, or back up (false). */
+    setDucked(ducked) {
+      this.duck = ducked ? DUCKED_SHARE : 1;
+      if (this.soundtrack) this.soundtrack.volume = SOUNDTRACK_VOLUME * this.duck;
+      if (this.levelLoop) this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.duck);
     }
 
     /** The app went to the background (true) or came back (false): music and sounds freeze meanwhile. */

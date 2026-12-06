@@ -2,7 +2,8 @@
  * Full-screen loading card. It is in index.html from the start, so it shows while the scripts load
  * and paint their sprites (finishBoot hides it), and comes back each time a level is built (run).
  * It also tells the story: the start of a level waits on its story page until the player is ready,
- * and showStory puts up the end-of-level page between levels.
+ * and showStory puts up the end-of-level page between levels. A narrated page (a voice from
+ * Forest.StoryVoices) plays its clip and types each word as it is spoken, with the music turned down.
  */
 (function (Forest) {
   const screen = document.getElementById('loading-screen');
@@ -57,13 +58,15 @@
   let pendingContinue = null;
   /** The story being typed out: its paragraphs and how far it has got (null once it's all shown). */
   let typing = null;
+  /** The voice reading the page out ({ audio, lettersAt(seconds), isLeading, timer }), or null. */
+  let narration = null;
 
   function randomTip() {
     return `TIP: ${TIPS[Math.floor(Math.random() * TIPS.length)]}`;
   }
 
   /** Fill in the card. A story (paragraphs) takes the place of the subtitle and the tip. */
-  function setText({ icon = '', heading = '', title = '', subtitle = '', note = '', story = null }) {
+  function setText({ icon = '', heading = '', title = '', subtitle = '', note = '', story = null, voice = null }) {
     iconElement.textContent = icon;
     iconElement.style.display = icon ? '' : 'none';
     headingElement.textContent = heading;
@@ -73,6 +76,7 @@
     subtitleElement.style.display = hasStory && !note ? 'none' : '';
     if (hasStory && note) subtitleElement.innerHTML = `<span class="loading-note">${note}</span>`;
     stopTyping();
+    stopNarration();
     storyElement.replaceChildren(...(hasStory ? story.map(text => {
       // Each paragraph is the part typed so far and the rest, which is invisible but already takes
       // its space, so the lines wrap the same as they will in the end and nothing jumps around
@@ -86,7 +90,10 @@
     }) : []));
     storyElement.style.display = hasStory ? '' : 'none';
     storyElement.scrollTop = 0;
-    if (hasStory) startTyping(story);
+    if (hasStory) {
+      if (voice) startNarration(voice, story);
+      startTyping(story);
+    }
     tipElement.textContent = hasStory ? '' : randomTip();
     tipElement.style.display = hasStory ? 'none' : '';
   }
@@ -104,16 +111,95 @@
     const stopFollowing = () => { follow = false; };
     storyElement.addEventListener('wheel', stopFollowing, { once: true, passive: true });
     storyElement.addEventListener('touchmove', stopFollowing, { once: true, passive: true });
-    const startedAt = Date.now();
     typing = {
       paragraphs,
       shown: 0,
+      startedAt: Date.now(),
       timer: setInterval(() => {
-        showLetters(Math.min(total, Math.floor((Date.now() - startedAt) / TYPE_MS_PER_LETTER)), follow);
+        // Read aloud, it keeps up with the voice; otherwise it types at its own steady pace
+        const count = narration && narration.isLeading
+          ? narration.lettersAt(narration.audio.currentTime)
+          : Math.floor((Date.now() - typing.startedAt) / TYPE_MS_PER_LETTER);
+        showLetters(Math.min(total, count), follow);
         if (typing && typing.shown >= total) stopTyping();
       }, TYPE_TICK_MS),
       stopFollowing
     };
+  }
+
+  /**
+   * Where the typing should be `seconds` into the voice: each word appears as it is spoken.
+   * `words` are [start, end] times, one for each word of the paragraphs in order (null if they
+   * don't match the text, so the page types at its own pace).
+   */
+  function voiceTimeline(story, words) {
+    const spans = [];
+    let base = 0;
+    story.forEach(text => {
+      for (const match of text.matchAll(/\S+/g)) spans.push({ from: base + match.index, to: base + match.index + match[0].length });
+      base += text.length;
+    });
+    if (!Array.isArray(words) || words.length !== spans.length) return null;
+    spans.forEach((span, index) => { [span.start, span.end] = words[index]; });
+    let at = 0;
+    return seconds => {
+      // Usually just after where it was last time (the voice only goes forward)
+      if (at >= spans.length || spans[at].start > seconds) at = 0;
+      while (at + 1 < spans.length && spans[at + 1].start <= seconds) at++;
+      const span = spans[at];
+      if (seconds < span.start) return 0;
+      const share = Math.min(1, (seconds - span.start) / Math.max(0.05, span.end - span.start));
+      return Math.round(span.from + (span.to - span.from) * share);
+    };
+  }
+
+  /**
+   * Play a story page's voice (unless the sound is off). If it can't play, or stops early, the
+   * typing carries on at its own pace from where it got to.
+   */
+  function startNarration(voice, story) {
+    const Synth = Forest.Synth;
+    if (!voice.src || (Synth && Synth.muted)) return;
+    let audio;
+    try {
+      audio = new Audio(voice.src);
+    } catch (error) {
+      return;
+    }
+    const lettersAt = voiceTimeline(story, voice.words);
+    narration = { audio, lettersAt, isLeading: Boolean(lettersAt), timer: null };
+    const current = narration;
+    const letGo = () => {
+      if (narration !== current) return;
+      // The typing takes over from where the voice got it to
+      if (current.isLeading && typing) typing.startedAt = Date.now() - typing.shown * TYPE_MS_PER_LETTER;
+      current.isLeading = false;
+    };
+    audio.addEventListener('error', letGo);
+    audio.addEventListener('ended', () => {
+      letGo();
+      if (narration === current) Forest.Music.setDucked(false);
+    });
+    const played = audio.play();
+    if (played) played.catch(letGo);
+    Forest.Music.setDucked(true);
+    // Follow the sound button, and hold still while the app is in the background
+    current.timer = setInterval(() => {
+      if (!Synth) return;
+      audio.muted = Synth.muted;
+      if (Synth.backgrounded && !audio.paused) audio.pause();
+      else if (!Synth.backgrounded && audio.paused && !audio.ended && current.isLeading) audio.play().catch(letGo);
+    }, TYPE_TICK_MS * 4);
+  }
+
+  /** Silence the voice (the page is turned or the screen goes away). */
+  function stopNarration() {
+    if (!narration) return;
+    clearInterval(narration.timer);
+    narration.audio.pause();
+    narration.audio.removeAttribute('src');
+    narration = null;
+    Forest.Music.setDucked(false);
   }
 
   /** Show the first `count` letters of the story. */
@@ -231,6 +317,7 @@
   function hide() {
     hideContinue();
     stopTyping();
+    stopNarration();
     screen.classList.add('hiding');
     hideTimer = setTimeout(() => {
       screen.style.display = 'none';
@@ -248,6 +335,7 @@
    * @param {string} [options.subtitle] its flavour text
    * @param {string} [options.note] an extra highlighted line (e.g. a difficulty change)
    * @param {string[]} [options.story] story paragraphs; the screen then waits for the player once loaded
+   * @param {{src:string, words:Array}} [options.voice] the page read aloud (an entry of Forest.StoryVoices)
    * @param {number} [options.minSeconds] the screen stays up at least this long
    * @param {() => void} options.build does the (synchronous) work; runs once the screen is painted
    * @param {() => void} [options.onReady] called as the screen starts fading out
@@ -282,7 +370,7 @@
   /**
    * A story page with a button (e.g. the end of a level). The screen stays up afterwards:
    * `onContinue` usually starts the next run(), or calls hide().
-   * @param {{icon?:string, heading?:string, title:string, story:string[], buttonLabel:string, onContinue:() => void}} page
+   * @param {{icon?:string, heading?:string, title:string, story:string[], voice?:object, buttonLabel:string, onContinue:() => void}} page
    */
   function showStory({ buttonLabel, onContinue, ...text }) {
     ++loadToken;

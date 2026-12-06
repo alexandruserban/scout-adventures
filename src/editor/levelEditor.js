@@ -809,6 +809,12 @@
   const storyStartInput = document.getElementById('story-start');
   const storyEndInput = document.getElementById('story-end');
 
+  /** A recorded voice for this level's start or end page (see Forest.StoryVoices): its words are what the page shows. */
+  function voiceFor(part) {
+    const voice = (Forest.StoryVoices || {})[`${part}-${state.index + 1}`];
+    return voice && Array.isArray(voice.paragraphs) && voice.paragraphs.length ? voice : null;
+  }
+
   /** The story the game builds for this level (its place, its world, the world before it, its boss). */
   function usualStory() {
     const position = state.index;
@@ -826,7 +832,16 @@
 
   function refreshStoryPanel() {
     const usual = usualStory();
-    [[storyStartInput, 'storyStart'], [storyEndInput, 'storyEnd']].forEach(([input, key]) => {
+    [[storyStartInput, 'storyStart', 'start'], [storyEndInput, 'storyEnd', 'end']].forEach(([input, key, part]) => {
+      // A recorded page shows what the voice says (re-record it, then run tools/storyVoice.py, to change it)
+      const voice = voiceFor(part);
+      input.disabled = Boolean(voice);
+      input.title = voice ? `🔊 Read aloud from ${voice.src}: the page shows these words.` : '';
+      if (voice) {
+        input.value = '';
+        input.placeholder = fromParagraphs([`🔊 RECORDED (${voice.src})`, ...voice.paragraphs]);
+        return;
+      }
       if (document.activeElement !== input) input.value = fromParagraphs(level()[key]);
       input.placeholder = fromParagraphs(usual[key]);
     });

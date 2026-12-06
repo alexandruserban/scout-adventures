@@ -606,8 +606,10 @@
     levelMonstersDefeated = 0;
     perfectBonusesShown = false;
     const worldTheme = course || Levels.themes[runOrder[index]];
-    // A new level opens with its part of the story (a retry goes straight back in)
-    const story = course ? null : Forest.Story.levelStart({
+    // A new level opens with its part of the story (a retry goes straight back in); a narrated
+    // page shows the words its voice speaks
+    const voice = course ? null : storyVoice('start', index);
+    const story = course ? null : voice ? voice.paragraphs : Forest.Story.levelStart({
       position: index,
       total: runOrder.length,
       worldId: worldTheme.id,
@@ -621,6 +623,7 @@
       title: worldTheme.name,
       subtitle: worldTheme.flavor,
       story,
+      voice,
       // Every world warns about its own trap
       note: [note, worldTheme.trapHint ? `⚠ ${worldTheme.trapHint}` : ''].filter(Boolean).join('<br>'),
       minSeconds: course ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
@@ -1399,6 +1402,18 @@
    * The level's part of the story once its shard is won back (after the last level, the finale),
    * on the loading screen with the game paused. Moving on starts the next level, or the victory screen.
    */
+  /**
+   * The recorded voice for a campaign level's start or end page (see Forest.StoryVoices and
+   * tools/storyVoice.py), or null.
+   * @param {'start'|'end'} part
+   * @param {number} index the level's place (0 = first)
+   */
+  function storyVoice(part, index) {
+    const voices = Forest.StoryVoices || {};
+    const voice = isCampaign ? voices[`${part}-${index + 1}`] : null;
+    return voice && Array.isArray(voice.paragraphs) && voice.paragraphs.length ? voice : null;
+  }
+
   function showLevelEndStory() {
     arenaState = ArenaState.STORY;
     if (isTestLevel || isCampaignTest) {
@@ -1407,15 +1422,17 @@
     }
     const total = runOrder.length;
     const isLast = levelIndex === total - 1;
+    const voice = storyVoice('end', levelIndex);
     Forest.Game.setPaused(true, 'loading');
     Forest.LoadingScreen.showStory({
       icon: '✨',
       heading: `SHARD ${levelIndex + 1} OF ${total} RECOVERED!`,
       title: level.name,
-      story: Forest.Story.levelEnd({
+      story: voice ? voice.paragraphs : Forest.Story.levelEnd({
         position: levelIndex, total, worldId: level.id, bossName,
         custom: isCampaign && campaignLevels[levelIndex] ? campaignLevels[levelIndex].storyEnd : null
       }),
+      voice,
       buttonLabel: isLast ? 'THE END ▶' : 'NEXT WORLD ▶',
       onContinue: () => {
         // The next level's loading takes the screen over (and keeps the game paused)

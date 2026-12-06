@@ -12,7 +12,7 @@
  *   (a way out when one gets stuck), comes back where it started.
  *
  * Gates and crates are solid boxes in the terrain (see Terrain.addSolid), so the boy, crates and
- * thrown things bump into them like walls, and closed gates keep monsters on their own side (stopMonster; monsters pass through crates). Whatever is solved stays solved when the boy falls
+ * thrown things bump into them like walls, and monsters are kept on their own side (stopMonster). Whatever is solved stays solved when the boy falls
  * down a pit and climbs back out.
  *
  *   const puzzles = new Forest.Puzzles({ scene, particles, terrain, world, depthShiftAt }, level);
@@ -73,7 +73,7 @@
   const LEVER_HALF = (Art.LEVER_SIZE.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
   const LEVER_HEIGHT = Art.LEVER_SIZE.height * PIXEL_SCALE * SWITCH_SCALE;
 
-  /** How much of a monster's picture width counts as its body, each side, against gates. */
+  /** How much of a monster's picture width counts as its body, each side, against gates and crates. */
   const MONSTER_HALF_SHARE = 0.3;
   /** A wall's top this little above the feet doesn't stop them. */
   const WALL_STEP = 0.02;
@@ -184,7 +184,7 @@
       const block = {
         x: spot.x, y, startX: spot.x, startY: y,
         velocityY: 0, isGrounded: true, support: null, mesh,
-        solid: this.terrain.addSolid({ left: 0, right: 0, bottom: 0, top: 0, standable: true, carries: true })
+        solid: this.terrain.addSolid({ left: 0, right: 0, bottom: 0, top: 0, standable: true, carries: true, isCrate: true })
       };
       this.syncBlock(block, 0);
       return block;
@@ -194,21 +194,27 @@
     // Every frame
     // ==========================================
     update(deltaSeconds, player, enemies = []) {
-      this.pushBlocks(deltaSeconds, player);
+      this.pushBlocks(deltaSeconds, player, enemies);
       this.blocks.forEach(block => this.updateBlock(block, deltaSeconds, player));
       this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
       this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player, enemies));
     }
 
-    /** Every solid piece a monster can't walk or fly through: gates (bars and beam). Crates don't count: monsters pass through them. */
+    /** The crates in play, as solid boxes ({left, right, bottom, top}): they hold pop-up spikes down. */
+    crateBoxes() {
+      return this.blocks.filter(block => !block.isAway).map(block => block.solid);
+    }
+
+    /** Every solid piece a monster can't walk or fly through: gates (bars and beam) and crates. */
     walls() {
       const walls = [];
       this.doors.forEach(door => walls.push(door.beamSolid, door.barsSolid));
+      this.blocks.forEach(block => walls.push(block.solid));
       return walls.filter(wall => !wall.isGone);
     }
 
     /**
-     * A monster that just moved from fromX into a closed gate stops at its side and
+     * A monster that just moved from fromX into a closed gate or a crate stops at its side and
      * turns round (its patrol heads back the other way). Flyers above a gate pass over it.
      */
     stopMonster(enemy, fromX) {
@@ -223,7 +229,7 @@
         if (x > fromX && fromX + halfWidth <= wall.left + WALL_STEP && x + halfWidth > wall.left) x = wall.left - halfWidth;
         else if (x < fromX && fromX - halfWidth >= wall.right - WALL_STEP && x - halfWidth < wall.right) x = wall.right + halfWidth;
       });
-      // One that ended up overlapping a gate (dropped in on it) is put out on the side its middle is on
+      // One that ended up overlapping a gate or crate (dropped in on it) is put out on the side its middle is on
       this.walls().forEach(wall => {
         if (wall.top <= feet + WALL_STEP || wall.bottom >= feet + height) return;
         if (x + halfWidth <= wall.left || x - halfWidth >= wall.right) return;
@@ -242,8 +248,11 @@
       }
     }
 
-    /** Walking into the side of a crate on the ground pushes it along, and him with it. */
-    pushBlocks(deltaSeconds, player) {
+    /**
+     * Walking into the side of a crate on the ground pushes it along, and him with it. A monster
+     * right in front of it stops it (it can't be shoved along by the crate).
+     */
+    pushBlocks(deltaSeconds, player, enemies = []) {
       if (this.pushSoundSeconds > 0) this.pushSoundSeconds -= deltaSeconds;
       if (!player || player.isDefeated || player.isIncapacitated || !player.isGrounded) return;
       const direction = player.steerDirection ? player.steerDirection() : 0;
@@ -256,7 +265,7 @@
           && player.y < candidate.y + BLOCK_SIZE - 0.05 && player.y + player.height > candidate.y + 0.05;
       });
       if (!block) return;
-      const moved = this.slideBlock(block, direction * PUSH_SPEED * deltaSeconds);
+      const moved = this.slideBlock(block, this.clearOfMonsters(block, direction * PUSH_SPEED * deltaSeconds, enemies));
       if (Math.abs(moved) < 1e-4) return;
       player.x += moved;
       player.facing = direction;
@@ -264,6 +273,25 @@
         this.pushSoundSeconds = PUSH_SOUND_SECONDS;
         Sfx.cratePush();
       }
+    }
+
+    /** How far of dx a crate can be pushed before it runs into a monster's body. */
+    clearOfMonsters(block, dx, enemies) {
+      let allowed = dx;
+      enemies.forEach(enemy => {
+        if (!enemy || enemy.isGone || !Number.isFinite(enemy.x)) return;
+        const halfWidth = (enemy.width || 1) * MONSTER_HALF_SHARE;
+        const height = enemy.height || 1;
+        if (enemy.y >= block.y + BLOCK_SIZE - WALL_STEP || enemy.y + height <= block.y + WALL_STEP) return;
+        if (dx > 0) {
+          const gap = (enemy.x - halfWidth) - (block.x + BLOCK_HALF);
+          if (gap > -BLOCK_HALF) allowed = Math.min(allowed, Math.max(0, gap));
+        } else {
+          const gap = (block.x - BLOCK_HALF) - (enemy.x + halfWidth);
+          if (gap > -BLOCK_HALF) allowed = Math.max(allowed, -Math.max(0, gap));
+        }
+      });
+      return allowed;
     }
 
     /** Move a crate sideways as far as it can go (ground walls, gates and other crates stop it). */

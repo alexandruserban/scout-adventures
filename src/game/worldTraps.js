@@ -114,7 +114,17 @@
       return this.add(mesh, x, y, z);
     }
 
+    /**
+     * Standing on a crate, up above a trap that comes out of the ground (`fromGround`): out of its
+     * reach. Traps that come from above or swing through the air still get him.
+     */
+    isLiftedClear(player) {
+      const under = player.groundSurface;
+      return Boolean(this.fromGround && player.isGrounded && under && under.isCrate && under.top > this.top + 0.05);
+    }
+
     hurt(player, fromX = this.x) {
+      if (this.isLiftedClear(player)) return;
       player.takeDamage(1, fromX);
     }
 
@@ -203,6 +213,7 @@
   class Flytrap extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.openSprite = pixelSprite('flytrap-open', FLYTRAP_OPEN, FLYTRAP_PALETTE);
       this.shutSprite = pixelSprite('flytrap-shut', FLYTRAP_SHUT, FLYTRAP_PALETTE);
       this.mesh = this.addSprite(this.shutSprite, 1.4, this.x, this.top - 0.05);
@@ -353,6 +364,8 @@
   class Column extends Trap {
     constructor(context, spot, kind) {
       super(context, spot);
+      // A geyser or laser blasts up out of the ground (a thundercloud and a tractor beam come from above)
+      this.fromGround = kind === 'geyser' || kind === 'laserGate';
       this.kind = kind;
       this.style = COLUMN_STYLES[kind];
       const [shortest, longest] = this.style.period;
@@ -479,6 +492,7 @@
   class Quicksand extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.from = this.x;
       this.to = this.x + QUICKSAND_WIDTH;
       const centerX = (this.from + this.to) / 2;
@@ -535,6 +549,7 @@
   class Jawbreaker extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.minX = Math.max(this.left + 0.8, this.x - JAWBREAKER_RANGE);
       this.maxX = Math.min(this.right - 0.8, this.x + JAWBREAKER_RANGE);
       this.ballX = this.minX + (this.maxX - this.minX) * this.phase;
@@ -624,6 +639,7 @@
   class CrystalArc extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.period = 3.0 + this.phase * 0.6;
       const pylon = pixelSprite('pylon', PYLON_ROWS, PYLON_PALETTE);
       this.addSprite(pylon, 1.5, this.x, this.top - 0.05);
@@ -1070,6 +1086,7 @@
   class StoveBurner extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.period = 3.4 + this.phase * 0.6;
       this.from = this.x;
       this.to = this.x + BURNER_WIDTH;
@@ -1124,6 +1141,7 @@
   class Speaker extends Trap {
     constructor(context, spot) {
       super(context, spot);
+      this.fromGround = true;
       this.period = 2.8 + this.phase * 0.6;
       this.box = this.addSprite(pixelSprite('speaker', SPEAKER_ROWS, SPEAKER_PALETTE), 1.4, this.x, this.top - 0.05);
       this.wave = this.addSprite(pixelSprite('wave', WAVE_ROWS, { p: '#ff4fd8' }), 1.6, this.x, this.top);

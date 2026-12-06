@@ -2,6 +2,7 @@
  * Spike traps: rows of metal spikes hidden in the ground that rattle as a warning, snap up, stay
  * out for a moment and sink back again, each on its own clock. Touching them while they are out
  * costs a heart and throws the boy clear. A dark slot in the grass shows where each one hides.
+ * A crate pushed onto a trap holds its spikes down, and standing on a crate is out of their reach.
  */
 (function (Forest) {
   const { PIXEL_SCALE, GROUND_Y } = Forest.Config;
@@ -33,6 +34,8 @@
   const HURT_FROM = 0.6;
   const HURT_INSET = 0.12;
   const FOOT_HALF_WIDTH = 0.22;
+  /** A crate whose bottom is this close to a trap's ground line is sitting on it. */
+  const CRATE_ON_TRAP = 0.15;
   /** Only traps this close to the boy make a sound when they snap up. */
   const HEARING_DISTANCE = 12;
 
@@ -111,16 +114,20 @@
      * Work the traps and hurt the boy if he's on one that's out.
      * @param {number} deltaSeconds
      * @param {object} player
+     * @param {Array<{left:number, right:number, bottom:number}>} [crates] crates in play (see Puzzles.crateBoxes)
      */
-    update(deltaSeconds, player) {
+    update(deltaSeconds, player, crates = []) {
       this.time += deltaSeconds;
       this.traps.forEach(trap => {
         const cycle = ((this.time / trap.period + trap.phase) % 1 + 1) % 1;
-        trap.raised = raisedAt(cycle);
+        // A crate sitting on it holds the spikes down
+        const isJammed = crates.some(crate => crate.right > trap.left + HURT_INSET && crate.left < trap.right - HURT_INSET
+          && Math.abs(crate.bottom - trap.top) < CRATE_ON_TRAP);
+        trap.raised = isJammed ? 0 : raisedAt(cycle);
         const isOut = trap.raised >= 1;
         if (isOut && !trap.wasOut && Math.abs(player.x - trap.centerX) < HEARING_DISTANCE) Sfx.spikesUp();
         trap.wasOut = isOut;
-        trap.isRattling = cycle >= WARN && cycle < RISE;
+        trap.isRattling = !isJammed && cycle >= WARN && cycle < RISE;
         if (this.isHurting(trap, player)) player.takeDamage(1, trap.centerX);
       });
       this.sync();
@@ -128,6 +135,9 @@
 
     isHurting(trap, player) {
       if (player.isDefeated || trap.raised < HURT_FROM) return false;
+      // Standing on a crate lifts him clear of them
+      const under = player.groundSurface;
+      if (player.isGrounded && under && under.isCrate && under.top > trap.top + 0.05) return false;
       const overlaps = player.x + FOOT_HALF_WIDTH > trap.left + HURT_INSET && player.x - FOOT_HALF_WIDTH < trap.right - HURT_INSET;
       const tipY = trap.top + trap.spikeHeight * trap.raised - 0.1;
       return overlaps && player.y < tipY && player.y > trap.top - 0.3;

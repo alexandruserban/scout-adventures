@@ -313,7 +313,8 @@
       this.animationFrame = 0;
       this.bodyMesh.rotation.z = 0;
       this.showAttackFrame(0);
-      // The swoosh plays on the swing frame, not on the button press
+      // The swoosh plays on the swing frame, not on the button press; now and then he shouts too
+      if (Forest.HeroVoice) Forest.HeroVoice.onAttack();
     }
 
     jumpFromGround() {

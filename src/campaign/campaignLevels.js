@@ -116,6 +116,7 @@
           {"x":273.3,"width":1.933,"period":3.471,"phase":0.15,"y":0.958}
         ],
         "specialTraps": [
+          {"x":37.574,"height":0,"left":26.671,"right":41.087,"phase":0.082},
           {"x":59.127,"height":0,"left":57.062,"right":65.94,"phase":0.243},
           {"x":161.2,"left":159.101,"right":171.378,"phase":0.298,"y":0},
           {"x":176.5,"left":177.773,"right":190.071,"phase":1,"y":-2.2},
@@ -127,22 +128,6 @@
           {"x":183.1,"left":177.773,"right":190.071,"phase":1.5,"y":-2.2}
         ],
         "eggs": [],
-        "signs": [
-          {"x":3.9,"y":0,"text":"HIT THE LEVER\nWITH YOUR\nSWORD!","effect":"still"},
-          {"x":16.5,"y":0,"text":"PUSH THE\nCRATE ONTO\nTHE BUTTON","effect":"still"}
-        ],
-        "switches": [
-          {"x":5.6,"y":0,"kind":"lever","color":"red"},
-          {"x":19.4,"y":0,"kind":"button","color":"blue"}
-        ],
-        "doors": [
-          {"x":7.3,"y":0,"color":"red"},
-          {"x":22.8,"y":0,"color":"blue","doorHeight":6}
-        ],
-        "blocks": [
-          {"x":17.6,"y":0},
-          {"x":29,"y":0}
-        ],
         "enemies": [
           {"kind":"mossling","x":30.961},
           {"kind":"nutling","x":64.8,"allowLedges":false,"y":0.1},
@@ -463,7 +448,19 @@
           {"x":303.406,"y":4.622}
         ],
         "arena": {"start":322.828,"end":344.828},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "signs": [],
+        "switches": [
+          {"x":11.3,"y":0,"kind":"lever","color":"red"}
+        ],
+        "blocks": [
+          {"x":6,"y":0},
+          {"x":34,"y":0}
+        ],
+        "doors": [
+          {"x":28.9,"y":0,"color":"red"}
+        ],
+        "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."]
       },
       {
         "world": "candy",
@@ -4075,7 +4072,10 @@
           {"x":277.333,"y":0}
         ],
         "arena": {"start":312,"end":334},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "signs": [
+          {"x":5.8,"y":0,"text":"Follow the white 'abbit","effect":"still"}
+        ]
       },
       {
         "world": "fae",
@@ -5525,7 +5525,7 @@
           {"kind":"glitchcat","x":41.672},
           {"kind":"mutant","x":56.709,"power":7},
           {"kind":"glitchcat","x":63.378},
-          {"kind":"glitchcat","x":85.454,"allowLedges":true},
+          {"kind":"glitchcat","x":85.4,"allowLedges":true,"y":5.9},
           {"kind":"mutant","x":90.339,"power":7,"allowLedges":false},
           {"kind":"mutant","x":97.599,"power":7},
           {"kind":"mutant","x":113.817,"power":7},
@@ -5865,7 +5865,8 @@
           {"x":282.464,"y":1.977}
         ],
         "arena": {"start":317.772,"end":339.772},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "signs": []
       },
       {
         "world": "clockwork",
@@ -6696,7 +6697,8 @@
           {"x":276.393,"y":6.317}
         ],
         "arena": {"start":301,"end":323},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "signs": []
       },
       {
         "world": "rift",
@@ -7565,7 +7567,8 @@
           {"x":275.414,"y":5.201}
         ],
         "arena": {"start":300,"end":322},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "signs": []
       },
       {
         "world": "noir",

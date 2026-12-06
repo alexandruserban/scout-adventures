@@ -36,14 +36,16 @@
   // Volumes (kept between visits)
   // ==========================================
   const VOLUME_KEYS = { music: 'pixelScott.volume.music', sound: 'pixelScott.volume.sound' };
+  /** Volumes until the player sets their own. */
+  const DEFAULT_VOLUMES = { music: 0.5, sound: 0.8 };
 
   function savedVolume(kind) {
     try {
       const value = localStorage.getItem(VOLUME_KEYS[kind]);
-      const number = value === null ? 1 : Number(value);
-      return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : 1;
+      const number = value === null ? DEFAULT_VOLUMES[kind] : Number(value);
+      return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : DEFAULT_VOLUMES[kind];
     } catch (error) {
-      return 1;
+      return DEFAULT_VOLUMES[kind];
     }
   }
 

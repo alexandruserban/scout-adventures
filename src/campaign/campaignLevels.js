@@ -45,7 +45,6 @@
           {"x":246.04,"y":0,"width":2.4,"essential":true,"move":{"dx":5.405,"dy":0,"period":4.492,"phase":0.047}},
           {"x":295.972,"y":0.958,"width":2.4,"essential":true,"move":{"dx":5.12,"dy":0,"period":4.392,"phase":0.175}},
           {"x":8.095,"y":1.559,"width":2.533},
-          {"x":17.446,"y":1.707,"width":2.937},
           {"x":32.134,"y":1.797,"width":2.751},
           {"x":86.654,"y":1.691,"width":3.006},
           {"x":100.065,"y":1.5,"width":2.5},
@@ -109,14 +108,15 @@
           {"x":231.1,"y":3.5,"width":2.5},
           {"x":216.7,"y":3.9,"width":1.262,"essential":true,"heart":true},
           {"x":175.9,"y":-2.2,"width":9.1},
-          {"x":259.3,"y":5.6,"width":3.6,"bouncy":true,"bounce":2}
+          {"x":259.3,"y":5.6,"width":3.6,"bouncy":true,"bounce":2},
+          {"x":21.8,"y":6.5,"width":2.751,"island":true},
+          {"x":42.7,"y":7.7,"width":2.751,"island":true}
         ],
         "traps": [
           {"x":75.9,"width":1.62,"period":3.257,"phase":0.448,"y":0},
           {"x":273.3,"width":1.933,"period":3.471,"phase":0.15,"y":0.958}
         ],
         "specialTraps": [
-          {"x":37.574,"height":0,"left":26.671,"right":41.087,"phase":0.082},
           {"x":59.127,"height":0,"left":57.062,"right":65.94,"phase":0.243},
           {"x":161.2,"left":159.101,"right":171.378,"phase":0.298,"y":0},
           {"x":176.5,"left":177.773,"right":190.071,"phase":1,"y":-2.2},
@@ -155,9 +155,6 @@
           {"x":8.662,"y":2.159},
           {"x":9.362,"y":2.159},
           {"x":10.062,"y":2.159},
-          {"x":18.215,"y":2.307},
-          {"x":18.915,"y":2.307},
-          {"x":19.615,"y":2.307},
           {"x":32.81,"y":2.397},
           {"x":33.51,"y":2.397},
           {"x":34.21,"y":2.397},
@@ -293,10 +290,6 @@
           {"x":107.85,"y":8.1},
           {"x":105.65,"y":9.6},
           {"x":106.35,"y":9.6},
-          {"x":13.32,"y":0.8},
-          {"x":14.79,"y":2.279},
-          {"x":16.26,"y":0.8},
-          {"x":23.198,"y":0.8},
           {"x":25.185,"y":2.641},
           {"x":27.171,"y":0.8},
           {"x":44.3,"y":2.5},
@@ -432,7 +425,6 @@
           {"x":149.5,"y":10.5}
         ],
         "heartSpots": [
-          {"x":35.87,"y":0},
           {"x":57.4,"y":3.2},
           {"x":73.5,"y":-0.1},
           {"x":101.038,"y":5.923},
@@ -451,14 +443,15 @@
         "playerStartX": 2,
         "signs": [],
         "switches": [
-          {"x":11.3,"y":0,"kind":"lever","color":"red"}
+          {"x":18.3,"y":0,"kind":"lever","color":"red"},
+          {"x":39.7,"y":0,"kind":"button","color":"blue"}
         ],
         "blocks": [
-          {"x":6,"y":0},
           {"x":34,"y":0}
         ],
         "doors": [
-          {"x":28.9,"y":0,"color":"red"}
+          {"x":23,"y":0,"color":"red"},
+          {"x":44,"y":1.014,"color":"blue"}
         ],
         "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."]
       },

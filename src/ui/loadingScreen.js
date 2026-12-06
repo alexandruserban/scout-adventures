@@ -170,6 +170,7 @@
       return;
     }
     const lettersAt = voiceTimeline(story, voice.words);
+    if (Synth) audio.volume = Synth.volume;
     narration = { audio, lettersAt, isLeading: Boolean(lettersAt), timer: null };
     const current = narration;
     const letGo = () => {
@@ -184,7 +185,10 @@
     if (played) played.catch(letGo);
     // Follow the sound button, and hold still while the app is in the background
     current.timer = setInterval(() => {
-      if (Synth) audio.muted = Synth.muted;
+      if (Synth) {
+        audio.muted = Synth.muted;
+        audio.volume = Synth.volume;
+      }
       const away = Forest.Music.isInBackground;
       if (away && !audio.paused) audio.pause();
       else if (!away && audio.paused && !audio.ended && current.isLeading) audio.play().catch(letGo);

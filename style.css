@@ -1298,6 +1298,40 @@ body.screen-noir .film-overlay {
   padding: 10px 8px;
 }
 
+/* Music and sound volume sliders (a row across the whole menu, under their on/off buttons) */
+.menu-volumes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.menu-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  color: #f7fff7;
+  background: #1e3a2b;
+  border: 2px solid #4fa354;
+  border-radius: 4px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.menu-volume input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #86efac;
+  cursor: pointer;
+}
+
+.menu-volume span {
+  min-width: 3.2em;
+  text-align: right;
+}
+
 #menu-difficulty[data-level="EASY"] { border-color: #86efac; background: #14532d; }
 #menu-difficulty[data-level="NORMAL"] { border-color: #facc15; background: #713f12; }
 #menu-difficulty[data-level="HARD"] { border-color: #f87171; background: #7f1d1d; }

@@ -15,6 +15,12 @@
   const scrapbookButton = document.getElementById('menu-scrapbook');
   const musicButton = document.getElementById('menu-music');
   const soundButton = document.getElementById('menu-sound');
+  /** Volume sliders (0 to 100), each with its value shown beside it. */
+  const volumeSliders = ['music', 'sound'].map(kind => ({
+    kind,
+    input: document.getElementById(`menu-${kind}-volume`),
+    value: document.getElementById(`menu-${kind}-volume-value`)
+  }));
   const bestElement = document.getElementById('menu-best');
   const boyCanvas = document.getElementById('menu-boy');
   const card = screen.querySelector('.menu-card');
@@ -47,6 +53,11 @@
     musicButton.textContent = Music.isPlaying || !hasInteracted ? '🎵 MUSIC: ON' : '🎵 MUSIC: OFF';
     soundButton.textContent = Synth.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
     crtButton.textContent = document.getElementById('btn-crt').textContent;
+    volumeSliders.forEach(({ kind, input, value }) => {
+      const percent = Math.round(AudioControls.volumeOf(kind) * 100);
+      if (document.activeElement !== input) input.value = String(percent);
+      value.textContent = `${percent}%`;
+    });
     const best = getBestPoints();
     bestElement.textContent = best > 0 ? `HIGH SCORE (${level.label}): ${best.toLocaleString()}` : '';
     fitCard();
@@ -153,6 +164,14 @@
     AudioControls.toggleSound();
     soundButton.blur();
     refresh();
+  });
+  volumeSliders.forEach(({ kind, input, value }) => {
+    input.addEventListener('input', () => {
+      AudioControls.setVolume(kind, Number(input.value) / 100);
+      value.textContent = `${input.value}%`;
+    });
+    // Back to the keyboard's game keys once it's let go of (arrows would keep moving the slider)
+    input.addEventListener('change', () => input.blur());
   });
   crtButton.addEventListener('click', () => {
     document.getElementById('btn-crt').click();

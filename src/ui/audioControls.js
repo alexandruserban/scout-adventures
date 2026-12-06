@@ -32,5 +32,39 @@
   }
   UNLOCK_EVENTS.forEach(type => window.addEventListener(type, startMusicOnFirstInput, true));
 
-  Forest.AudioControls = { toggleMusic, toggleSound };
+  // ==========================================
+  // Volumes (kept between visits)
+  // ==========================================
+  const VOLUME_KEYS = { music: 'pixelScott.volume.music', sound: 'pixelScott.volume.sound' };
+
+  function savedVolume(kind) {
+    try {
+      const value = localStorage.getItem(VOLUME_KEYS[kind]);
+      const number = value === null ? 1 : Number(value);
+      return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : 1;
+    } catch (error) {
+      return 1;
+    }
+  }
+
+  /** Set the music or the sound volume (0 to 1), and remember it. */
+  function setVolume(kind, volume) {
+    if (kind === 'music') Music.setVolume(volume);
+    else Synth.setVolume(volume);
+    try {
+      localStorage.setItem(VOLUME_KEYS[kind], String(kind === 'music' ? Music.volume : Synth.volume));
+    } catch (error) {
+      // Storage unavailable: the volume just isn't remembered
+    }
+  }
+
+  /** The music or the sound volume (0 to 1). */
+  function volumeOf(kind) {
+    return kind === 'music' ? Music.volume : Synth.volume;
+  }
+
+  Music.setVolume(savedVolume('music'));
+  Synth.setVolume(savedVolume('sound'));
+
+  Forest.AudioControls = { toggleMusic, toggleSound, setVolume, volumeOf };
 })(window.Forest);

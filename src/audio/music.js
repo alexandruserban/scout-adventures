@@ -174,6 +174,8 @@
       this.themeId = null;
       /** True while the title menu is up: its theme plays instead of the world's. */
       this.onMenu = false;
+      /** The player's music volume (0 to 1), applied on top of each track's own level. */
+      this.volume = 1;
       /** True during a boss fight: the boss's theme plays instead of the world's. */
       this.bossFight = false;
       this.levelLoop = null;
@@ -211,7 +213,7 @@
       try {
         // Boss themes are written to end on the bar line, so they repeat without a pause
         this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, bossSong ? { loopGap: 0 } : undefined);
-        this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME);
+        this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
         this.levelLoop.start();
         return true;
       } catch (error) {
@@ -225,7 +227,7 @@
       try {
         const audio = new Audio(SOUNDTRACK_URL);
         audio.loop = true;
-        audio.volume = SOUNDTRACK_VOLUME;
+        audio.volume = SOUNDTRACK_VOLUME * this.volume;
         return audio;
       } catch (error) {
         console.warn('HTML5 Audio init failed, will fall back to the procedural chiptune', error);
@@ -260,7 +262,7 @@
 
       this.soundtrack.currentTime = 0;
       this.soundtrack.muted = synth.muted;
-      this.soundtrack.volume = SOUNDTRACK_VOLUME;
+      this.soundtrack.volume = SOUNDTRACK_VOLUME * this.volume;
       const playPromise = this.soundtrack.play();
       if (playPromise) {
         const attempt = this.playAttempt;
@@ -299,8 +301,15 @@
         this.soundtrack.muted = muted;
       }
       if (this.levelLoop) {
-        this.levelLoop.setMuted(muted, LEVEL_TRACK_VOLUME);
+        this.levelLoop.setMuted(muted, LEVEL_TRACK_VOLUME * this.volume);
       }
+    }
+
+    /** Set the music volume (0 to 1); the track playing follows straight away. */
+    setVolume(volume) {
+      this.volume = Math.max(0, Math.min(1, volume));
+      if (this.soundtrack) this.soundtrack.volume = SOUNDTRACK_VOLUME * this.volume;
+      if (this.levelLoop) this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
     }
 
     /** A story page is on screen (true) or gone (false): the music holds still meanwhile. */

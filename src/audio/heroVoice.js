@@ -58,6 +58,7 @@
     if (!clip) return;
     if (playing && playing !== clip) playing.pause();
     playing = clip;
+    clip.volume = VOLUME * (Forest.Synth ? Forest.Synth.volume : 1);
     clip.currentTime = 0;
     const played = clip.play();
     if (played) played.catch(() => {});

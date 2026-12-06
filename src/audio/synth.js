@@ -8,6 +8,10 @@
       /** @type {AudioContext|null} created lazily: browsers only allow audio after a user gesture */
       this.context = null;
       this.muted = false;
+      /** The player's sound volume (0 to 1): every sound effect goes through `output` at this level. */
+      this.volume = 1;
+      /** @type {GainNode|null} */
+      this.output = null;
       /** True while the app is in the background (or the tab hidden): all audio stays frozen. */
       this.backgrounded = false;
     }
@@ -17,12 +21,21 @@
       if (!this.context) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         this.context = new AudioContextClass();
+        this.output = this.context.createGain();
+        this.output.gain.value = this.volume;
+        this.output.connect(this.context.destination);
       }
       // Never wake up behind the player's back while the app is in the background
       if (this.context.state === 'suspended' && !this.backgrounded) {
         this.context.resume();
       }
       return this.context;
+    }
+
+    /** Set the sound volume (0 to 1) for every sound effect (and the hero's voice, which reads it). */
+    setVolume(volume) {
+      this.volume = Math.max(0, Math.min(1, volume));
+      if (this.output) this.output.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.02);
     }
 
     /** Freeze (true) or unfreeze (false) every sound, e.g. when the app goes to the background. */
@@ -62,7 +75,7 @@
       gain.gain.exponentialRampToValueAtTime(endVolume, start + duration);
 
       oscillator.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.output);
       oscillator.start(start);
       oscillator.stop(start + duration);
     }
@@ -103,7 +116,7 @@
 
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.output);
       source.start(start);
     }
 

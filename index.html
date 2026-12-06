@@ -46,6 +46,10 @@
         <button id="menu-music" class="hud-btn menu-option">🎵 MUSIC: ON</button>
         <button id="menu-sound" class="hud-btn menu-option">🔊 SOUND: ON</button>
         <button id="menu-crt" class="hud-btn menu-option" title="Retro TV scanlines">📺 CRT: ON</button>
+        <div class="menu-volumes">
+          <label class="menu-volume" title="Music volume">🎵 <input id="menu-music-volume" type="range" min="0" max="100" step="5"> <span id="menu-music-volume-value"></span></label>
+          <label class="menu-volume" title="Sound volume (effects and voices)">🔊 <input id="menu-sound-volume" type="range" min="0" max="100" step="5"> <span id="menu-sound-volume-value"></span></label>
+        </div>
         <!-- TESTING ONLY (to be removed): play any one level, see src/ui/testLevelPicker.js -->
         <button id="menu-test-level" class="hud-btn menu-option">🧪 TEST LEVEL</button>
       </div>

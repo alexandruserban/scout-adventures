@@ -833,7 +833,7 @@
   function refreshStoryPanel() {
     const usual = usualStory();
     [[storyStartInput, 'storyStart', 'start'], [storyEndInput, 'storyEnd', 'end']].forEach(([input, key, part]) => {
-      // A recorded page shows what the voice says (re-record it, then run tools/storyVoice.py, to change it)
+      // A recorded page shows its level folder's .md text (change it there, then run tools/storyVoice.py)
       const voice = voiceFor(part);
       input.disabled = Boolean(voice);
       input.title = voice ? `🔊 Read aloud from ${voice.src}: the page shows these words.` : '';

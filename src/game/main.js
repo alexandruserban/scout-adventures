@@ -1817,10 +1817,8 @@
 
   /** The sword slam damages every enemy inside its hit area and swats fireballs out of the air. */
   function hitEnemiesInArea(hitArea) {
-    let hitMonster = false;
     enemies.forEach(enemy => {
       if (!enemy.isHittable || !enemy.isInsideArea(hitArea)) return;
-      hitMonster = true;
 
       enemy.takeHit(1, player.x);
       hitStop.trigger(0.06);
@@ -1830,7 +1828,7 @@
     });
 
     if (alienEggs && alienEggs.smashInArea(hitArea) > 0) hitStop.trigger(0.05);
-    if (puzzles && puzzles.hitInArea(hitArea, player, { hitMonster }) > 0) hitStop.trigger(0.04);
+    if (puzzles && puzzles.hitInArea(hitArea, player) > 0) hitStop.trigger(0.04);
 
     if (world.projectiles.destroyInArea(hitArea) > 0) {
       hitStop.trigger(0.05);

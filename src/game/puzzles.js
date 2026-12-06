@@ -450,17 +450,16 @@
 
     /**
      * The sword throws any lever it hits, and smashes any crate (it comes back where it started),
-     * except the one the boy stands on. A swing that hit a monster leaves crates alone (it was
-     * aimed at the monster, and the crate may be what keeps it out).
+     * except the one the boy stands on. A swing that hits a monster smashes a crate it reaches
+     * too, so a crate can't be an unbreakable shield to fight from behind.
      * @param {object} hitArea
      * @param {object} [player] the boy (the crate under his feet isn't hit)
-     * @param {{hitMonster?: boolean}} [options]
      */
-    hitInArea({ centerX, centerY, halfWidth, halfHeight }, player = null, { hitMonster = false } = {}) {
+    hitInArea({ centerX, centerY, halfWidth, halfHeight }, player = null) {
       let count = 0;
       const standingOn = player && player.isGrounded ? player.groundSurface : null;
       this.blocks.forEach(block => {
-        if (hitMonster || block.isAway || block.solid === standingOn) return;
+        if (block.isAway || block.solid === standingOn) return;
         const overlaps = Math.abs(block.x - centerX) <= halfWidth + BLOCK_HALF
           && Math.abs(block.y + BLOCK_HALF - centerY) <= halfHeight + BLOCK_HALF;
         if (!overlaps) return;

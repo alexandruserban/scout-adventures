@@ -263,7 +263,13 @@
       this.soundtrack.volume = SOUNDTRACK_VOLUME;
       const playPromise = this.soundtrack.play();
       if (playPromise) {
+        const attempt = this.playAttempt;
         playPromise.catch(error => {
+          // Only a real failure falls back to the chiptune: not a start cut short by a pause (a story
+          // page coming up), and not one the music has moved on from since (it arrives late, and
+          // would otherwise stop the world's track that started meanwhile)
+          if (error && error.name === 'AbortError') return;
+          if (attempt !== this.playAttempt || !this.isPlaying) return;
           console.warn('Soundtrack playback failed, falling back to the chiptune loop:', error);
           this.startChiptune();
         });
@@ -271,6 +277,8 @@
     }
 
     stop() {
+      // Whatever was asked to play before this is over (see start)
+      this.playAttempt = (this.playAttempt || 0) + 1;
       if (this.levelLoop) {
         this.levelLoop.dispose();
         this.levelLoop = null;

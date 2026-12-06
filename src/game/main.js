@@ -870,6 +870,7 @@
     hasStarted = true;
     Forest.MainMenu.hide();
     Forest.Game.setPaused(false, 'main-menu');
+    Forest.Music.setMenu(false); // from the title menu's theme to the world's (RESUME: carries on in place)
     Forest.Music.setPaused(false);
   }
 
@@ -2252,6 +2253,9 @@
    * the big button continues it and NEW ADVENTURE starts over.
    */
   function showTitleScreen() {
+    // The title menu has its own theme, also when coming back to it from a game
+    Forest.Music.setMenu(true);
+    Forest.Music.setPaused(false);
     const { action, detail } = titlePlayAction();
     Forest.MainMenu.show({
       playAction: action,

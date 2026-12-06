@@ -1,13 +1,14 @@
 /**
- * Background music: each world plays its own MIDI soundtrack (src/level-soundtrack) on loop,
- * and switches to its boss's fight theme (src/boss-soundtrack) during the boss fight.
- * Without a level track it plays soundtrack.mp3, and falls back to a procedural chiptune
- * if that file can't be played.
+ * Background music: the title menu plays its own theme (soundtrack.mp3); each world plays its own
+ * MIDI soundtrack (src/level-soundtrack) on loop, and switches to its boss's fight theme
+ * (src/boss-soundtrack) during the boss fight. A world without a track plays soundtrack.mp3 too,
+ * and a procedural chiptune stands in if that file can't be played.
  */
 (function (Forest) {
   const synth = Forest.Synth;
   const { Midi, LevelTracks, BossTracks } = Forest;
 
+  /** The title menu's theme (and the music of a world that has no track of its own). */
   const SOUNDTRACK_URL = 'soundtrack.mp3';
   const SOUNDTRACK_VOLUME = 0.55;
   const LEVEL_TRACK_VOLUME = 0.6;
@@ -173,6 +174,8 @@
       this.chiptuneTimer = null;
       this.soundtrack = this.createSoundtrackElement();
       this.themeId = null;
+      /** True while the title menu is up: its theme plays instead of the world's. */
+      this.onMenu = false;
       /** True during a boss fight: the boss's theme plays instead of the world's. */
       this.bossFight = false;
       this.levelLoop = null;
@@ -187,6 +190,13 @@
       if (themeId === this.themeId && !this.bossFight) return;
       this.themeId = themeId;
       this.bossFight = false; // (re)starting a level always begins with the world's own music
+      if (this.isPlaying) this.start();
+    }
+
+    /** The title menu comes up (true) or goes away for a game (false): swap between its theme and the world's. */
+    setMenu(onMenu) {
+      if (onMenu === this.onMenu) return;
+      this.onMenu = onMenu;
       if (this.isPlaying) this.start();
     }
 
@@ -242,7 +252,7 @@
       this.stop();
       this.isPlaying = true;
 
-      if (this.startLevelTrack()) return;
+      if (!this.onMenu && this.startLevelTrack()) return;
 
       if (!this.soundtrack) {
         this.soundtrack = this.createSoundtrackElement();

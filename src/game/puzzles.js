@@ -42,6 +42,8 @@
   const PUSH_SPEED = 2.4;
   /** He's pushing when his front is this close to the crate's side. */
   const PUSH_REACH = 0.04;
+  /** He keeps his hands on the crate this long after the last push (so the pose doesn't flicker). */
+  const PUSH_POSE_SECONDS = 0.15;
   const BLOCK_GRAVITY = 25;
   const BLOCK_MAX_FALL_SPEED = 16;
   /** A crate that drops this far below the grass line is lost down a pit and comes back. */
@@ -266,6 +268,8 @@
           && player.y < candidate.y + BLOCK_SIZE - 0.05 && player.y + player.height > candidate.y + 0.05;
       });
       if (!block) return;
+      // His hands go on the crate, whether it moves or not (see Player.updateWalk)
+      player.pushSeconds = PUSH_POSE_SECONDS;
       const moved = this.slideBlock(block, this.clearOfMonsters(block, direction * PUSH_SPEED * deltaSeconds, enemies));
       if (Math.abs(moved) < 1e-4) return;
       player.x += moved;

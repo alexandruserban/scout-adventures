@@ -27,6 +27,7 @@
       boy: {
         idle: Boy.idle.map(createSprite),
         walk: Boy.walk.map(createSprite),
+        push: Boy.push.map(createSprite),
         crouch: createSprite(Boy.crouch),
         jumpRise: createSprite(Boy.jumpRise),
         jumpApex: createSprite(Boy.jumpApex),

@@ -96,6 +96,8 @@
   // --- Animation timing (seconds per frame) ---
   const IDLE_FRAME_SECONDS = 0.45;
   const WALK_FRAME_SECONDS = 0.08;
+  /** Pushing a crate steps more slowly than walking. */
+  const PUSH_FRAME_SECONDS = 0.13;
   const SQUASH_RECOVERY_RATE = 12;
   /** Turning around on the ground: he only changes profile for this long before walking off. */
   const TURN_PAUSE_SECONDS = 0.12;
@@ -720,6 +722,12 @@
 
       this.velocityX = direction * WALK_SPEED;
       this.x += this.velocityX * deltaSeconds;
+      // Leaning into a crate: hands on it (see Puzzles.pushBlocks, which sets pushSeconds)
+      if (this.pushSeconds > 0) {
+        this.pushSeconds -= deltaSeconds;
+        this.advanceLoopingAnimation(this.sprites.push, PUSH_FRAME_SECONDS, deltaSeconds);
+        return;
+      }
       this.advanceLoopingAnimation(this.sprites.walk, WALK_FRAME_SECONDS, deltaSeconds);
     }
 

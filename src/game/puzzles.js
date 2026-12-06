@@ -32,7 +32,8 @@
   /** Levers and buttons are drawn this much bigger than the game's pixels, to be easy to spot. */
   const SWITCH_SCALE = 1.5;
   const DOOR_Z = 0.14;
-  const BLOCK_Z = 0.15;
+  /** Crates are in the boy's own plane (his is 0.3), just behind him, wherever they are: never set back with the surface under them. */
+  const BLOCK_Z = 0.29;
 
   /** A crate is this wide and tall (world units). */
   const BLOCK_SIZE = Art.BLOCK_PIXELS * PIXEL_SCALE;
@@ -400,7 +401,7 @@
       solid.bottom = block.y;
       solid.top = block.y + BLOCK_SIZE;
       solid.deltaX = deltaX;
-      block.mesh.position.set(block.x, block.y + BLOCK_HALF, BLOCK_Z + this.depthShiftAt(block.x, block.y));
+      block.mesh.position.set(block.x, block.y + BLOCK_HALF, BLOCK_Z);
     }
 
     updateSwitch(entry, deltaSeconds, player) {

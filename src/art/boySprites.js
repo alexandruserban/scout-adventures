@@ -174,8 +174,9 @@
    * Straight arm from the shoulder with a hand at the end.
    * @param {number} angle degrees from straight down (+ = forward, 180 = straight up)
    * @param {boolean} isNearSide near arm is lighter and drawn over the body
+   * @param {boolean} [palmForward] the hand stands upright at the end, palm out (pushing), instead of hanging below it
    */
-  function drawArm(ctx, shoulder, angle, offsetX, offsetY, isNearSide, length = ARM_LENGTH) {
+  function drawArm(ctx, shoulder, angle, offsetX, offsetY, isNearSide, length = ARM_LENGTH, palmForward = false) {
     const startX = offsetX + shoulder.x;
     const startY = offsetY + shoulder.y;
     const handX = startX + Math.sin(toRadians(angle)) * length;
@@ -186,6 +187,16 @@
       drawLine(ctx, startX + LIMB_THICKNESS - 1, startY, handX + LIMB_THICKNESS - 1, handY, 'l', 1);
     } else {
       drawLine(ctx, startX, startY, handX, handY, 'J', LIMB_THICKNESS);
+    }
+    if (palmForward) {
+      // Flat against what he pushes: an upright hand just past the end of the sleeve
+      const palmX = handX + LIMB_THICKNESS;
+      const shade = isNearSide ? 's' : 'S';
+      plot(ctx, palmX, handY - 1, shade);
+      plot(ctx, palmX, handY, shade);
+      plot(ctx, palmX, handY + 1, 'S');
+      plot(ctx, palmX - 1, handY, 's');
+      return;
     }
     plot(ctx, handX, handY + 1, 's');
     plot(ctx, handX + 1, handY + 1, 's');
@@ -241,6 +252,8 @@
    * @property {boolean} [hasSheathedSword]
    * @property {number} [upperBodyShiftX] lean of head/torso/arms in pixels
    * @property {number} [armLength] shoulder to hand in pixels (shorter: elbows bent)
+   * @property {boolean} [palmsForward] hands upright at the ends of the arms, palms out (pushing)
+   * @property {number} [bodyShiftX] the whole body moved sideways in its frame, in pixels
    * @property {number} [upperBodyShiftY]
    * @property {boolean} [centered] centre vertically instead of standing on the bottom row (for spins)
    * @property {boolean} [legsInFront] legs drawn over the torso (knees hugged to the chest)
@@ -262,7 +275,7 @@
     // Back to front
     if (pose.hasSheathedSword) drawSheathedSword(ctx, upperX, upperY);
     drawScarfTail(ctx, upperX, upperY, pose.scarfStyle || 'hang', pose.scarfPhase || 0);
-    if (pose.arms) drawArm(ctx, SHOULDER_FAR, pose.arms.far, upperX, upperY, false, pose.armLength);
+    if (pose.arms) drawArm(ctx, SHOULDER_FAR, pose.arms.far, upperX, upperY, false, pose.armLength, pose.palmsForward);
     const drawLegs = () => {
       drawLeg(ctx, farLeg, originX, legsY, 'P');
       drawLeg(ctx, nearLeg, originX, legsY, 'p');
@@ -272,14 +285,14 @@
     drawAsciiArt(ctx, TORSO, upperX + HEAD_X, upperY + TORSO_TOP_Y);
     if (pose.legsInFront) drawLegs();
     drawAsciiArt(ctx, HEADS[pose.expression || 'normal'], upperX + HEAD_X, upperY);
-    if (pose.arms) drawArm(ctx, SHOULDER_NEAR, pose.arms.near, upperX, upperY, true, pose.armLength);
+    if (pose.arms) drawArm(ctx, SHOULDER_NEAR, pose.arms.near, upperX, upperY, true, pose.armLength, pose.palmsForward);
     if (pose.drawExtras) pose.drawExtras(ctx, upperX, upperY);
   }
 
-  /** Render a pose into its own 24x24 canvas. */
+  /** Render a pose into its own 24x24 canvas (`bodyShiftX` moves the whole body sideways in it). */
   function renderPose(pose) {
     const { canvas, ctx } = createPixelCanvas(FRAME_SIZE, FRAME_SIZE);
-    drawPose(ctx, pose, 0, 0);
+    drawPose(ctx, pose, pose.bodyShiftX || 0, 0);
     return canvas;
   }
 
@@ -315,11 +328,13 @@
     }));
   }
 
-  // 6-frame push: both hands flat on the crate in front (arms bent, so the palms sit on its face),
-  // legs set back in short, heavy steps, the scarf hanging.
+  // 6-frame push: leaning in, arms out and both palms flat on the crate's face, legs set back in
+  // short, heavy steps, the scarf hanging. The crate's face is only about 4.5 pixels in front of
+  // his middle, so the whole body stands further back in the frame and the upper body tips forward.
   const PUSH_FRAME_COUNT = 6;
-  /** How far in front of his middle a crate's face is (pixels): the hands rest there. */
   const PUSH_ARM_LENGTH = 3.6;
+  const PUSH_BODY_SHIFT = -4;
+  const PUSH_LEAN = 1;
 
   function pushLegAngles(phase) {
     const forwardSwing = Math.cos(phase);
@@ -335,6 +350,9 @@
       legs: { near: pushLegAngles(phase), far: pushLegAngles(phase + Math.PI) },
       arms: { near: 84 + 4 * Math.sin(phase * 2), far: 78 + 4 * Math.sin(phase * 2) },
       armLength: PUSH_ARM_LENGTH,
+      palmsForward: true,
+      bodyShiftX: PUSH_BODY_SHIFT,
+      upperBodyShiftX: PUSH_LEAN,
       upperBodyShiftY: i % 3 === 1 ? 1 : 0, // a small heave with each step
       scarfStyle: 'hang',
       hasSheathedSword: true

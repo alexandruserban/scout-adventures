@@ -91,6 +91,8 @@
   const WALL_STEP = 0.02;
   /** The boy's half-width at his feet (as the game's walls see him). */
   const PLAYER_HALF = 0.22;
+  /** A crate popping back in on the boy puts him this far clear of its side. */
+  const SHOVE_GAP = 0.03;
 
   /** Where a piece stands: the height fromLayout worked out, else its own y, else the ground. */
   function standTop(piece, terrain) {
@@ -396,7 +398,10 @@
       block.solid.isGone = true;
     }
 
-    /** Back at its start after a moment, once nobody (the boy, another crate) is in the way. */
+    /**
+     * Back at its start after a moment. The boy standing there is pushed out to the side (a monster
+     * there is put out by stopMonster); another crate in the way holds it up until it's moved.
+     */
     tryBringBack(block, deltaSeconds, player) {
       block.awaySeconds -= deltaSeconds;
       if (block.awaySeconds > 0) return;
@@ -409,7 +414,8 @@
         && player.y < top && player.y + player.height > bottom;
       const crateInWay = this.blocks.some(other => other !== block && !other.isAway
         && other.x + BLOCK_HALF > left && other.x - BLOCK_HALF < right && other.y < top && other.y + BLOCK_SIZE > bottom);
-      if (boyInWay || crateInWay) return;
+      if (crateInWay) return;
+      if (boyInWay) this.shoveOut(player, left, right, top);
       block.isAway = false;
       block.x = block.startX;
       block.y = block.startY;
@@ -419,6 +425,26 @@
       this.syncBlock(block, 0);
       this.context.particles.burst(block.x, block.y + BLOCK_HALF, 14, '#ffffff', 1.2, 0.5);
       this.context.particles.burst(block.x, block.y + BLOCK_HALF, 8, '#ffd84a', 1.0, 0.4);
+    }
+
+    /**
+     * Push the boy out of a crate popping back in: to the side he's nearer, or the other side if a
+     * wall is in the way there, or (no room either side) up onto its top.
+     */
+    shoveOut(player, left, right, top) {
+      const nearer = player.x < (left + right) / 2 ? -1 : 1;
+      for (const side of [nearer, -nearer]) {
+        const target = side < 0 ? left - PLAYER_HALF - SHOVE_GAP : right + PLAYER_HALF + SHOVE_GAP;
+        const reached = this.terrain.blockSideways(player.x, target, player.y, PLAYER_HALF);
+        if (Math.abs(reached - target) < 0.01) {
+          player.x = target;
+          if (Number.isFinite(player.velocityX)) player.velocityX = 0;
+          this.context.particles.burst(target, player.y + 0.3, 6, '#ffffff', 0.8, 0.3);
+          return;
+        }
+      }
+      player.y = top;
+      if (Number.isFinite(player.velocityY)) player.velocityY = Math.max(0, player.velocityY);
     }
 
     syncBlock(block, deltaX) {

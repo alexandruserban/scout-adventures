@@ -2,8 +2,9 @@
  * Full-screen loading card. It is in index.html from the start, so it shows while the scripts load
  * and paint their sprites (finishBoot hides it), and comes back each time a level is built (run).
  * It also tells the story: the start of a level waits on its story page until the player is ready,
- * and showStory puts up the end-of-level page between levels. A narrated page (a voice from
- * Forest.StoryVoices) plays its clip and types each word as it is spoken, with the music turned down.
+ * and showStory puts up the end-of-level page between levels. The music holds still while a story
+ * is on screen. A narrated page (a voice from Forest.StoryVoices) plays its clip and types each
+ * word as it is spoken.
  */
 (function (Forest) {
   const screen = document.getElementById('loading-screen');
@@ -90,6 +91,8 @@
     }) : []));
     storyElement.style.display = hasStory ? '' : 'none';
     storyElement.scrollTop = 0;
+    // No music under a story (it carries on once the page goes)
+    Forest.Music.setStoryShowing(hasStory);
     if (hasStory) {
       if (voice) startNarration(voice, story);
       startTyping(story);
@@ -176,19 +179,15 @@
       current.isLeading = false;
     };
     audio.addEventListener('error', letGo);
-    audio.addEventListener('ended', () => {
-      letGo();
-      if (narration === current) Forest.Music.setDucked(false);
-    });
+    audio.addEventListener('ended', letGo);
     const played = audio.play();
     if (played) played.catch(letGo);
-    Forest.Music.setDucked(true);
     // Follow the sound button, and hold still while the app is in the background
     current.timer = setInterval(() => {
-      if (!Synth) return;
-      audio.muted = Synth.muted;
-      if (Synth.backgrounded && !audio.paused) audio.pause();
-      else if (!Synth.backgrounded && audio.paused && !audio.ended && current.isLeading) audio.play().catch(letGo);
+      if (Synth) audio.muted = Synth.muted;
+      const away = Forest.Music.isInBackground;
+      if (away && !audio.paused) audio.pause();
+      else if (!away && audio.paused && !audio.ended && current.isLeading) audio.play().catch(letGo);
     }, TYPE_TICK_MS * 4);
   }
 
@@ -199,7 +198,6 @@
     narration.audio.pause();
     narration.audio.removeAttribute('src');
     narration = null;
-    Forest.Music.setDucked(false);
   }
 
   /** Show the first `count` letters of the story. */
@@ -318,6 +316,7 @@
     hideContinue();
     stopTyping();
     stopNarration();
+    Forest.Music.setStoryShowing(false);
     screen.classList.add('hiding');
     hideTimer = setTimeout(() => {
       screen.style.display = 'none';

@@ -4,7 +4,7 @@
  * It also holds the toolbar's CRT button, since desktops hide the toolbar.
  */
 (function (Forest) {
-  const { Difficulty, Synth, Music, AudioControls } = Forest;
+  const { Difficulty, AudioControls } = Forest;
 
   const screen = document.getElementById('main-menu');
   const playButton = document.getElementById('menu-play');
@@ -13,8 +13,6 @@
   const crtButton = document.getElementById('menu-crt');
   const difficultyButton = document.getElementById('menu-difficulty');
   const scrapbookButton = document.getElementById('menu-scrapbook');
-  const musicButton = document.getElementById('menu-music');
-  const soundButton = document.getElementById('menu-sound');
   /** Volume sliders (0 to 100), each with its value shown beside it. */
   const volumeSliders = ['music', 'sound'].map(kind => ({
     kind,
@@ -33,9 +31,6 @@
   let onNewGame = null;
   let getBestPoints = () => 0;
   let boyTimer = null;
-  /** Music is on by default but only starts on the first tap or key press (see AudioControls). */
-  let hasInteracted = false;
-  ['pointerdown', 'touchend', 'keydown'].forEach(type => window.addEventListener(type, () => { hasInteracted = true; }, true));
 
   function isOpen() {
     return screen.style.display === 'flex';
@@ -50,13 +45,11 @@
     const level = Difficulty.current;
     difficultyButton.textContent = `${DIFFICULTY_ICONS[level.id]} ${level.label} · ${level.startHearts} ♥`;
     difficultyButton.dataset.level = level.id;
-    musicButton.textContent = Music.isPlaying || !hasInteracted ? '🎵 MUSIC: ON' : '🎵 MUSIC: OFF';
-    soundButton.textContent = Synth.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
     crtButton.textContent = document.getElementById('btn-crt').textContent;
     volumeSliders.forEach(({ kind, input, value }) => {
       const percent = Math.round(AudioControls.volumeOf(kind) * 100);
       if (document.activeElement !== input) input.value = String(percent);
-      value.textContent = `${percent}%`;
+      value.textContent = percent > 0 ? `${percent}%` : 'OFF';
     });
     const best = getBestPoints();
     bestElement.textContent = best > 0 ? `HIGH SCORE (${level.label}): ${best.toLocaleString()}` : '';
@@ -155,20 +148,10 @@
     scrapbookButton.blur();
     document.getElementById('btn-scrapbook').click();
   });
-  musicButton.addEventListener('click', () => {
-    AudioControls.toggleMusic();
-    musicButton.blur();
-    refresh();
-  });
-  soundButton.addEventListener('click', () => {
-    AudioControls.toggleSound();
-    soundButton.blur();
-    refresh();
-  });
   volumeSliders.forEach(({ kind, input, value }) => {
     input.addEventListener('input', () => {
       AudioControls.setVolume(kind, Number(input.value) / 100);
-      value.textContent = `${input.value}%`;
+      value.textContent = Number(input.value) > 0 ? `${input.value}%` : 'OFF';
     });
     // Back to the keyboard's game keys once it's let go of (arrows would keep moving the slider)
     input.addEventListener('change', () => input.blur());
@@ -204,6 +187,10 @@
   Forest.MainMenu = {
     show,
     hide,
+    /** Show the current settings (e.g. after the B / M keys changed a volume). */
+    refresh() {
+      if (isOpen()) refresh();
+    },
     isCoveredByOverlay,
     /**
      * Pause menu: the big button resumes the game ('resume'), or starts a fresh one ('restart')

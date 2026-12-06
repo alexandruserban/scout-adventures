@@ -162,7 +162,8 @@
    */
   function startNarration(voice, story) {
     const Synth = Forest.Synth;
-    if (!voice.src || (Synth && Synth.muted)) return;
+    // Sound off: no voice, the page types at its own pace
+    if (!voice.src || (Synth && (Synth.muted || Synth.volume <= 0))) return;
     let audio;
     try {
       audio = new Audio(voice.src);

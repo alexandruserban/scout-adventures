@@ -67,7 +67,7 @@
   /** An attack starts: sometimes (at most every few seconds) he shouts a battle cry. */
   function onAttack() {
     const Synth = Forest.Synth;
-    if (Synth && (Synth.muted || Synth.backgrounded)) return;
+    if (Synth && (Synth.muted || Synth.volume <= 0 || Synth.backgrounded)) return;
     const now = performance.now() / 1000;
     if (now < quietUntil || Math.random() >= ATTACK_PHRASE_CHANCE) return;
     quietUntil = now + QUIET_SECONDS;

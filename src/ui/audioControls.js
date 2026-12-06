@@ -1,43 +1,16 @@
-/** Music and sound toggles, shared by the toolbar buttons and the keyboard shortcuts (B and M). */
+/**
+ * Music and sound volumes: set with the main menu's two sliders (0 is off), kept between visits.
+ * The B and M keys are quick mutes: the music or the sound to off, and back to where it was.
+ */
 (function (Forest) {
   const { Synth, Music } = Forest;
-  const musicButton = document.getElementById('btn-music');
-  const soundButton = document.getElementById('btn-sound');
 
-  function toggleMusic() {
-    const isPlaying = Music.toggle();
-    musicButton.textContent = isPlaying ? '🎵 MUSIC: ON' : '🎵 MUSIC: OFF';
-  }
-
-  function toggleSound() {
-    const muted = !Synth.muted;
-    Synth.muted = muted;
-    Music.setMuted(muted);
-    soundButton.textContent = muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
-  }
-
-  musicButton.addEventListener('click', toggleMusic);
-  soundButton.addEventListener('click', toggleSound);
-
-  // Music is on by default, but browsers only allow audio after the player's first tap or
-  // key press, so it starts then. That first press runs before any click or shortcut handler,
-  // so tapping the music button (or pressing B) first still turns the music off as expected.
-  const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'];
-  function startMusicOnFirstInput() {
-    UNLOCK_EVENTS.forEach(type => window.removeEventListener(type, startMusicOnFirstInput, true));
-    if (!Music.isPlaying) {
-      Synth.resume();
-      Music.start();
-    }
-  }
-  UNLOCK_EVENTS.forEach(type => window.addEventListener(type, startMusicOnFirstInput, true));
-
-  // ==========================================
-  // Volumes (kept between visits)
-  // ==========================================
-  const VOLUME_KEYS = { music: 'pixelScott.volume.music', sound: 'pixelScott.volume.sound' };
+  /** Where the volumes are kept ('v2': everyone starts again from the defaults below). */
+  const VOLUME_KEYS = { music: 'pixelScott.volume.v2.music', sound: 'pixelScott.volume.v2.sound' };
   /** Volumes until the player sets their own. */
   const DEFAULT_VOLUMES = { music: 0.5, sound: 0.8 };
+  /** The level a quick mute (B / M) goes back to. */
+  const unmutedLevel = { ...DEFAULT_VOLUMES };
 
   function savedVolume(kind) {
     try {
@@ -49,24 +22,49 @@
     }
   }
 
-  /** Set the music or the sound volume (0 to 1), and remember it. */
+  /** The music or the sound volume (0 to 1; 0 is off). */
+  function volumeOf(kind) {
+    return kind === 'music' ? Music.volume : Synth.volume;
+  }
+
+  /** Set the music or the sound volume (0 to 1; 0 is off), and remember it. */
   function setVolume(kind, volume) {
     if (kind === 'music') Music.setVolume(volume);
     else Synth.setVolume(volume);
+    if (volumeOf(kind) > 0) unmutedLevel[kind] = volumeOf(kind);
     try {
-      localStorage.setItem(VOLUME_KEYS[kind], String(kind === 'music' ? Music.volume : Synth.volume));
+      localStorage.setItem(VOLUME_KEYS[kind], String(volumeOf(kind)));
     } catch (error) {
       // Storage unavailable: the volume just isn't remembered
     }
   }
 
-  /** The music or the sound volume (0 to 1). */
-  function volumeOf(kind) {
-    return kind === 'music' ? Music.volume : Synth.volume;
+  /** Quick mute (B / M): off, or back to the level it had. */
+  function toggle(kind) {
+    setVolume(kind, volumeOf(kind) > 0 ? 0 : unmutedLevel[kind]);
+    if (Forest.MainMenu && Forest.MainMenu.refresh) Forest.MainMenu.refresh();
   }
 
   Music.setVolume(savedVolume('music'));
   Synth.setVolume(savedVolume('sound'));
+  ['music', 'sound'].forEach(kind => {
+    if (volumeOf(kind) > 0) unmutedLevel[kind] = volumeOf(kind);
+  });
 
-  Forest.AudioControls = { toggleMusic, toggleSound, setVolume, volumeOf };
+  // Browsers only allow audio after the player's first tap or key press, so the music starts then
+  // (at its volume: at 0 it plays silently, ready for the slider to bring it up)
+  const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'];
+  function startMusicOnFirstInput() {
+    UNLOCK_EVENTS.forEach(type => window.removeEventListener(type, startMusicOnFirstInput, true));
+    Synth.resume();
+    if (!Music.isPlaying) Music.start();
+  }
+  UNLOCK_EVENTS.forEach(type => window.addEventListener(type, startMusicOnFirstInput, true));
+
+  Forest.AudioControls = {
+    setVolume,
+    volumeOf,
+    toggleMusic: () => toggle('music'),
+    toggleSound: () => toggle('sound')
+  };
 })(window.Forest);

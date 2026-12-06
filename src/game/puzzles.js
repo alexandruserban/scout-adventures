@@ -29,8 +29,17 @@
 
   /** In front of the ledges, behind the monsters and the boy. */
   const SWITCH_Z = 0.13;
-  /** Levers and buttons are drawn this much bigger than the game's pixels, to be easy to spot. */
+  /** Levers are drawn this much bigger than the game's pixels, to be easy to spot. */
   const SWITCH_SCALE = 1.5;
+  /**
+   * Floor buttons are at the game's own pixel size (smaller than a crate) and set into the ground:
+   * drawn just behind the ground, like pop-up spikes, so only the cap shows above the grass, with a
+   * dark slot in the grass around it.
+   */
+  const BUTTON_SCALE = 1;
+  const BUTTON_Z = 0.09;
+  const BUTTON_SLOT_Z = 0.115;
+  const BUTTON_SLOT_COLOR = '#14110f';
   const DOOR_Z = 0.14;
   /** Crates are in the boy's own plane (his is 0.3), just behind him, wherever they are: never set back with the surface under them. */
   const BLOCK_Z = 0.29;
@@ -133,8 +142,22 @@
         isOn: false, timeLeft: 0, cooldown: 0, lastTick: 0
       };
       const sprite = this.switchSprite(entry);
-      entry.mesh = createSpriteMesh(sprite, PIXEL_SCALE * SWITCH_SCALE);
-      entry.mesh.position.set(spot.x, y + (sprite.height * PIXEL_SCALE * SWITCH_SCALE) / 2, SWITCH_Z + this.depthShiftAt(spot.x, y));
+      const depthShift = this.depthShiftAt(spot.x, y);
+      if (kind === 'button') {
+        // Its housing goes under the grass line, so the cap comes up out of the ground
+        const scale = PIXEL_SCALE * BUTTON_SCALE;
+        entry.mesh = createSpriteMesh(sprite, scale);
+        entry.mesh.position.set(spot.x, y - Art.BUTTON_BURIED * scale + (sprite.height * scale) / 2, BUTTON_Z + depthShift);
+        entry.slot = new THREE.Mesh(
+          new THREE.PlaneGeometry(Art.BUTTON_SIZE.width * scale + 0.06, 0.06),
+          new THREE.MeshBasicMaterial({ color: BUTTON_SLOT_COLOR, transparent: true, opacity: 0.7 })
+        );
+        entry.slot.position.set(spot.x, y - 0.03, BUTTON_SLOT_Z + depthShift);
+        this.scene.add(entry.slot);
+      } else {
+        entry.mesh = createSpriteMesh(sprite, PIXEL_SCALE * SWITCH_SCALE);
+        entry.mesh.position.set(spot.x, y + (sprite.height * PIXEL_SCALE * SWITCH_SCALE) / 2, SWITCH_Z + depthShift);
+      }
       this.scene.add(entry.mesh);
       return entry;
     }
@@ -547,7 +570,10 @@
     }
 
     dispose() {
-      this.switches.forEach(entry => removeMesh(this.scene, entry.mesh, { disposeGeometry: true }));
+      this.switches.forEach(entry => {
+        removeMesh(this.scene, entry.mesh, { disposeGeometry: true });
+        if (entry.slot) removeMesh(this.scene, entry.slot, { disposeGeometry: true });
+      });
       this.doors.forEach(door => {
         removeMesh(this.scene, door.bars, { disposeGeometry: true });
         removeMesh(this.scene, door.beam, { disposeGeometry: true });

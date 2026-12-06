@@ -1793,8 +1793,9 @@
   const PuzzleArt = Forest.PuzzleArt;
   /** A gate's height unless set (as in the game, see Forest.Puzzles). */
   const DOOR_HEIGHT = 5;
-  /** Levers and buttons are drawn bigger than the game's pixels (as in the game). */
+  /** Levers are drawn bigger than the game's pixels (as in the game); floor buttons at their own size, set into the ground. */
   const SWITCH_SCALE = 1.5;
+  const BUTTON_SCALE = 1;
   const puzzlePictures = new Map();
   function puzzlePicture(key, paint) {
     if (!puzzlePictures.has(key)) puzzlePictures.set(key, paint());
@@ -1812,9 +1813,11 @@
       const half = (PuzzleArt.BEAM_SIZE.width * PIXEL_SCALE) / 2;
       return { left: item.x - half, right: item.x + half, bottom: top, top: top + doorHeightOf(item) };
     }
-    const size = item.kind === 'button' ? PuzzleArt.BUTTON_SIZE : PuzzleArt.LEVER_SIZE;
-    const half = (size.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
-    return { left: item.x - half, right: item.x + half, bottom: top, top: top + Math.max(0.5, size.height * PIXEL_SCALE * SWITCH_SCALE) };
+    const isButton = item.kind === 'button';
+    const size = isButton ? PuzzleArt.BUTTON_SIZE : PuzzleArt.LEVER_SIZE;
+    const scale = isButton ? BUTTON_SCALE : SWITCH_SCALE;
+    const half = (size.width * PIXEL_SCALE * scale) / 2;
+    return { left: item.x - half, right: item.x + half, bottom: top, top: top + Math.max(0.5, size.height * PIXEL_SCALE * scale) };
   }
 
   /** Draw a picture `widthPx` x `heightPx` game pixels big, its bottom middle at (x, bottom). */
@@ -1860,7 +1863,12 @@
       const picture = entry.kind === 'button'
         ? puzzlePicture(`button:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false))
         : puzzlePicture(`lever:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false));
-      drawPicture(picture, entry.x, top, picture.width * SWITCH_SCALE, picture.height * SWITCH_SCALE);
+      if (entry.kind === 'button') {
+        // Set into the ground, as in the game: its housing below the grass line
+        drawPicture(picture, entry.x, top - PuzzleArt.BUTTON_BURIED * PIXEL_SCALE * BUTTON_SCALE, picture.width * BUTTON_SCALE, picture.height * BUTTON_SCALE);
+      } else {
+        drawPicture(picture, entry.x, top, picture.width * SWITCH_SCALE, picture.height * SWITCH_SCALE);
+      }
       if (entry.timer) text(`${entry.timer}s`, entry.x, top + 1, '#ffcf5a', 'center', 10);
     });
     (lv.blocks || []).forEach(block => {

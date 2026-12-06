@@ -17,7 +17,9 @@
   /** Sizes in pixels. */
   const BLOCK_PIXELS = 16;
   const LEVER_SIZE = { width: 12, height: 12 };
-  const BUTTON_SIZE = { width: 14, height: 6 };
+  /** A floor button: its cap on top, its housing below (BUTTON_BURIED rows sit under the grass line). */
+  const BUTTON_SIZE = { width: 12, height: 6 };
+  const BUTTON_BURIED = 3;
   /** A gate: its bars, and the beam they hang from (wider, at the top). */
   const BARS_WIDTH = 10;
   const BEAM_SIZE = { width: 16, height: 6 };
@@ -143,21 +145,26 @@
     return canvas;
   }
 
-  /** A floor button: its coloured cap stands up, or is pressed flat and lit. */
+  /**
+   * A floor button set into the ground: only its coloured cap shows above the grass (three pixels
+   * up; pressed, one lit pixel). The iron housing under it is below the grass line (hidden in the
+   * game, shown in the level editor).
+   */
   function paintButton(colorName, isPressed) {
     const { width, height } = BUTTON_SIZE;
     const canvas = canvasOf(width, height);
     const px = painter(canvas);
     const color = colorOf(colorName);
+    const ground = height - BUTTON_BURIED; // first row under the grass line
     if (isPressed) {
-      px(2, 3, 10, 1, color.light);
+      px(2, ground - 1, width - 4, 1, color.light);
     } else {
-      px(2, 1, 10, 3, color.main);
-      px(3, 1, 8, 1, color.light);
-      px(2, 3, 10, 1, color.dark);
+      px(2, ground - 3, width - 4, 3, color.main);
+      px(3, ground - 3, width - 6, 1, color.light);
+      px(2, ground - 1, width - 4, 1, color.dark);
     }
-    px(0, 4, width, 2, IRON_DARK);
-    px(1, 4, width - 2, 1, IRON_LIGHT);
+    px(0, ground, width, BUTTON_BURIED, IRON_DARK);
+    px(1, ground, width - 2, 1, IRON_LIGHT);
     return canvas;
   }
 
@@ -215,6 +222,7 @@
     BLOCK_PIXELS,
     LEVER_SIZE,
     BUTTON_SIZE,
+    BUTTON_BURIED,
     BARS_WIDTH,
     BEAM_SIZE,
     materialOf,

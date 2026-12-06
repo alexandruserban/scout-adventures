@@ -30,7 +30,7 @@
     ctx.globalAlpha = 1;
   }
 
-  /** Line made of plotted pixels; thickness 2 doubles it one pixel to the right. */
+  /** Line made of plotted pixels; a thickness above 1 widens it that many pixels to the right. */
   function drawLine(ctx, fromX, fromY, toX, toY, color, thickness = 1) {
     const length = Math.hypot(toX - fromX, toY - fromY);
     const steps = Math.max(1, Math.ceil(length * 3));
@@ -38,8 +38,7 @@
       const t = i / steps;
       const x = fromX + (toX - fromX) * t;
       const y = fromY + (toY - fromY) * t;
-      plot(ctx, x, y, color);
-      if (thickness > 1) plot(ctx, x + 1, y, color);
+      for (let dx = 0; dx < thickness; dx++) plot(ctx, x + dx, y, color);
     }
   }
 
@@ -50,72 +49,72 @@
   /** Left edge of the 12-pixel-wide head and torso. */
   const HEAD_X = 6;
 
-  // Purple cap with forward brim, brown hair at the back, one clear eye,
-  // a small nose that sticks out, blush and a mouth.
+  // A grown man: short rough hair under a purple warrior's headband, a heavy brow over one
+  // clear eye, a nose that sticks out, a square jaw and a short dark beard.
   const HEADS = {
     normal: [
-      '...ccccc....',
-      '..cvvvcccc..',
-      '.cccccccccCC',
-      '.Hhhhjssss..',
-      '.HhhSsssss..',
+      '..HhjhhjH...',
+      '.Hhhhhhhhh..',
+      '.HcccccvvcC.',
+      '.HhhSsxxxs..',
       '.HhhSssWEs..',
-      '.HhhssssEss.',
-      '..Hhsbbsss..',
-      '...Hssssqs..',
-      '....sssss...'
+      '.HhhSssssss.',
+      '.Hhhysssss..',
+      '..Hyyssxxs..',
+      '..xyyyyyyy..',
+      '...xyyyyy...'
     ],
-    hurt: [ // eye squeezed shut, mouth open
-      '...ccccc....',
-      '..cvvvcccc..',
-      '.cccccccccCC',
-      '.Hhhhjssss..',
-      '.HhhSsssss..',
-      '.HhhSsssss..',
-      '.HhhsssEEss.',
-      '..Hhsbbsss..',
-      '...Hsssqqs..',
-      '....sssss...'
+    hurt: [ // eye squeezed shut, teeth gritted
+      '..HhjhhjH...',
+      '.Hhhhhhhhh..',
+      '.HcccccvvcC.',
+      '.HhhSsxxxs..',
+      '.HhhSssxEs..',
+      '.HhhSsssEsss',
+      '.Hhhysssss..',
+      '..Hyysqqqs..',
+      '..xyyyWWyy..',
+      '...xyyyyy...'
     ],
-    dazed: [ // wide eye, wobbly mouth
-      '...ccccc....',
-      '..cvvvcccc..',
-      '.cccccccccCC',
-      '.Hhhhjssss..',
-      '.HhhSssWWs..',
+    dazed: [ // wide eye, mouth hanging open
+      '..HhjhhjH...',
+      '.Hhhhhhhhh..',
+      '.HcccccvvcC.',
+      '.HhhSsxWWs..',
       '.HhhSssWEs..',
-      '.HhhsssEEss.',
-      '..Hhsbbsss..',
-      '...Hssqsqs..',
-      '....sssss...'
+      '.HhhSssssss.',
+      '.Hhhysssss..',
+      '..Hyyssqqs..',
+      '..xyyyyqyy..',
+      '...xyyyyy...'
     ],
     knockedOut: [ // X eye
-      '...ccccc....',
-      '..cvvvcccc..',
-      '.cccccccccCC',
-      '.Hhhhjssss..',
-      '.HhhSssEsE..',
-      '.HhhSsssEs..',
-      '.HhhsssEsEs.',
-      '..Hhsbbsss..',
-      '...Hsssqqs..',
-      '....sssss...'
+      '..HhjhhjH...',
+      '.Hhhhhhhhh..',
+      '.HcccccvvcC.',
+      '.HhhSsEsEs..',
+      '.HhhSssEss..',
+      '.HhhSssEsEs.',
+      '.Hhhysssss..',
+      '..Hyysqqqs..',
+      '..xyyyyyyy..',
+      '...xyyyyy...'
     ]
   };
 
-  /** Straight torso: scarf wrapped at the neck over a navy jacket. Occupies rows 10-15. */
+  /** Bulky, broad-shouldered torso narrowing to the waist: scarf at the neck over a navy jacket. Occupies rows 10-15. */
   const TORSO = [
-    '...FFfffF...',
-    '..FFfffffF..',
-    '..JkkkkklJ..',
-    '..Jkkkkkll..',
-    '..Jkkkkkkl..',
-    '..JJJJJJJJ..'
+    '.FFFFfffFFF.',
+    'JJFFfffffFJJ',
+    'JkkkkkkkkllJ',
+    'Jkkkkkkkklll',
+    '.Jkkkkkkkll.',
+    '.JJJJJJJJJJ.'
   ];
   const TORSO_TOP_Y = 10;
 
   /** Belt line joining the legs. */
-  const HIPS = ['.PPPPPP.'];
+  const HIPS = ['PPPPPPPP'];
   const HIPS_X = 8;
   const HIPS_Y = 16;
 
@@ -123,8 +122,10 @@
   // "Near" limbs are on the side facing the camera and are drawn on top.
   const HIP_NEAR = { x: 12, y: 16 };
   const HIP_FAR = { x: 10, y: 16 };
-  const SHOULDER_NEAR = { x: 12, y: 11 };
-  const SHOULDER_FAR = { x: 10, y: 11 };
+  const SHOULDER_NEAR = { x: 13, y: 11 };
+  const SHOULDER_FAR = { x: 9, y: 11 };
+  /** Arms and legs are this many pixels thick. */
+  const LIMB_THICKNESS = 3;
   const THIGH_LENGTH = 3.5;
   const SHIN_LENGTH = 3.5;
   const ARM_LENGTH = 5;
@@ -154,17 +155,19 @@
   }
 
   function drawLeg(ctx, leg, offsetX, offsetY, pantsColor) {
-    drawLine(ctx, offsetX + leg.hip.x, offsetY + leg.hip.y, offsetX + leg.knee.x, offsetY + leg.knee.y, pantsColor, 2);
-    drawLine(ctx, offsetX + leg.knee.x, offsetY + leg.knee.y, offsetX + leg.ankle.x, offsetY + leg.ankle.y, pantsColor, 2);
+    drawLine(ctx, offsetX + leg.hip.x, offsetY + leg.hip.y, offsetX + leg.knee.x, offsetY + leg.knee.y, pantsColor, LIMB_THICKNESS);
+    drawLine(ctx, offsetX + leg.knee.x, offsetY + leg.knee.y, offsetX + leg.ankle.x, offsetY + leg.ankle.y, pantsColor, LIMB_THICKNESS);
 
-    // Boot: two-pixel shaft plus a toe pointing forward
+    // Boot: three-pixel shaft plus a toe pointing forward
     const ankleX = Math.round(offsetX + leg.ankle.x);
     const ankleY = Math.round(offsetY + leg.ankle.y);
     plot(ctx, ankleX, ankleY - 1, 'B');
     plot(ctx, ankleX + 1, ankleY - 1, 'd');
+    plot(ctx, ankleX + 2, ankleY - 1, 'd');
     plot(ctx, ankleX, ankleY, 'B');
     plot(ctx, ankleX + 1, ankleY, 'd');
     plot(ctx, ankleX + 2, ankleY, 'd');
+    plot(ctx, ankleX + 3, ankleY, 'd');
   }
 
   /**
@@ -179,13 +182,14 @@
     const handY = startY + Math.cos(toRadians(angle)) * ARM_LENGTH;
 
     if (isNearSide) {
-      drawLine(ctx, startX, startY, handX, handY, 'k', 2);
-      drawLine(ctx, startX + 1, startY, handX + 1, handY, 'l', 1);
+      drawLine(ctx, startX, startY, handX, handY, 'k', LIMB_THICKNESS);
+      drawLine(ctx, startX + LIMB_THICKNESS - 1, startY, handX + LIMB_THICKNESS - 1, handY, 'l', 1);
     } else {
-      drawLine(ctx, startX, startY, handX, handY, 'J', 2);
+      drawLine(ctx, startX, startY, handX, handY, 'J', LIMB_THICKNESS);
     }
     plot(ctx, handX, handY + 1, 's');
-    plot(ctx, handX + 1, handY + 1, isNearSide ? 's' : 'S');
+    plot(ctx, handX + 1, handY + 1, 's');
+    plot(ctx, handX + 2, handY + 1, isNearSide ? 's' : 'S');
   }
 
   /** Sword sheathed on the back: a short upright hilt peeks out behind the neck. */
@@ -238,6 +242,7 @@
    * @property {number} [upperBodyShiftX] lean of head/torso/arms in pixels
    * @property {number} [upperBodyShiftY]
    * @property {boolean} [centered] centre vertically instead of standing on the bottom row (for spins)
+   * @property {boolean} [legsInFront] legs drawn over the torso (knees hugged to the chest)
    * @property {(ctx, x, y) => void} [drawExtras] extra details drawn last, relative to the upper body
    */
 
@@ -257,10 +262,14 @@
     if (pose.hasSheathedSword) drawSheathedSword(ctx, upperX, upperY);
     drawScarfTail(ctx, upperX, upperY, pose.scarfStyle || 'hang', pose.scarfPhase || 0);
     if (pose.arms) drawArm(ctx, SHOULDER_FAR, pose.arms.far, upperX, upperY, false);
-    drawLeg(ctx, farLeg, originX, legsY, 'P');
-    drawLeg(ctx, nearLeg, originX, legsY, 'p');
+    const drawLegs = () => {
+      drawLeg(ctx, farLeg, originX, legsY, 'P');
+      drawLeg(ctx, nearLeg, originX, legsY, 'p');
+    };
+    if (!pose.legsInFront) drawLegs();
     drawAsciiArt(ctx, HIPS, originX + HIPS_X, legsY + HIPS_Y);
     drawAsciiArt(ctx, TORSO, upperX + HEAD_X, upperY + TORSO_TOP_Y);
+    if (pose.legsInFront) drawLegs();
     drawAsciiArt(ctx, HEADS[pose.expression || 'normal'], upperX + HEAD_X, upperY);
     if (pose.arms) drawArm(ctx, SHOULDER_NEAR, pose.arms.near, upperX, upperY, true);
     if (pose.drawExtras) pose.drawExtras(ctx, upperX, upperY);
@@ -318,8 +327,9 @@
   const fall = renderPose({ // legs reaching for the ground, arms up for balance, scarf streaming up
     legs: { near: [18, 25], far: [-12, 10] }, arms: { near: 95, far: 130 }, scarfStyle: 'up', hasSheathedSword: true
   });
-  const jumpSpin = renderPose({ // tight ball, centred so it spins around its middle
-    legs: { near: [85, 160], far: [75, 150] }, arms: { near: 75, far: 55 }, scarfStyle: 'wave', hasSheathedSword: true, centered: true
+  const jumpSpin = renderPose({ // tight ball: knees hugged to the chest, arms round the shins, centred so it spins around its middle
+    legs: { near: [120, 150], far: [110, 140] }, arms: { near: 60, far: 70 }, scarfStyle: 'wave', hasSheathedSword: true,
+    centered: true, legsInFront: true
   });
 
   const hitRecoil = renderPose({
@@ -464,7 +474,7 @@
       ctx,
       SLAM_BODY_ORIGIN.x + farShoulder.x, SLAM_BODY_ORIGIN.y + farShoulder.y,
       SLAM_BODY_ORIGIN.x + hands.x, SLAM_BODY_ORIGIN.y + hands.y,
-      'J', 2
+      'J', LIMB_THICKNESS
     );
 
     // Body without arms or the sheathed sword (it's in his hands now)
@@ -539,8 +549,9 @@
     for (let t = 0; t <= 1; t += 0.5 / length) {
       const x = shoulder.x + deltaX * t;
       const y = shoulder.y + deltaY * t;
-      plotAt(x + perpendicular.x * 0.5, y + perpendicular.y * 0.5, 'k');
-      plotAt(x - perpendicular.x * 0.5, y - perpendicular.y * 0.5, 'l');
+      plotAt(x + perpendicular.x, y + perpendicular.y, 'k');
+      plotAt(x, y, 'k');
+      plotAt(x - perpendicular.x, y - perpendicular.y, 'l');
     }
   }
 

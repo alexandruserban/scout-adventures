@@ -29,6 +29,8 @@
     'p': '#8c684a', // Pants khaki
     'B': '#2a1a11', // Boots dark
     'd': '#543623', // Boots leather
+    'x': '#0b0806', // Beard dark
+    'y': '#1c1612', // Beard
 
     // Two-Handed Sword Palette
     '-': '#475569', // Steel blade shadow

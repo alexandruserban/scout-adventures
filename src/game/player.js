@@ -4,7 +4,7 @@
 (function (Forest) {
   const { PIXEL_SCALE, GROUND_Y, LEVEL_START_X, LEVEL_END_X } = Forest.Config;
   const { createSpriteMesh, setMeshSprite } = Forest.Graphics;
-  const { clamp, easeOutQuad } = Forest.MathUtils;
+  const { clamp } = Forest.MathUtils;
   const { FRAME_SIZE, SLAM_CANVAS_SIZE, SLAM_BODY_ORIGIN } = Forest.BoySprites;
   const Sfx = Forest.SoundEffects;
 
@@ -84,6 +84,9 @@
   const BOUNCE_SPEEDS = [15, 18.5, 22];
   /** One full somersault, finishing exactly at the apex of the double jump. */
   const SOMERSAULT_SECONDS = DOUBLE_JUMP_SPEED / GRAVITY;
+  /** Shares of the somersault spent pulling the knees up at the start, and opening out at the end. */
+  const SOMERSAULT_TUCK = 0.12;
+  const SOMERSAULT_UNTUCK = 0.18;
   const LANDING_SECONDS = 0.09;
   /** Landing at this downward speed (or faster) gives the maximum squash. */
   const HARD_LANDING_SPEED = 12;
@@ -334,8 +337,7 @@
       this.jumpsRemaining = 0;
       this.bodyMesh.rotation.z = 0;
       this.enterState(PlayerState.DOUBLE_JUMP);
-      this.showFrame(this.sprites.jumpSpin);
-      this.setSquash(0.86, 1.14);
+      this.showFrame(this.sprites.jumpApex); // tucks into the ball (see updateSomersault)
       Sfx.doubleJump();
       this.particles.burst(this.x, this.y + 0.2, 8, '#86d66e', 1.3, 0.35); // leaves
       this.particles.burst(this.x, this.y + 0.2, 6, '#bae6fd', 0.9, 0.25); // air sparks
@@ -765,11 +767,18 @@
       }
     }
 
-    /** Exactly one forward somersault in a tucked ball, ending upright at the apex. */
+    /**
+     * Exactly one forward somersault, ending upright at the apex: knees come up, he rolls into a
+     * tight ball, then opens out again. The turn picks up speed as he tucks and slows as he opens
+     * (half steady, half eased in and out), so it neither lurches off nor crawls to a stop.
+     */
     updateSomersault(deltaSeconds) {
       this.stateTimer += deltaSeconds;
       const progress = Math.min(1, this.stateTimer / SOMERSAULT_SECONDS);
-      this.bodyMesh.rotation.z = -this.facing * easeOutQuad(progress) * Math.PI * 2;
+      const isTucked = progress > SOMERSAULT_TUCK && progress < 1 - SOMERSAULT_UNTUCK;
+      this.showFrame(isTucked ? this.sprites.jumpSpin : this.sprites.jumpApex);
+      const turned = 0.5 * progress + 0.25 * (1 - Math.cos(Math.PI * progress));
+      this.bodyMesh.rotation.z = -this.facing * turned * Math.PI * 2;
       if (progress >= 1) {
         this.bodyMesh.rotation.z = 0;
         this.state = PlayerState.FALL;

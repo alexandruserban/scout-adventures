@@ -1,19 +1,17 @@
 /**
  * The hero's voice: now and then, as he swings his sword, he shouts one of his battle cries.
- * All the cries are in one recording (src/hero/character-attack-phrases.mp3); each is played on
- * its own by jumping to where it starts and stopping where it ends.
+ * Each cry is its own short clip (src/hero/attack-<N>.mp3, cut from character-attack-phrases.mp3),
+ * played from its start to its natural end.
  *
  *   Forest.HeroVoice.onAttack();   // as an attack starts: maybe a cry, maybe not
  */
 (function (Forest) {
-  const SRC = 'src/hero/character-attack-phrases.mp3';
-  /** Where each cry is in the recording, in seconds (measured from the clip's quiet gaps). */
   const ATTACK_PHRASES = [
-    { text: 'Take that!', start: 0.0, end: 0.9 },
-    { text: "Ooh, who's a tough guy now?", start: 1.15, end: 3.1 },
-    { text: 'Eat steel, Blobster!', start: 3.35, end: 4.85 },
-    { text: 'I am not afraid!', start: 5.0, end: 6.45 },
-    { text: 'No pain, no jello.', start: 6.75, end: 8.45 }
+    { text: 'Take that!', src: 'src/hero/attack-1.mp3' },
+    { text: "Ooh, who's a tough guy now?", src: 'src/hero/attack-2.mp3' },
+    { text: 'Eat steel, Blobster!', src: 'src/hero/attack-3.mp3' },
+    { text: 'I am not afraid!', src: 'src/hero/attack-4.mp3' },
+    { text: 'No pain, no jello.', src: 'src/hero/attack-5.mp3' }
   ];
   /** How likely a swing is to come with a cry. */
   const ATTACK_PHRASE_CHANCE = 0.3;
@@ -21,56 +19,59 @@
   const QUIET_SECONDS = 5;
   const VOLUME = 0.9;
 
-  let audio = null;
-  let stopTimer = null;
+  /** One player per cry, loaded up front so a cry starts the moment it's wanted. */
+  const clips = ATTACK_PHRASES.map(phrase => {
+    try {
+      const clip = new Audio(phrase.src);
+      clip.preload = 'auto';
+      clip.volume = VOLUME;
+      return clip;
+    } catch (error) {
+      return null;
+    }
+  });
+  /** The cries still to come before any repeats (shuffled; refilled when empty). */
+  let deck = [];
   let lastIndex = -1;
+  let playing = null;
   let quietUntil = 0;
 
-  function player() {
-    if (audio) return audio;
-    try {
-      audio = new Audio(SRC);
-      audio.preload = 'auto';
-      audio.volume = VOLUME;
-    } catch (error) {
-      audio = null;
+  /**
+   * The next cry, dealt from a shuffled deck: every cry is heard once before any comes again, and
+   * a new deck never starts with the one just heard.
+   */
+  function pickIndex() {
+    if (!deck.length) {
+      deck = ATTACK_PHRASES.map((_, index) => index);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      if (deck[0] === lastIndex && deck.length > 1) [deck[0], deck[1]] = [deck[1], deck[0]];
     }
-    return audio;
+    lastIndex = deck.shift();
+    return lastIndex;
   }
 
-  /** A cry other than the last one. */
-  function pickPhrase() {
-    let index = Math.floor(Math.random() * ATTACK_PHRASES.length);
-    if (index === lastIndex) index = (index + 1 + Math.floor(Math.random() * (ATTACK_PHRASES.length - 1))) % ATTACK_PHRASES.length;
-    lastIndex = index;
-    return ATTACK_PHRASES[index];
-  }
-
-  function play(phrase) {
-    const clip = player();
+  function play(index) {
+    const clip = clips[index];
     if (!clip) return;
-    clearTimeout(stopTimer);
-    try {
-      clip.currentTime = phrase.start;
-    } catch (error) {
-      return; // not loaded far enough to jump yet: no cry this time
-    }
+    if (playing && playing !== clip) playing.pause();
+    playing = clip;
+    clip.currentTime = 0;
     const played = clip.play();
     if (played) played.catch(() => {});
-    stopTimer = setTimeout(() => clip.pause(), (phrase.end - phrase.start) * 1000);
   }
 
-  /** An attack starts: sometimes (never twice in a row quickly) he shouts a random battle cry. */
+  /** An attack starts: sometimes (at most every few seconds) he shouts a battle cry. */
   function onAttack() {
     const Synth = Forest.Synth;
     if (Synth && (Synth.muted || Synth.backgrounded)) return;
     const now = performance.now() / 1000;
     if (now < quietUntil || Math.random() >= ATTACK_PHRASE_CHANCE) return;
     quietUntil = now + QUIET_SECONDS;
-    play(pickPhrase());
+    play(pickIndex());
   }
-
-  player(); // loads now, so the first cry is ready to go
 
   Forest.HeroVoice = { onAttack, ATTACK_PHRASES };
 })(window.Forest);

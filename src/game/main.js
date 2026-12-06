@@ -1838,7 +1838,7 @@
     enemies.forEach(enemy => {
       const xBefore = enemy.x;
       enemy.update(deltaSeconds, player);
-      // Closed gates and crates keep it on its own side
+      // Closed gates keep it on its own side (crates don't stop monsters)
       puzzles.stopMonster(enemy, xBefore);
       // Harmless to touch while it drops in and just after (see SPAWN_GRACE_SECONDS); never the boss
       if (enemy.spawnGrace > 0 && enemy !== boss) {

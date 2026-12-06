@@ -12,7 +12,7 @@
  *   (a way out when one gets stuck), comes back where it started.
  *
  * Gates and crates are solid boxes in the terrain (see Terrain.addSolid), so the boy, crates and
- * thrown things bump into them like walls, and monsters are kept on their own side (stopMonster). Whatever is solved stays solved when the boy falls
+ * thrown things bump into them like walls, and closed gates keep monsters on their own side (stopMonster; monsters pass through crates). Whatever is solved stays solved when the boy falls
  * down a pit and climbs back out.
  *
  *   const puzzles = new Forest.Puzzles({ scene, particles, terrain, world, depthShiftAt }, level);
@@ -73,7 +73,7 @@
   const LEVER_HALF = (Art.LEVER_SIZE.width * PIXEL_SCALE * SWITCH_SCALE) / 2;
   const LEVER_HEIGHT = Art.LEVER_SIZE.height * PIXEL_SCALE * SWITCH_SCALE;
 
-  /** How much of a monster's picture width counts as its body, each side, against gates and crates. */
+  /** How much of a monster's picture width counts as its body, each side, against gates. */
   const MONSTER_HALF_SHARE = 0.3;
   /** A wall's top this little above the feet doesn't stop them. */
   const WALL_STEP = 0.02;
@@ -200,16 +200,15 @@
       this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player, enemies));
     }
 
-    /** Every solid piece a monster can't walk or fly through: gates (bars and beam) and crates. */
+    /** Every solid piece a monster can't walk or fly through: gates (bars and beam). Crates don't count: monsters pass through them. */
     walls() {
       const walls = [];
       this.doors.forEach(door => walls.push(door.beamSolid, door.barsSolid));
-      this.blocks.forEach(block => walls.push(block.solid));
       return walls.filter(wall => !wall.isGone);
     }
 
     /**
-     * A monster that just moved from fromX into a closed gate or a crate stops at its side and
+     * A monster that just moved from fromX into a closed gate stops at its side and
      * turns round (its patrol heads back the other way). Flyers above a gate pass over it.
      */
     stopMonster(enemy, fromX) {
@@ -224,7 +223,7 @@
         if (x > fromX && fromX + halfWidth <= wall.left + WALL_STEP && x + halfWidth > wall.left) x = wall.left - halfWidth;
         else if (x < fromX && fromX - halfWidth >= wall.right - WALL_STEP && x - halfWidth < wall.right) x = wall.right + halfWidth;
       });
-      // One that ended up overlapping a gate or crate (dropped in on it) is put out on the side its middle is on
+      // One that ended up overlapping a gate (dropped in on it) is put out on the side its middle is on
       this.walls().forEach(wall => {
         if (wall.top <= feet + WALL_STEP || wall.bottom >= feet + height) return;
         if (x + halfWidth <= wall.left || x - halfWidth >= wall.right) return;

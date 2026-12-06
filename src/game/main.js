@@ -611,7 +611,9 @@
       position: index,
       total: runOrder.length,
       worldId: worldTheme.id,
-      previousWorldId: index > 0 ? Levels.themes[runOrder[index - 1]].id : null
+      previousWorldId: index > 0 ? Levels.themes[runOrder[index - 1]].id : null,
+      // A campaign level's own text from the level editor, if it has some
+      custom: isCampaign && campaignLevels[index] ? campaignLevels[index].storyStart : null
     });
     loadBehindScreen({
       icon: worldTheme.icon,
@@ -1410,7 +1412,10 @@
       icon: '✨',
       heading: `SHARD ${levelIndex + 1} OF ${total} RECOVERED!`,
       title: level.name,
-      story: Forest.Story.levelEnd({ position: levelIndex, total, worldId: level.id, bossName }),
+      story: Forest.Story.levelEnd({
+        position: levelIndex, total, worldId: level.id, bossName,
+        custom: isCampaign && campaignLevels[levelIndex] ? campaignLevels[levelIndex].storyEnd : null
+      }),
       buttonLabel: isLast ? 'THE END ▶' : 'NEXT WORLD ▶',
       onContinue: () => {
         // The next level's loading takes the screen over (and keeps the game paused)

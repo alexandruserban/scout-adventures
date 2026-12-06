@@ -73,6 +73,22 @@
           <button id="btn-revert" title="Back to this level as it is in the saved file">Revert level</button>
         </div>
       </section>
+      <section id="story-section">
+        <h2>Order and story</h2>
+        <div class="buttons">
+          <button id="btn-level-earlier" title="Play this level one place earlier in the campaign">▲ Move earlier</button>
+          <button id="btn-level-later" title="Play this level one place later in the campaign">▼ Move later</button>
+        </div>
+        <label class="story-label" for="story-start">Text at the start</label>
+        <textarea id="story-start" class="story-text" rows="6"></textarea>
+        <label class="story-label" for="story-end">Text at the end (boss beaten)</label>
+        <textarea id="story-end" class="story-text" rows="6"></textarea>
+        <div class="buttons">
+          <button id="btn-story-default" title="Copy the usual story into both boxes, to edit it">Copy the usual text in</button>
+          <button id="btn-story-clear" title="Empty both boxes: the level gets the usual story again">Back to the usual text</button>
+        </div>
+        <div class="hint">Leave a box empty for the usual story (shown greyed). A blank line starts a new paragraph. <code>{hero}</code>, <code>{boss}</code> and <code>{total}</code> are filled in.</div>
+      </section>
       <section>
         <h2>Selected</h2>
         <div id="properties" class="info">Click something in the level.</div>
@@ -111,6 +127,7 @@
   <script src="src/monsters/abilityCatalog.js"></script>
   <script src="src/art/signArt.js"></script>
   <script src="src/art/puzzleArt.js"></script>
+  <script src="src/game/story.js"></script>
   <script src="src/campaign/campaignFormat.js"></script>
   <script src="src/campaign/campaignLevels.js"></script>
   <script src="src/editor/levelEditor.js"></script>

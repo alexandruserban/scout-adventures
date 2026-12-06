@@ -803,6 +803,67 @@
     document.getElementById('tool-egg').disabled = !th.eggs;
   }
 
+  // ==========================================
+  // The level's place in the campaign and its story text
+  // ==========================================
+  const storyStartInput = document.getElementById('story-start');
+  const storyEndInput = document.getElementById('story-end');
+
+  /** The story the game builds for this level (its place, its world, the world before it, its boss). */
+  function usualStory() {
+    const position = state.index;
+    const total = state.levels.length;
+    const previous = position > 0 ? state.levels[position - 1].world : null;
+    const boss = theme().boss;
+    return {
+      storyStart: Forest.Story.levelStart({ position, total, worldId: level().world, previousWorldId: previous }),
+      storyEnd: Forest.Story.levelEnd({ position, total, worldId: level().world, bossName: boss ? boss.name : '' })
+    };
+  }
+
+  const toParagraphs = text => text.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
+  const fromParagraphs = list => (Array.isArray(list) ? list : []).join('\n\n');
+
+  function refreshStoryPanel() {
+    const usual = usualStory();
+    [[storyStartInput, 'storyStart'], [storyEndInput, 'storyEnd']].forEach(([input, key]) => {
+      if (document.activeElement !== input) input.value = fromParagraphs(level()[key]);
+      input.placeholder = fromParagraphs(usual[key]);
+    });
+    document.getElementById('btn-level-earlier').disabled = state.index === 0;
+    document.getElementById('btn-level-later').disabled = state.index === state.levels.length - 1;
+  }
+
+  /** Keep what's typed in a story box (empty: the usual story). Undoable. */
+  function setStory(key, text) {
+    const paragraphs = toParagraphs(text);
+    const before = JSON.stringify(level()[key] || []);
+    if (JSON.stringify(paragraphs) === before) return;
+    edit(() => {
+      if (paragraphs.length) level()[key] = paragraphs;
+      else delete level()[key];
+    });
+  }
+
+  /**
+   * Swap this level with the one before (-1) or after (+1) it. Undo steps follow the levels to
+   * their new places; moving it back undoes the move itself.
+   */
+  function moveLevel(direction) {
+    const from = state.index;
+    const to = from + direction;
+    if (to < 0 || to >= state.levels.length) return;
+    [state.levels[from], state.levels[to]] = [state.levels[to], state.levels[from]];
+    [...state.undo, ...state.redo].forEach(entry => {
+      if (entry.index === from) entry.index = to;
+      else if (entry.index === to) entry.index = from;
+    });
+    fillLevelSelect();
+    goToLevel(to, { keepCamera: true });
+    storeDraft();
+    say(`Moved to place ${to + 1} of ${state.levels.length}. Save to keep the new order.`);
+  }
+
   function field(label, input) {
     const row = document.createElement('label');
     row.className = 'field';
@@ -1188,6 +1249,7 @@
   function refreshAll() {
     refreshClipboardButtons();
     refreshLevelPanel();
+    refreshStoryPanel();
     refreshProperties();
     refreshStatus();
     draw();
@@ -2077,6 +2139,25 @@
     edit(() => {
       state.levels[state.index] = saved;
       state.selection = null;
+    });
+  });
+  storyStartInput.addEventListener('change', () => setStory('storyStart', storyStartInput.value));
+  storyEndInput.addEventListener('change', () => setStory('storyEnd', storyEndInput.value));
+  document.getElementById('btn-level-earlier').addEventListener('click', () => moveLevel(-1));
+  document.getElementById('btn-level-later').addEventListener('click', () => moveLevel(1));
+  document.getElementById('btn-story-default').addEventListener('click', () => {
+    const usual = usualStory();
+    edit(() => {
+      if (!level().storyStart) level().storyStart = usual.storyStart;
+      if (!level().storyEnd) level().storyEnd = usual.storyEnd;
+    });
+  });
+  document.getElementById('btn-story-clear').addEventListener('click', () => {
+    if (!level().storyStart && !level().storyEnd) return;
+    if (!confirm('Throw away this level\'s own text and use the usual story? (Undo brings it back.)')) return;
+    edit(() => {
+      delete level().storyStart;
+      delete level().storyEnd;
     });
   });
   snapSelect.addEventListener('change', () => snapSelect.blur());

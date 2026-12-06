@@ -7,6 +7,8 @@
  *     worlds joins up;
  *   - what the shard did to each world (start of the level) and how the world heals once its
  *     guardian is beaten (end of the level), naming whichever boss guarded it.
+ * A campaign level can have its own start and end text instead (storyStart / storyEnd, written in
+ * the level editor); {hero}, {boss} and {total} work in it too.
  *
  * Story so far: the Night Weaver smashed the Heart Star, the lantern that holds the worlds
  * together, into one shard per world. Each shard turned a gentle creature into a monster (the
@@ -193,13 +195,22 @@
     return position;
   }
 
+  /** Paragraphs written for a level in the level editor (its storyStart / storyEnd), or null if none. */
+  function customParagraphs(custom) {
+    const list = (Array.isArray(custom) ? custom : [custom]).filter(text => typeof text === 'string' && text.trim());
+    return list.length ? list.map(text => text.trim()) : null;
+  }
+
   /**
    * Story paragraphs for the start of a level.
-   * @param {{position:number, total:number, worldId:string, previousWorldId?:string}} where
-   *   position 0 is the first level; previousWorldId is the world played just before
+   * @param {{position:number, total:number, worldId:string, previousWorldId?:string, custom?:string[]}} where
+   *   position 0 is the first level; previousWorldId is the world played just before; custom: the
+   *   level's own text from the level editor, used instead of the story built here
    * @returns {string[]}
    */
-  function levelStart({ position, total, worldId, previousWorldId }) {
+  function levelStart({ position, total, worldId, previousWorldId, custom }) {
+    const own = customParagraphs(custom);
+    if (own) return own.map(text => fill(text, { total }));
     const paragraphs = [];
     if (position === 0) {
       paragraphs.push(...PROLOGUE, ARRIVALS[worldId]);
@@ -214,11 +225,14 @@
 
   /**
    * Story paragraphs for the end of a level, once its boss is beaten.
-   * @param {{position:number, total:number, worldId:string, bossName:string}} where bossName as in the banners
+   * @param {{position:number, total:number, worldId:string, bossName:string, custom?:string[]}} where
+   *   bossName as in the banners; custom: the level's own text from the level editor (used instead)
    * @returns {string[]}
    */
-  function levelEnd({ position, total, worldId, bossName }) {
+  function levelEnd({ position, total, worldId, bossName, custom }) {
     const values = { total, bossName: bossName ? titleCase(bossName) : undefined };
+    const own = customParagraphs(custom);
+    if (own) return own.map(text => fill(text, values));
     const paragraphs = [HEALINGS[worldId]];
     if (position === total - 1) {
       paragraphs.push(...FINALE);

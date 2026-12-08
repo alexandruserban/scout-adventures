@@ -711,6 +711,19 @@
 
   /** Through the portal of a visited dome: back to the map, just as he left it. */
   function endRevisit() {
+    leaveRevisit();
+    showWorldMap({ save: false });
+  }
+
+  /** The pause menu's map during a dry run: the next dome chosen, so out of the dry run and into it. */
+  function leaveRevisitForNextDome() {
+    leaveRevisit();
+    advanceToNextLevel();
+    closeMainMenu();
+  }
+
+  /** Out of the dry run: the adventure as it was before it (points, coins, hearts, the dome reached). */
+  function leaveRevisit() {
     const back = revisit;
     revisit = null;
     levelIndex = back.cleared - 1;
@@ -721,7 +734,6 @@
     player.hp = Math.min(back.hp, back.maxHp);
     refreshHealth();
     refreshPoints();
-    showWorldMap({ save: false });
   }
 
   /**
@@ -1596,8 +1608,10 @@
         domes: domesOf(runOrder),
         cleared: revisit ? revisit.cleared : levelIndex,
         subtitle: revisit ? `DRY RUN IN ${level.name}` : `YOU ARE IN ${level.name}`,
-        pickLabel: '▶ RESUME',
-        onPick: playFromPauseMenu,
+        // In a dry run, the next dome's button leaves it, back to the adventure (the pause menu's
+        // RESUME carries on with the dry run)
+        pickLabel: revisit ? '' : '▶ RESUME',
+        onPick: revisit ? leaveRevisitForNextDome : playFromPauseMenu,
         // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
         onVisit: revisitSaved,
         // (Leaving a dry run loses nothing, so no question then)

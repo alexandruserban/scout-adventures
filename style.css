@@ -1100,6 +1100,7 @@ body.screen-noir .film-overlay {
   width: 100%;
   min-height: 0;
   image-rendering: pixelated;
+  touch-action: none; /* taps go straight to the domes, no zooming or scrolling */
 }
 
 .map-buttons { display: flex; gap: 10px; align-items: center; }

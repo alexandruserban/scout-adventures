@@ -1,7 +1,8 @@
 /**
  * The map of the void, between levels: the worlds are glass domes standing on floating planes, seven
  * to a plane, three planes. Only the next dome can be chosen (the cleared ones are ticked, the ones
- * ahead locked); choosing it starts its level. A cleared dome can be visited again (with `onVisit`).
+ * ahead locked). Tapping a dome selects it, and the button below plays it: the next one, or a
+ * cleared one visited again (with `onVisit`).
  * The first plane is there from the start; the others appear at points in the story (REVEAL_AFTER),
  * rising out of the void.
  *
@@ -24,6 +25,8 @@
   ];
   const REVEAL_SECONDS = 1.8;
   const PICK_DELAY_MS = 450;
+  /** How far from a dome's middle a tap still picks it, in dome radii. */
+  const TAP_REACH = 1.5;
   const STAR_COUNT = 140;
 
   const screen = document.getElementById('world-map');
@@ -33,7 +36,7 @@
   const backButton = document.getElementById('map-back');
   const context = canvas.getContext('2d');
 
-  /** What's on show: { domes, cleared, onPick, revealing, startedAt, picked, shake: {index, at} } */
+  /** What's on show: { domes, cleared, onPick, onVisit, selected, revealing, startedAt, picked, shake: {index, at} } */
   let view = null;
   let frameRequest = null;
   let layout = [];
@@ -179,8 +182,9 @@
       if (age < 0.4) x += Math.sin(age * 60) * 4 * (1 - age / 0.4);
     }
     context.globalAlpha = rise;
-    // Glow under the next dome
-    if (state === 'next') {
+    const isSelected = dome.index === view.selected;
+    // Glow under the selected dome
+    if (isSelected) {
       const pulse = 0.5 + 0.5 * Math.sin(now / 250);
       context.fillStyle = `rgba(255, 216, 74, ${0.18 + 0.22 * pulse})`;
       context.beginPath();
@@ -212,7 +216,7 @@
     context.restore();
     // Glass: rim, base and a shine
     context.lineWidth = Math.max(2, r * 0.1);
-    context.strokeStyle = state === 'cleared' ? '#86efac' : state === 'next' ? '#ffd84a' : '#6b6488';
+    context.strokeStyle = isSelected ? '#ffd84a' : state === 'cleared' ? '#86efac' : state === 'next' ? '#ffe9a0' : '#6b6488';
     context.beginPath();
     context.arc(x, y, r, Math.PI, 0);
     context.stroke();
@@ -230,7 +234,7 @@
     context.font = `${Math.round(r * 0.5)}px sans-serif`;
     if (state === 'cleared') context.fillText('✔️', x + r * 0.75, y - r * 0.85);
     if (state === 'locked') context.fillText('🔒', x, y - r * 0.45);
-    if (state === 'next') {
+    if (isSelected) {
       const bob = Math.sin(now / 200) * r * 0.12;
       context.fillStyle = '#ffd84a';
       context.font = `${Math.max(10, Math.round(r * 0.45))}px 'Press Start 2P', monospace`;
@@ -260,7 +264,17 @@
     const box = canvas.getBoundingClientRect();
     const x = clientX - box.left;
     const y = clientY - box.top;
-    return layout.domes.find(dome => Math.hypot(x - dome.x, y - (dome.y - dome.radius * 0.4)) <= dome.radius * 1.05) || null;
+    // The nearest dome, within a forgiving reach (fingers are bigger than mouse pointers)
+    let nearest = null;
+    let nearestDistance = Infinity;
+    layout.domes.forEach(dome => {
+      const distance = Math.hypot(x - dome.x, y - (dome.y - dome.radius * 0.4)) / dome.radius;
+      if (distance <= TAP_REACH && distance < nearestDistance) {
+        nearest = dome;
+        nearestDistance = distance;
+      }
+    });
+    return nearest;
   }
 
   /** Leave the map for a dome: the next one (onPick), or a cleared one visited again (onVisit). */
@@ -274,23 +288,42 @@
     }, PICK_DELAY_MS);
   }
 
+  /** The big button: play the selected dome (the next one, or a cleared one as a dry run). */
   function pickNext() {
-    if (view) leaveFor(view.onPick);
+    if (!view) return;
+    const { selected, cleared, onPick, onVisit } = view;
+    if (selected < cleared && onVisit) leaveFor(() => onVisit(selected));
+    else leaveFor(onPick);
   }
 
-  canvas.addEventListener('click', event => {
+  /** Select a dome (the button below then plays it), and label the button for it. */
+  function select(index) {
+    view.selected = index;
+    const dome = view.domes[index];
+    if (!dome) {
+      goButton.textContent = view.pickLabel || '▶ GO';
+      return;
+    }
+    if (index === view.cleared) {
+      goButton.textContent = view.pickLabel || `▶ ${dome.icon || ''} ${dome.name}`;
+      subtitleElement.textContent = view.subtitle || `CHOOSE DOME ${index + 1}`;
+    } else {
+      goButton.textContent = `▶ ${dome.icon || ''} ${dome.name} · DRY RUN`;
+      subtitleElement.textContent = `DOME ${index + 1} IS FREE ALREADY: A DRY RUN, NOTHING COUNTS`;
+    }
+  }
+
+  // Taps and clicks (pointer events: on phones, the game's touch handling can swallow clicks)
+  canvas.addEventListener('pointerup', event => {
     if (!view || view.picked) return;
+    event.preventDefault();
     const dome = domeAt(event.clientX, event.clientY);
     if (!dome) return;
-    if (dome.index === view.cleared) {
-      pickNext();
-    } else if (dome.index > view.cleared) {
+    if (dome.index > view.cleared) {
       view.shake = { index: dome.index, at: performance.now() };
       subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: CLEAR DOME ${view.cleared + 1} FIRST`;
-    } else if (view.onVisit) {
-      const { onVisit } = view;
-      subtitleElement.textContent = `BACK TO ${view.domes[dome.index].name}: A DRY RUN, NOTHING COUNTS`;
-      leaveFor(() => onVisit(dome.index));
+    } else if (dome.index === view.cleared || view.onVisit) {
+      select(dome.index);
     } else {
       subtitleElement.textContent = `${view.domes[dome.index].name} IS ALREADY FREE`;
     }
@@ -344,7 +377,7 @@
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, onBack, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;

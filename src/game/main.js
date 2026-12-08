@@ -1595,13 +1595,12 @@
       Forest.WorldMap.show({
         domes: domesOf(runOrder),
         cleared: revisit ? revisit.cleared : levelIndex,
-        subtitle: revisit ? `YOU ARE VISITING DOME ${levelIndex + 1}` : `YOU ARE IN DOME ${levelIndex + 1}`,
+        subtitle: revisit ? `DRY RUN IN ${level.name}` : `YOU ARE IN ${level.name}`,
         pickLabel: '▶ RESUME',
         onPick: playFromPauseMenu,
         // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
         onVisit: revisitSaved,
-        // (Leaving a dry run loses nothing, so no warning or question then)
-        visitNote: revisit ? '' : 'THIS LEVEL STARTS OVER AFTER',
+        // (Leaving a dry run loses nothing, so no question then)
         confirmVisit: revisit ? '' : `You are in the middle of level ${levelIndex + 1}. If you go on a dry run now, you will have to play level ${levelIndex + 1} again from its beginning when you come back.`,
         onBack: back
       });

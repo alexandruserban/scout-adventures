@@ -43,6 +43,8 @@
   /** What's on show: { domes, cleared, onPick, onVisit, selected, revealing, startedAt, picked, shake: {index, at} } */
   let view = null;
   let frameRequest = null;
+  /** The selected dome's name and where it goes, found while drawing the domes. */
+  let nameLabel = null;
   let layout = [];
   const stars = Array.from({ length: STAR_COUNT }, () => ({ x: Math.random(), y: Math.random(), size: Math.random() < 0.15 ? 2 : 1, phase: Math.random() * 6 }));
 
@@ -243,8 +245,25 @@
       context.fillStyle = '#ffd84a';
       context.font = `${Math.max(10, Math.round(r * 0.45))}px 'Press Start 2P', monospace`;
       context.fillText('▼', x, y - r * 1.35 + bob);
+      // (Drawn once every dome is, so none covers it)
+      nameLabel = { name: info.name, x, y: y - r * 1.35 - Math.max(10, r * 0.45), alpha: rise };
     }
     context.globalAlpha = 1;
+  }
+
+  /** The selected dome's name, over its arrow (kept inside the map's edges). */
+  function drawDomeName(name, x, y) {
+    const size = Math.max(8, Math.min(12, Math.round(canvas.clientWidth / 60)));
+    context.font = `${size}px 'Press Start 2P', monospace`;
+    const half = context.measureText(name).width / 2 + 4;
+    const left = Math.max(half, Math.min(canvas.clientWidth - half, x));
+    const top = Math.max(size, y);
+    context.lineWidth = 4;
+    context.strokeStyle = '#000000';
+    context.lineJoin = 'round';
+    context.strokeText(name, left, top);
+    context.fillStyle = '#ffd84a';
+    context.fillText(name, left, top);
   }
 
   function draw(now) {
@@ -257,7 +276,13 @@
     layout = computeLayout(width, height);
     layout.planes.forEach(plane => drawPlane(plane, riseOf(plane.index, now)));
     drawPath(layout.domes, now);
+    nameLabel = null;
     layout.domes.forEach(dome => drawDome(dome, now));
+    if (nameLabel) {
+      context.globalAlpha = nameLabel.alpha;
+      drawDomeName(nameLabel.name, nameLabel.x, nameLabel.y);
+      context.globalAlpha = 1;
+    }
     frameRequest = requestAnimationFrame(draw);
   }
 
@@ -345,12 +370,10 @@
     }
     if (index === view.cleared) {
       goButton.textContent = view.pickLabel || `▶ ${dome.icon || ''} ${dome.name}`;
-      subtitleElement.textContent = view.subtitle || `CHOOSE DOME ${index + 1}`;
+      subtitleElement.textContent = view.subtitle || 'CHOOSE THE NEXT DOME';
     } else {
       goButton.textContent = `▶ ${dome.icon || ''} ${dome.name} · DRY RUN`;
-      subtitleElement.textContent = view.visitNote
-        ? `DOME ${index + 1}: A DRY RUN, NOTHING COUNTS. ${view.visitNote}`
-        : `DOME ${index + 1} IS FREE ALREADY: A DRY RUN, NOTHING COUNTS`;
+      subtitleElement.textContent = `${dome.name}: A DRY RUN, NOTHING COUNTS`;
     }
   }
 
@@ -422,23 +445,22 @@
    * @param {number} options.cleared how many are done (the next one is domes[cleared])
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
    * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
-   * @param {string} [options.visitNote] added to the line under the title when a cleared dome is selected
    * @param {string} [options.confirmVisit] ask "are you sure?" (with this text) before a dry run starts
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onVisit = null, visitNote = '', confirmVisit = '', onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, visitNote, confirmVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, confirmVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;
     subtitleElement.textContent = subtitle || (view.revealing > 0
       ? 'A NEW PLANE RISES OUT OF THE VOID!'
-      : `CHOOSE DOME ${cleared + 1}`);
+      : 'CHOOSE THE NEXT DOME');
     goButton.textContent = pickLabel || (next ? `▶ ${next.icon || ''} ${next.name}` : '▶ GO');
     backButton.style.display = onBack ? '' : 'none';
     goButton.disabled = false;

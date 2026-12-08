@@ -240,6 +240,12 @@
     context.font = `${Math.round(r * 0.5)}px sans-serif`;
     if (state === 'cleared') context.fillText('✔️', x + r * 0.75, y - r * 0.85);
     if (state === 'locked') context.fillText('🔒', x, y - r * 0.45);
+    if (dome.index === view.current && !isSelected) {
+      // Where he is now (another dome is selected): a still white arrow
+      context.fillStyle = '#ffffff';
+      context.font = `${Math.max(8, Math.round(r * 0.35))}px 'Press Start 2P', monospace`;
+      context.fillText('▼', x, y - r * 1.3);
+    }
     if (isSelected) {
       const bob = Math.sin(now / 200) * r * 0.12;
       context.fillStyle = '#ffd84a';
@@ -323,8 +329,10 @@
    */
   function pickNext() {
     if (!view || view.picked || isConfirming()) return;
-    const { selected, cleared, onPick, onVisit, confirmVisit } = view;
-    if (selected < cleared && onVisit) {
+    const { selected, cleared, current, onResume, onPick, onVisit, confirmVisit } = view;
+    if (selected === current && onResume) {
+      leaveFor(onResume);
+    } else if (selected < cleared && onVisit) {
       if (confirmVisit) askToConfirm(confirmVisit, () => leaveFor(() => onVisit(selected)));
       else leaveFor(() => onVisit(selected));
     } else {
@@ -368,7 +376,11 @@
       goButton.textContent = view.pickLabel || '▶ GO';
       return;
     }
-    if (index === view.cleared) {
+    if (index === view.current) {
+      // The level being played (pause menu's map): back into it, just where it was left
+      goButton.textContent = '▶ RESUME';
+      subtitleElement.textContent = view.currentIsDryRun ? `DRY RUN IN ${dome.name}` : `YOU ARE IN ${dome.name}`;
+    } else if (index === view.cleared) {
       goButton.textContent = view.pickLabel || `▶ ${dome.icon || ''} ${dome.name}`;
       subtitleElement.textContent = view.subtitle || 'CHOOSE THE NEXT DOME';
     } else {
@@ -446,22 +458,22 @@
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
    * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
    * @param {string} [options.confirmVisit] ask "are you sure?" (with this text) before a dry run starts
+   * @param {number} [options.current] the dome being played now (pause menu's map): selected at first, and RESUME goes back to it
+   * @param {() => void} [options.onResume] RESUME was chosen (the map has gone)
+   * @param {boolean} [options.currentIsDryRun] the dome being played is a dry run
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, confirmVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
-    const next = domes[cleared];
+    view = { domes, cleared, onPick, onVisit, confirmVisit, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, selected: current >= 0 ? current : cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;
-    subtitleElement.textContent = subtitle || (view.revealing > 0
-      ? 'A NEW PLANE RISES OUT OF THE VOID!'
-      : 'CHOOSE THE NEXT DOME');
-    goButton.textContent = pickLabel || (next ? `▶ ${next.icon || ''} ${next.name}` : '▶ GO');
+    select(view.selected);
+    if (view.revealing > 0 && !subtitle) subtitleElement.textContent = 'A NEW PLANE RISES OUT OF THE VOID!';
     backButton.style.display = onBack ? '' : 'none';
     goButton.disabled = false;
     screen.style.display = 'flex';

@@ -1607,10 +1607,11 @@
       Forest.WorldMap.show({
         domes: domesOf(runOrder),
         cleared: revisit ? revisit.cleared : levelIndex,
-        subtitle: revisit ? `DRY RUN IN ${level.name}` : `YOU ARE IN ${level.name}`,
-        // In a dry run, the next dome's button leaves it, back to the adventure (the pause menu's
-        // RESUME carries on with the dry run)
-        pickLabel: revisit ? '' : '▶ RESUME',
+        // The dome being played (the dry run's, in one) is selected, and RESUME carries on with it
+        current: levelIndex,
+        onResume: playFromPauseMenu,
+        currentIsDryRun: Boolean(revisit),
+        // In a dry run, the adventure's next dome leaves it for that dome
         onPick: revisit ? leaveRevisitForNextDome : playFromPauseMenu,
         // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
         onVisit: revisitSaved,

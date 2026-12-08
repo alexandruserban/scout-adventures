@@ -85,10 +85,10 @@
         </div>
         <label class="story-label" for="story-start">Text at the start</label>
         <textarea id="story-start" class="story-text" rows="4"></textarea>
-        <label class="story-label" for="story-end">Text at the end (boss beaten)</label>
+        <label class="story-label" for="story-end">Text at the end (after the portal, before the map)</label>
         <textarea id="story-end" class="story-text" rows="4"></textarea>
         <div class="buttons">
-          <button id="btn-story-default" title="Copy the usual story into both boxes, to edit it">Copy the usual text in</button>
+          <button id="btn-story-default" title="Copy the usual start story into its box, to edit it">Copy the usual text in</button>
           <button id="btn-story-clear" title="Empty both boxes: the level gets the usual story again">Back to the usual text</button>
         </div>
         <div class="hint">Leave a box empty for the usual story (shown greyed). A page with a recording (🔊: <code>src/levels/level-N/start.md</code> + <code>start.mp3</code>, or <code>end.*</code>) shows that text instead; edit the .md and run <code>tools/storyVoice.py</code>. A blank line starts a new paragraph. <code>{hero}</code>, <code>{boss}</code> and <code>{total}</code> are filled in.</div>

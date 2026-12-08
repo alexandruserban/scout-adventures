@@ -366,5 +366,8 @@
     }
   }
 
+  /** A world's sky colours, top to bottom (the map of the void shows them inside its dome). */
+  ParallaxBackground.skyColorsOf = themeName => (THEMES[themeName] || THEMES.forest).skyColors;
+
   Forest.ParallaxBackground = ParallaxBackground;
 })(window.Forest);

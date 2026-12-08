@@ -178,7 +178,7 @@
      * @param {{points:number, coins:number, totalCoins:number, bestPoints:number, isNewBestPoints:boolean}} run
      */
     showVictory(onPlayAgain, { points, coins, totalCoins, bestPoints, isNewBestPoints }) {
-      const message = 'Every shard of the Heart Star is home, and the worlds are safe again!'
+      const message = 'Every guardian is beaten and every dome is free. The tribe will never eat red jello again!'
         + `<br><br>COINS: ${coins} / ${totalCoins}<br>POINTS: ${points.toLocaleString()}<br>`
         + (isNewBestPoints ? '&#9733; NEW HIGH SCORE! &#9733;' : `HIGH SCORE: ${bestPoints.toLocaleString()}`);
       this.showOverlay({

@@ -140,8 +140,10 @@
   const DESPAWN_DISTANCE = 30;
   /** The boss fight starts once the boy is this far into the arena. */
   const ARENA_TRIGGER_INSET = 1.5;
-  /** A beaten boss's star shard always lands at least this far inside the arena walls. */
-  const SHARD_ARENA_MARGIN = 1.5;
+  /** A beaten boss's portal always opens at least this far inside the arena walls. */
+  const PORTAL_ARENA_MARGIN = 1.5;
+  /** Being pulled through the portal takes this long before the map comes up. */
+  const PORTAL_ENTER_SECONDS = 0.8;
   const NEXT_LEVEL_DELAY_SECONDS = 3.2;
   /** The loading screen stays up at least this long before a new level (and before a retry). */
   const LEVEL_LOADING_SECONDS = 1.6;
@@ -216,15 +218,17 @@
     FIGHTING: 'FIGHTING',
     /** The boss is beaten; waiting for its leftovers (e.g. jelly halves) to go. */
     BOSS_DOWN: 'BOSS_DOWN',
-    /** The boss's star shard is waiting to be picked up; only that wins the level. */
-    SHARD: 'SHARD',
-    /** Fanfare playing; the coin tally starts soon. */
+    /** Fanfare playing (the portal is opening where the boss fell); the coin tally starts soon. */
     CLEARED: 'CLEARED',
     /** The level's coins are being turned into points. */
     COIN_TALLY: 'COIN_TALLY',
-    /** All done: the end-of-level story comes up when the timer runs out. */
+    /** Rewards done: the portal opens fully when the timer runs out. */
     ADVANCING: 'ADVANCING',
-    /** The end-of-level story page is up; the next level starts when the player moves on. */
+    /** The portal is open; walking into it ends the level. */
+    PORTAL: 'PORTAL',
+    /** Pulled in through the portal; the level's end page (if it has one) and the map come next. */
+    ENTERING: 'ENTERING',
+    /** The level's end page or the map of the void is up; choosing the next dome starts it. */
     STORY: 'STORY'
   });
 
@@ -412,9 +416,9 @@
   /** How many more minions this stage of the boss fight pays for (see PAID_MINION_REFILLS). */
   let paidMinionsLeft = 0;
   let introTimer = 0;
-  /** Where the boss fell (its shard appears there), and the shard itself once it's out. */
+  /** Where the boss fell (its portal opens there), and the portal itself once it's open. */
   let bossFallSpot = null;
-  let shard = null;
+  let portal = null;
   let nextLevelTimer = 0;
   /** Seconds since the level started (drives the sandstorm gusts). */
   let levelTime = 0;
@@ -474,8 +478,8 @@
   // ==========================================
   // Levels
   // ==========================================
-  /** The boss fight is on (for a defeat: the boy lost to the boss) from the intro until the shard is picked up. */
-  const BOSS_FIGHT_STATES = [ArenaState.INTRO, ArenaState.FIGHTING, ArenaState.BOSS_DOWN, ArenaState.SHARD];
+  /** The boss fight is on (for a defeat: the boy lost to the boss) from the intro until the boss and its leftovers are gone. */
+  const BOSS_FIGHT_STATES = [ArenaState.INTRO, ArenaState.FIGHTING, ArenaState.BOSS_DOWN];
 
   /** Wipe everything left over from the last level or attempt. */
   function clearWorld() {
@@ -494,8 +498,8 @@
     enemies.forEach(enemy => enemy.remove());
     enemies = [];
     waves.reset();
-    if (shard) shard.remove();
-    shard = null;
+    if (portal) portal.remove();
+    portal = null;
     bossFallSpot = null;
     bossPowers.clear();
     bossWeakness.clear();
@@ -894,7 +898,7 @@
 
   /** Esc (or ☰ on phones) during a game: pause, stop the music and bring up the main menu. */
   function openPauseMenu() {
-    if (!hasStarted || Forest.LoadingScreen.isBusy || Forest.MainMenu.isOpen) return;
+    if (!hasStarted || Forest.LoadingScreen.isBusy || Forest.MainMenu.isOpen || Forest.WorldMap.isOpen) return;
     Forest.Game.setPaused(true, 'main-menu');
     Forest.Music.setPaused(true); // the music waits for RESUME
     pausedDifficultyId = Difficulty.current.id;
@@ -1004,8 +1008,9 @@
   /** Walking into the arena shuts it behind the boy and brings down the boss. */
   function updateArena(deltaSeconds) {
     if (isTraining || !level.boss) return;
-    // Beaten together with the boss: nothing moves on (no shard) while the DEFEATED card is up
-    if (player.isDefeated && (arenaState === ArenaState.BOSS_DOWN || arenaState === ArenaState.SHARD)) return;
+    // Beaten together with the boss: nothing moves on (no portal) while the DEFEATED card is up
+    if (player.isDefeated && arenaState === ArenaState.BOSS_DOWN) return;
+    if (portal) portal.update(deltaSeconds, player);
 
     if (arenaState === ArenaState.CLOSED && player.x >= level.arena.start + ARENA_TRIGGER_INSET && !player.isDefeated) {
       enterArena();
@@ -1019,9 +1024,7 @@
       enemies.forEach(enemy => {
         if (enemy.isBossCompanion && enemy.isHittable) enemy.defeat();
       });
-      if (enemies.every(enemy => enemy.isGone)) dropShard();
-    } else if (arenaState === ArenaState.SHARD) {
-      shard.update(deltaSeconds, player);
+      if (enemies.every(enemy => enemy.isGone)) openPortal();
     } else if (arenaState === ArenaState.CLEARED) {
       nextLevelTimer -= deltaSeconds;
       if (nextLevelTimer <= 0) startCoinTally();
@@ -1030,9 +1033,12 @@
     } else if (arenaState === ArenaState.ADVANCING) {
       nextLevelTimer -= deltaSeconds;
       if (nextLevelTimer > 0) return;
-      // Every coin or every monster: a bonus banner first, then the story
+      // Every coin or every monster: a bonus banner first, then the portal is ready
       if (!perfectBonusesShown && awardPerfectBonuses()) return;
-      showLevelEndStory();
+      readyPortal();
+    } else if (arenaState === ArenaState.ENTERING) {
+      nextLevelTimer -= deltaSeconds;
+      if (nextLevelTimer <= 0) showLevelEndStory();
     }
   }
 
@@ -1291,30 +1297,40 @@
   }
 
   /**
-   * Boss and leftovers gone: the Heart Star shard it guarded appears where it fell (kept inside the
-   * arena), and the level is only won once the boy picks it up.
+   * Boss and leftovers gone: a portal swirls open where it fell (kept inside the arena) while the
+   * level's rewards are counted; it can be walked into once they're done (readyPortal).
    */
-  function dropShard() {
-    arenaState = ArenaState.SHARD;
+  function openPortal() {
     const { arena } = level;
-    const spot = bossFallSpot || { x: (arena.start + arena.end) / 2, y: Config.GROUND_Y + 3 };
-    const x = Forest.MathUtils.clamp(spot.x, arena.start + SHARD_ARENA_MARGIN, arena.end - SHARD_ARENA_MARGIN);
-    shard = new Forest.StarShard(world, { x, y: Math.max(spot.y, Config.GROUND_Y + 1) }, collectShard);
+    const spot = bossFallSpot || { x: (arena.start + arena.end) / 2 };
+    const x = Forest.MathUtils.clamp(spot.x, arena.start + PORTAL_ARENA_MARGIN, arena.end - PORTAL_ARENA_MARGIN);
+    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);
+    clearLevel();
+  }
+
+  /** The rewards are counted: the portal is ready to step into. */
+  function readyPortal() {
+    arenaState = ArenaState.PORTAL;
+    if (portal) portal.open();
     Sfx.newSpecies();
+    const isLast = levelIndex === runOrder.length - 1;
     hud.showBanner({
-      title: '✨ A STAR SHARD! ✨',
-      subtitle: `${bossName} dropped a shard of the Heart Star. Grab it!`,
+      title: '🌀 STEP INTO THE PORTAL 🌀',
+      subtitle: isLast ? 'It leads home...' : 'It leads back to the map of the void.',
       variant: 'cleared',
       seconds: 3
     });
   }
 
-  function collectShard() {
-    shard = null;
-    clearLevel();
+  /** Walked into the portal: he's pulled through, then the level's end page (if any) and the map. */
+  function enterPortal() {
+    arenaState = ArenaState.ENTERING;
+    nextLevelTimer = PORTAL_ENTER_SECONDS;
+    player.isInPortal = true;
+    Sfx.levelCleared();
   }
 
-  /** The shard is picked up: fanfare, bonus points and an extra heart, then the coins are cashed in. */
+  /** The boss is beaten: fanfare, bonus points and an extra heart, then the coins are cashed in. */
   function clearLevel() {
     arenaState = ArenaState.CLEARED;
     nextLevelTimer = COIN_TALLY_DELAY_SECONDS;
@@ -1359,7 +1375,7 @@
     Sfx.bonusPoints();
     hud.showBanner({
       title: cashed > 0 ? `🪙 ${cashed} COINS = +${(cashed * COIN_POINTS).toLocaleString()} POINTS` : 'NO COINS THIS TIME',
-      subtitle: levelIndex === runOrder.length - 1 ? 'What a journey!' : 'Get ready for the next level...',
+      subtitle: levelIndex === runOrder.length - 1 ? 'What a journey!' : 'The portal is almost open...',
       variant: 'cleared',
       seconds: NEXT_LEVEL_DELAY_SECONDS - 0.3
     });
@@ -1400,10 +1416,6 @@
   }
 
   /**
-   * The level's part of the story once its shard is won back (after the last level, the finale),
-   * on the loading screen with the game paused. Moving on starts the next level, or the victory screen.
-   */
-  /**
    * The recorded voice for a campaign level's start or end page (see Forest.StoryVoices and
    * tools/storyVoice.py), or null.
    * @param {'start'|'end'} part
@@ -1415,34 +1427,63 @@
     return voice && Array.isArray(voice.paragraphs) && voice.paragraphs.length ? voice : null;
   }
 
+  /**
+   * The level's own end text (written in the level editor, or its end recording), or null: only a
+   * level that has one gets an end page.
+   */
+  function ownLevelEnd(index) {
+    const voice = storyVoice('end', index);
+    if (voice) return { story: voice.paragraphs, voice };
+    const custom = isCampaign && campaignLevels[index] ? campaignLevels[index].storyEnd : null;
+    if (!Array.isArray(custom) || !custom.some(text => typeof text === 'string' && text.trim())) return null;
+    return { story: Forest.Story.levelEnd({ position: index, total: runOrder.length, worldId: level.id, bossName, custom }), voice: null };
+  }
+
+  /**
+   * Through the portal: the level's own end page if it has one, then the map of the void to choose
+   * the next dome (after the last level, the victory screen instead).
+   */
   function showLevelEndStory() {
     arenaState = ArenaState.STORY;
     if (isTestLevel || isCampaignTest) {
       finishTestLevel();
       return;
     }
-    const total = runOrder.length;
-    const isLast = levelIndex === total - 1;
-    const voice = storyVoice('end', levelIndex);
+    const isLast = levelIndex === runOrder.length - 1;
+    const next = isLast ? advanceToNextLevel : showWorldMap;
+    const end = ownLevelEnd(levelIndex);
+    if (!end) {
+      next();
+      return;
+    }
     Forest.Game.setPaused(true, 'loading');
     Forest.LoadingScreen.showStory({
-      icon: '✨',
-      heading: `SHARD ${levelIndex + 1} OF ${total} RECOVERED!`,
+      icon: '🌀',
+      heading: `DOME ${levelIndex + 1} OF ${runOrder.length} FREED!`,
       title: level.name,
-      story: voice ? voice.paragraphs : Forest.Story.levelEnd({
-        position: levelIndex, total, worldId: level.id, bossName,
-        custom: isCampaign && campaignLevels[levelIndex] ? campaignLevels[levelIndex].storyEnd : null
-      }),
-      voice,
-      buttonLabel: isLast ? 'THE END ▶' : 'NEXT WORLD ▶',
+      story: end.story,
+      voice: end.voice,
+      buttonLabel: isLast ? 'THE END ▶' : 'TO THE MAP ▶',
       onContinue: () => {
-        // The next level's loading takes the screen over (and keeps the game paused)
-        if (!isLast) {
-          advanceToNextLevel();
-          return;
-        }
         Forest.LoadingScreen.hide();
         Forest.Game.setPaused(false, 'loading');
+        next();
+      }
+    });
+  }
+
+  /** The map of the void: every dome so far, only the next one to choose; choosing it starts it. */
+  function showWorldMap() {
+    Forest.Game.setPaused(true, 'map');
+    const domes = runOrder.map(themeIndex => {
+      const theme = Levels.themes[themeIndex];
+      return { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
+    });
+    Forest.WorldMap.show({
+      domes,
+      cleared: levelIndex + 1,
+      onPick: () => {
+        Forest.Game.setPaused(false, 'map');
         advanceToNextLevel();
       }
     });
@@ -1772,7 +1813,7 @@
     // Beaten by the boss: he picks. Either try the fight again, with its starting points less the
     // penalty, or play the whole level again with the points he had when he first entered it.
     // Anywhere else, everything earned in this level is lost: the retry starts from the points it began with.
-    // Going down together with the boss (or to its leftovers before the shard is grabbed) is still losing the fight
+    // Going down together with the boss (or to its leftovers before the portal opens) is still losing the fight
     const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
     const bossRetryPoints = inBossFight ? Math.round(bossFightStart.points * (1 - BOSS_RETRY_PENALTY)) : 0;
     const levelRetryPoints = levelStart.points;
@@ -1915,9 +1956,9 @@
     enemies.forEach(enemy => enemy.remove());
     enemies = [];
     boss = null;
-    // A shard dropped by a boss that went down together with the boy goes too: the boss comes back
-    if (shard) shard.remove();
-    shard = null;
+    // A portal opened by a boss that went down together with the boy goes too: the boss comes back
+    if (portal) portal.remove();
+    portal = null;
     bossPowers.clear();
     bossWeakness.clear();
     coinsCollected = bossFightStart.coins;
@@ -2092,6 +2133,10 @@
      */
     exitToTitle() {
       if (Forest.LoadingScreen.isBusy) return;
+      if (Forest.WorldMap.isOpen) {
+        Forest.WorldMap.hide();
+        this.setPaused(false, 'map');
+      }
       hasStarted = false;
       this.setPaused(true, 'main-menu');
       Forest.Music.setPaused(true);

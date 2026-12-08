@@ -11,6 +11,16 @@
     Loading screen: first in the page so it shows while the scripts below load and paint their
     sprites (the "boot" class animates the bar on its own), and again each time a level is built.
   -->
+  <!-- The map of the void between levels: choose the next dome (see src/ui/worldMap.js) -->
+  <div id="world-map">
+    <div class="map-header">
+      <div class="map-title">THE VOID</div>
+      <div id="map-subtitle" class="map-subtitle"></div>
+    </div>
+    <canvas id="map-canvas"></canvas>
+    <button id="map-go" class="pixel-btn map-go">▶ GO</button>
+  </div>
+
   <div id="loading-screen" class="boot">
     <div class="loading-card">
       <div id="loading-icon" class="loading-icon">🌲</div>
@@ -279,6 +289,7 @@
   <script src="src/ui/spriteGallery.js"></script>
   <script src="src/ui/loadingScreen.js"></script>
   <script src="src/ui/mainMenu.js"></script>
+  <script src="src/ui/worldMap.js"></script>
 
   <!-- Game -->
   <script src="src/game/terrain.js"></script>
@@ -314,7 +325,7 @@
   <script src="src/game/rewards.js"></script>
   <script src="src/game/pickups.js"></script>
   <script src="src/game/coins.js"></script>
-  <script src="src/game/starShard.js"></script>
+  <script src="src/game/bossPortal.js"></script>
   <script src="src/game/traps.js"></script>
   <script src="src/game/bossPowers.js"></script>
   <script src="src/game/bossWeakness.js"></script>

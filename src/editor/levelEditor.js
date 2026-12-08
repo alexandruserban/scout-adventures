@@ -843,7 +843,8 @@
         return;
       }
       if (document.activeElement !== input) input.value = fromParagraphs(level()[key]);
-      input.placeholder = fromParagraphs(usual[key]);
+      // An empty end box means no end page: the portal goes straight to the map
+      input.placeholder = key === 'storyEnd' ? 'Empty: no end page (through the portal, straight to the map).' : fromParagraphs(usual[key]);
     });
     document.getElementById('btn-level-earlier').disabled = state.index === 0;
     document.getElementById('btn-level-later').disabled = state.index === state.levels.length - 1;
@@ -2172,7 +2173,6 @@
     const usual = usualStory();
     edit(() => {
       if (!level().storyStart) level().storyStart = usual.storyStart;
-      if (!level().storyEnd) level().storyEnd = usual.storyEnd;
     });
   });
   document.getElementById('btn-story-clear').addEventListener('click', () => {

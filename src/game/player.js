@@ -193,6 +193,8 @@
 
     /** Put the boy back at full health (`maxHp` hearts), standing at `x`. */
     reset(x, maxHp = MAX_HP) {
+      /** True once he's gone through a beaten boss's portal: hidden, and he stays put. */
+      this.isInPortal = false;
       this.x = x;
       this.y = GROUND_Y;
       this.velocityX = 0;
@@ -464,6 +466,10 @@
     // Per-frame update
     // ==========================================
     update(deltaSeconds) {
+      if (this.isInPortal) {
+        this.syncMeshes();
+        return;
+      }
       const xAtStart = this.x;
       this.rideMovingPlatform();
       const previousY = this.y;
@@ -974,8 +980,8 @@
     /** Copy position, facing and squash onto the meshes. Squash scales around the feet. */
     syncMeshes() {
       const isAttacking = this.isAttacking;
-      this.bodyMesh.visible = !isAttacking;
-      this.slamMesh.visible = isAttacking;
+      this.bodyMesh.visible = !isAttacking && !this.isInPortal;
+      this.slamMesh.visible = isAttacking && !this.isInPortal;
 
       this.bodyMesh.scale.set(this.facing * this.scaleX, this.scaleY, 1);
       this.bodyMesh.position.set(this.x, this.y + (this.height * this.scaleY) / 2, MESH_Z);

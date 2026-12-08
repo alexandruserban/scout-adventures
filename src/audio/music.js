@@ -272,10 +272,37 @@
           // would otherwise stop the world's track that started meanwhile)
           if (error && error.name === 'AbortError') return;
           if (attempt !== this.playAttempt || !this.isPlaying) return;
+          // Not allowed yet: the browser didn't count that tap or key as permission to play (a
+          // finger only counts as it lifts, and Esc never does), so try again on the next one
+          if (error && error.name === 'NotAllowedError') {
+            this.playOnNextGesture(attempt);
+            return;
+          }
           console.warn('Soundtrack playback failed, falling back to the chiptune loop:', error);
           this.startChiptune();
         });
       }
+    }
+
+    /**
+     * The soundtrack wasn't allowed to start: play it on the player's next tap, click or key (if the
+     * music hasn't moved on by then).
+     */
+    playOnNextGesture(attempt) {
+      const events = ['pointerup', 'touchend', 'click', 'keydown'];
+      const retry = () => {
+        events.forEach(type => window.removeEventListener(type, retry, true));
+        if (attempt !== this.playAttempt || !this.isPlaying || !this.soundtrack) return;
+        synth.resume();
+        if (this.quietReasons.size > 0) return; // it plays when the quiet is lifted (see setQuiet)
+        const playPromise = this.soundtrack.play();
+        if (playPromise) {
+          playPromise.catch(error => {
+            if (error && error.name === 'NotAllowedError') this.playOnNextGesture(attempt);
+          });
+        }
+      };
+      events.forEach(type => window.addEventListener(type, retry, true));
     }
 
     stop() {

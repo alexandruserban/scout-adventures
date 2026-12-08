@@ -1015,8 +1015,8 @@
     Forest.MainMenu.show({
       mode: 'pause',
       onPlay: playFromPauseMenu,
-      // The adventure's map (not in training or a single test level)
-      onMap: isTraining || isTestLevel || isCampaignTest ? null : () => openMenuMap('pause'),
+      // The adventure's map (not in training or an editor test; in a test level, the saved adventure's)
+      onMap: isTraining || isCampaignTest ? null : () => openMenuMap(isTestLevel ? 'test' : 'pause'),
       onNewGame: () => {
         if (isTraining) Forest.Game.endTraining();
         else startNewRun(); // pauses for its loading screen before the menu lets go
@@ -1599,7 +1599,8 @@
   /**
    * The map from the main menu. On the title screen it shows the saved adventure's progress, and
    * choosing the next dome plays it (as PLAY / CONTINUE does); on the pause menu it shows where he
-   * is, and choosing that dome goes back to it. BACK returns to the menu.
+   * is, and choosing that dome goes back to it. In a test level ('test') it is the title screen's
+   * map, asking first before leaving the test level. BACK returns to the menu.
    */
   function openMenuMap(mode) {
     const back = () => {};
@@ -1623,9 +1624,12 @@
     }
     const saved = continuableRun();
     const order = saved ? saved.runOrder : (hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : runOrder);
+    const leaveTest = mode === 'test' ? `You are playing test level ${levelIndex + 1}. If you go now, you leave it and go back to your adventure.` : '';
     Forest.WorldMap.show({
       domes: domesOf(order),
       cleared: saved ? saved.levelIndex : 0,
+      confirmPick: leaveTest,
+      confirmVisit: leaveTest,
       onPick: () => {
         reloadCampaignLevels(() => {
           const again = continuableRun();

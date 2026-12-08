@@ -329,12 +329,14 @@
    */
   function pickNext() {
     if (!view || view.picked || isConfirming()) return;
-    const { selected, cleared, current, onResume, onPick, onVisit, confirmVisit } = view;
+    const { selected, cleared, current, onResume, onPick, onVisit, confirmVisit, confirmPick } = view;
     if (selected === current && onResume) {
       leaveFor(onResume);
     } else if (selected < cleared && onVisit) {
       if (confirmVisit) askToConfirm(confirmVisit, () => leaveFor(() => onVisit(selected)));
       else leaveFor(() => onVisit(selected));
+    } else if (confirmPick) {
+      askToConfirm(confirmPick, () => leaveFor(onPick));
     } else {
       leaveFor(onPick);
     }
@@ -458,6 +460,7 @@
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
    * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
    * @param {string} [options.confirmVisit] ask "are you sure?" (with this text) before a dry run starts
+   * @param {string} [options.confirmPick] ask "are you sure?" (with this text) before the next dome starts
    * @param {number} [options.current] the dome being played now (pause menu's map): selected at first, and RESUME goes back to it
    * @param {() => void} [options.onResume] RESUME was chosen (the map has gone)
    * @param {boolean} [options.currentIsDryRun] the dome being played is a dry run
@@ -465,11 +468,11 @@
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, confirmVisit, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, selected: current >= 0 ? current : cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, selected: current >= 0 ? current : cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;
     select(view.selected);

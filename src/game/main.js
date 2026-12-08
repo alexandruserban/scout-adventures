@@ -1602,7 +1602,7 @@
         onVisit: revisitSaved,
         // (Leaving a dry run loses nothing, so no warning or question then)
         visitNote: revisit ? '' : 'THIS LEVEL STARTS OVER AFTER',
-        confirmVisit: revisit ? '' : `Leave level ${levelIndex + 1} for a dry run? When you come back, it starts over from its beginning.`,
+        confirmVisit: revisit ? '' : `You are in the middle of level ${levelIndex + 1}. If you go on a dry run now, you will have to play level ${levelIndex + 1} again from its beginning when you come back.`,
         onBack: back
       });
       return;

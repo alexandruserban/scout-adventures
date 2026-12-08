@@ -289,7 +289,7 @@
       subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: CLEAR DOME ${view.cleared + 1} FIRST`;
     } else if (view.onVisit) {
       const { onVisit } = view;
-      subtitleElement.textContent = `BACK TO ${view.domes[dome.index].name}: NO MONSTERS, NO COINS`;
+      subtitleElement.textContent = `BACK TO ${view.domes[dome.index].name}: A DRY RUN, NOTHING COUNTS`;
       leaveFor(() => onVisit(dome.index));
     } else {
       subtitleElement.textContent = `${view.domes[dome.index].name} IS ALREADY FREE`;

@@ -426,8 +426,9 @@
   let windDirection = -1;
   let lavaBombTimer = 0;
   /**
-   * Visiting a cleared dome again (chosen on the map): no monsters, no coins, nothing counted, and
-   * the portal stands open in the arena. Holds what to go back to through it: how many domes are
+   * Visiting a cleared dome again (chosen on the map): a dry run. The monsters and coins are there,
+   * but nothing counts (no points, no coins, no stats), there's no boss fight, and the portal stands
+   * open in the arena. Holds what to go back to through it: how many domes are
    * cleared, and the points, coins and hearts from before the visit. Null when not visiting.
    */
   let revisit = null;
@@ -467,10 +468,10 @@
     enemies.push(enemy);
     enemy.spawnGrace = SPAWN_GRACE_SECONDS;
     // Anything appearing once the boss fight starts (the boss, sidekicks, split jellies, broodlings) stays on screen
-    if (!isTraining && level && level.boss && arenaState !== ArenaState.CLOSED) confineToArena(enemy);
+    if (!isTraining && !revisit && level && level.boss && arenaState !== ArenaState.CLOSED) confineToArena(enemy);
     if (isTraining) return;
     const { species, isNew } = Scrapbook.recordEncounter(enemy, level.name);
-    if (isNew) {
+    if (isNew && !revisit) {
       points += Rewards.NEW_SPECIES_POINTS;
       Sfx.newSpecies();
       hud.showToast(
@@ -632,14 +633,14 @@
     });
     loadBehindScreen({
       icon: worldTheme.icon,
-      heading: isRevisit ? `DOME ${index + 1} · A RETURN VISIT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
+      heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
       title: worldTheme.name,
       subtitle: worldTheme.flavor,
       story,
       voice,
       // Every world warns about its own trap
       note: isRevisit
-        ? 'This dome is already free: no monsters, no coins. The portal waits where the guardian fell.'
+        ? 'This dome is already free: a dry run. Monsters and coins are here, but nothing counts. The portal waits where the guardian fell.'
         : [note, worldTheme.trapHint ? `⚠ ${worldTheme.trapHint}` : ''].filter(Boolean).join('<br>'),
       minSeconds: course || isRevisit ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
@@ -669,7 +670,7 @@
         Sfx.waveStart();
         hud.showBanner({
           title: `LEVEL ${level.number}: ${level.name}`,
-          subtitle: isRevisit ? 'Already free! The portal back to the map is open at the end.' : level.flavor,
+          subtitle: isRevisit ? 'A dry run: nothing counts. The portal back to the map is open at the end.' : level.flavor,
           variant: 'wave',
           seconds: 3.4
         });
@@ -688,12 +689,10 @@
   }
 
   /**
-   * A cleared dome visited again: its monsters and coins are left out, and the guardian's arena is
-   * empty, with the portal already open where the fight took place.
+   * A cleared dome visited again (a dry run): its monsters and coins are all there, but the
+   * guardian's arena is empty, with the portal already open where the fight took place.
    */
   function setUpRevisit() {
-    pendingEnemies = [];
-    coins.clear();
     const { arena } = level;
     const x = (arena.start + arena.end) / 2;
     arenaState = ArenaState.PORTAL;
@@ -1876,6 +1875,8 @@
   // ==========================================
   /** Points, a possible heart, and a tick in the scrapbook. */
   function onEnemyDefeated(enemy) {
+    // A dry run (a cleared dome visited again): nothing counts
+    if (revisit) return;
     if (isPaidDefeat(enemy)) {
       // Harder difficulties pay more for every foe
       const reward = Math.round(Rewards.pointsFor(enemy) * Difficulty.current.pointsMultiplier);
@@ -1901,6 +1902,11 @@
   }
 
   function collectCoin(coin) {
+    // A dry run (a cleared dome visited again): picked up, but not counted
+    if (revisit) {
+      Sfx.coin();
+      return;
+    }
     // Coins are cashed in for points at the end of the level (see startCoinTally)
     coinsCollected++;
     levelCoins++;
@@ -1942,7 +1948,7 @@
     // Coins and monsters out of the level's total (for the perfect-level bonuses), on the main
     // line so they show even on narrow screens (which hide the detail line)
     if (revisit) {
-      hud.showScore(`${level.icon} LEVEL ${level.number} &middot; A RETURN VISIT`);
+      hud.showScore(`${level.icon} LEVEL ${level.number} &middot; DRY RUN (NOTHING COUNTS)`);
       return;
     }
     hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}`);

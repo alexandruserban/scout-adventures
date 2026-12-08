@@ -1,10 +1,11 @@
 /**
  * The map of the void, between levels: the worlds are glass domes standing on floating planes, seven
  * to a plane, three planes. Only the next dome can be chosen (the cleared ones are ticked, the ones
- * ahead locked); choosing it starts its level. The first plane is there from the start; the others
- * appear at points in the story (REVEAL_AFTER), rising out of the void.
+ * ahead locked); choosing it starts its level. A cleared dome can be visited again (with `onVisit`).
+ * The first plane is there from the start; the others appear at points in the story (REVEAL_AFTER),
+ * rising out of the void.
  *
- *   Forest.WorldMap.show({ domes, cleared, onPick });   // domes: [{ name, icon, skyColors }] in order
+ *   Forest.WorldMap.show({ domes, cleared, onPick, onVisit });   // domes: [{ name, icon, skyColors }] in order
  */
 (function (Forest) {
   /** Domes on each plane; the last plane takes any left over. */
@@ -262,15 +263,19 @@
     return layout.domes.find(dome => Math.hypot(x - dome.x, y - (dome.y - dome.radius * 0.4)) <= dome.radius * 1.05) || null;
   }
 
-  function pickNext() {
+  /** Leave the map for a dome: the next one (onPick), or a cleared one visited again (onVisit). */
+  function leaveFor(choose) {
     if (!view || view.picked) return;
     view.picked = true;
     goButton.disabled = true;
-    const { onPick } = view;
     setTimeout(() => {
       hide();
-      if (onPick) onPick();
+      if (choose) choose();
     }, PICK_DELAY_MS);
+  }
+
+  function pickNext() {
+    if (view) leaveFor(view.onPick);
   }
 
   canvas.addEventListener('click', event => {
@@ -282,13 +287,18 @@
     } else if (dome.index > view.cleared) {
       view.shake = { index: dome.index, at: performance.now() };
       subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: CLEAR DOME ${view.cleared + 1} FIRST`;
+    } else if (view.onVisit) {
+      const { onVisit } = view;
+      subtitleElement.textContent = `BACK TO ${view.domes[dome.index].name}: NO MONSTERS, NO COINS`;
+      leaveFor(() => onVisit(dome.index));
     } else {
       subtitleElement.textContent = `${view.domes[dome.index].name} IS ALREADY FREE`;
     }
   });
   canvas.addEventListener('pointermove', event => {
     const dome = view && domeAt(event.clientX, event.clientY);
-    canvas.style.cursor = dome && dome.index === view.cleared ? 'pointer' : 'default';
+    const canChoose = dome && (dome.index === view.cleared || (dome.index < view.cleared && view.onVisit));
+    canvas.style.cursor = canChoose ? 'pointer' : 'default';
   });
   function goBack() {
     if (!view || view.picked || !view.onBack) return;
@@ -325,15 +335,16 @@
    * @param {Array<{name:string, icon:string, skyColors:string[]}>} options.domes every level, in order
    * @param {number} options.cleared how many are done (the next one is domes[cleared])
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
+   * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onBack, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, onBack, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;

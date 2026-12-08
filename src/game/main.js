@@ -425,6 +425,12 @@
   /** Which way the first gust of a windy level blows (-1 = towards the left). */
   let windDirection = -1;
   let lavaBombTimer = 0;
+  /**
+   * Visiting a cleared dome again (chosen on the map): no monsters, no coins, nothing counted, and
+   * the portal stands open in the arena. Holds what to go back to through it: how many domes are
+   * cleared, and the points, coins and hearts from before the visit. Null when not visiting.
+   */
+  let revisit = null;
   /** Restored when the level is retried after a defeat. */
   let levelStart = { points: 0, coins: 0, coinsOffered: 0, maxHp: 0 };
   /**
@@ -599,12 +605,15 @@
    * Its world comes from the shuffled run order and gets a freshly rolled course, unless
    * `course` (an already generated level, e.g. on a retry) is given.
    */
-  function startLevel(index, hp, maxHp, { course = null, note = '', seed, toBoss = false } = {}) {
+  function startLevel(index, hp, maxHp, { course = null, note = '', seed, toBoss = false, revisiting = false } = {}) {
     isTraining = false;
     hasWon = false;
+    // A retry of a visited dome is still a visit; anything else isn't
+    if (!course && !revisiting) revisit = null;
+    const isRevisit = Boolean(revisit);
     levelIndex = index;
     if (!course) levelStart = { points, coins: coinsCollected, coinsOffered, maxHp };
-    Forest.Stats.raise('furthestLevel', index + 1);
+    if (!isRevisit) Forest.Stats.raise('furthestLevel', index + 1);
     levelCoins = 0;
     levelCoinsPicked = 0;
     levelMonstersDefeated = 0;
@@ -612,8 +621,8 @@
     const worldTheme = course || Levels.themes[runOrder[index]];
     // A new level opens with its part of the story (a retry goes straight back in); a narrated
     // page shows the words its voice speaks
-    const voice = course ? null : storyVoice('start', index);
-    const story = course ? null : voice ? voice.paragraphs : Forest.Story.levelStart({
+    const voice = course || isRevisit ? null : storyVoice('start', index);
+    const story = course || isRevisit ? null : voice ? voice.paragraphs : Forest.Story.levelStart({
       position: index,
       total: runOrder.length,
       worldId: worldTheme.id,
@@ -623,20 +632,29 @@
     });
     loadBehindScreen({
       icon: worldTheme.icon,
-      heading: course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
+      heading: isRevisit ? `DOME ${index + 1} · A RETURN VISIT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
       title: worldTheme.name,
       subtitle: worldTheme.flavor,
       story,
       voice,
       // Every world warns about its own trap
-      note: [note, worldTheme.trapHint ? `⚠ ${worldTheme.trapHint}` : ''].filter(Boolean).join('<br>'),
-      minSeconds: course ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
+      note: isRevisit
+        ? 'This dome is already free: no monsters, no coins. The portal waits where the guardian fell.'
+        : [note, worldTheme.trapHint ? `⚠ ${worldTheme.trapHint}` : ''].filter(Boolean).join('<br>'),
+      minSeconds: course || isRevisit ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
         const levelData = course || (isCampaign
           ? Levels.fromLayout(worldTheme, campaignLevels[index], index, campaignLevels.slice(0, index + 1).map(entry => entry.world))
           : Levels.generate(worldTheme, { position: index, seed }));
         buildLevel(levelData, { hp, maxHp });
+        if (isRevisit) {
+          // (Nothing saved: the adventure stays saved at the map)
+          setUpRevisit();
+          refreshScore();
+          refreshPoints();
+          return;
+        }
         if (toBoss) skipToArena();
         // A test level has its own save, so it never overwrites the saved adventure
         if (isTestLevel) saveTestLevel();
@@ -649,7 +667,12 @@
         // Straight into the boss fight: its own title shows instead
         if (toBoss) return;
         Sfx.waveStart();
-        hud.showBanner({ title: `LEVEL ${level.number}: ${level.name}`, subtitle: level.flavor, variant: 'wave', seconds: 3.4 });
+        hud.showBanner({
+          title: `LEVEL ${level.number}: ${level.name}`,
+          subtitle: isRevisit ? 'Already free! The portal back to the map is open at the end.' : level.flavor,
+          variant: 'wave',
+          seconds: 3.4
+        });
       }
     });
   }
@@ -662,6 +685,44 @@
     player.hp = hp;
     refreshHealth();
     cameraController.snapTo(player);
+  }
+
+  /**
+   * A cleared dome visited again: its monsters and coins are left out, and the guardian's arena is
+   * empty, with the portal already open where the fight took place.
+   */
+  function setUpRevisit() {
+    pendingEnemies = [];
+    coins.clear();
+    const { arena } = level;
+    const x = (arena.start + arena.end) / 2;
+    arenaState = ArenaState.PORTAL;
+    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);
+    portal.open();
+  }
+
+  /**
+   * Visit cleared dome `index` again (chosen on the map). `cleared` domes are done; the points,
+   * coins and hearts he has now are what he goes back to the map with, whatever happens inside.
+   */
+  function startRevisit(index, { cleared, hp, maxHp }) {
+    revisit = { cleared, hp, maxHp, points, coins: coinsCollected, coinsOffered };
+    startLevel(index, hp, maxHp, { revisiting: true });
+  }
+
+  /** Through the portal of a visited dome: back to the map, just as he left it. */
+  function endRevisit() {
+    const back = revisit;
+    revisit = null;
+    levelIndex = back.cleared - 1;
+    points = back.points;
+    coinsCollected = back.coins;
+    coinsOffered = back.coinsOffered;
+    player.maxHp = back.maxHp;
+    player.hp = Math.min(back.hp, back.maxHp);
+    refreshHealth();
+    refreshPoints();
+    showWorldMap({ save: false });
   }
 
   /**
@@ -773,6 +834,19 @@
    * menu's map, so straight into it).
    */
   function continueAdventure(saved, { fromMap = false } = {}) {
+    takeUpSavedRun(saved);
+    const note = '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE';
+    if (saved.atMap && !fromMap) {
+      levelIndex = saved.levelIndex - 1;
+      // (Already saved there: nothing to save again)
+      showWorldMap({ save: false, hp: saved.hp, maxHp: saved.maxHp, onPick: () => startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note }) });
+      return;
+    }
+    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.atMap ? undefined : saved.seed, note });
+  }
+
+  /** The saved adventure's worlds, points and coins, ready to play on. */
+  function takeUpSavedRun(saved) {
     isTestLevel = false;
     isCampaignTest = false;
     if (!enterCampaign(loadCampaignLevels())) {
@@ -783,14 +857,17 @@
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    const note = '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE';
-    if (saved.atMap && !fromMap) {
-      levelIndex = saved.levelIndex - 1;
-      // (Already saved there: nothing to save again)
-      showWorldMap({ save: false, onPick: () => startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note }) });
-      return;
-    }
-    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.atMap ? undefined : saved.seed, note });
+  }
+
+  /** The title screen's map: visit a cleared dome of the saved adventure again. */
+  function revisitFromTitle(index) {
+    reloadCampaignLevels(() => {
+      const saved = continuableRun();
+      if (!saved || index >= saved.levelIndex) return;
+      takeUpSavedRun(saved);
+      startRevisit(index, { cleared: saved.levelIndex, hp: saved.hp, maxHp: saved.maxHp });
+      closeMainMenu();
+    });
   }
 
   // --- The campaign: the hand-made levels (see editor.html) ---
@@ -1470,6 +1547,10 @@
       finishTestLevel();
       return;
     }
+    if (revisit) {
+      endRevisit();
+      return;
+    }
     const isLast = levelIndex === runOrder.length - 1;
     const next = isLast ? advanceToNextLevel : showWorldMap;
     const end = ownLevelEnd(levelIndex);
@@ -1511,8 +1592,8 @@
     if (mode === 'pause') {
       Forest.WorldMap.show({
         domes: domesOf(runOrder),
-        cleared: levelIndex,
-        subtitle: `YOU ARE IN DOME ${levelIndex + 1}`,
+        cleared: revisit ? revisit.cleared : levelIndex,
+        subtitle: revisit ? `YOU ARE VISITING DOME ${levelIndex + 1}` : `YOU ARE IN DOME ${levelIndex + 1}`,
         pickLabel: '▶ RESUME',
         onPick: playFromPauseMenu,
         onBack: back
@@ -1532,24 +1613,31 @@
           closeMainMenu();
         });
       },
+      onVisit: saved ? revisitFromTitle : null,
       onBack: back
     });
   }
 
   /**
    * The map of the void: every dome so far, only the next one to choose; choosing it starts it
-   * (`onPick` instead, for a continued adventure). The progress is saved as it opens, so leaving
-   * the game here and continuing later comes back to the map, not to the level just won.
+   * (`onPick` instead, for a continued adventure), and a cleared one can be visited again. The
+   * progress is saved as it opens, so leaving the game here and continuing later comes back to the
+   * map, not to the level just won. `hp` / `maxHp`: the hearts he goes on with (and is saved with).
    */
-  function showWorldMap({ onPick = advanceToNextLevel, save = true } = {}) {
+  function showWorldMap({ onPick = advanceToNextLevel, save = true, hp = Math.min(player.hp, player.maxHp), maxHp = player.maxHp } = {}) {
     Forest.Game.setPaused(true, 'map');
-    if (save && !isTestLevel && !isCampaignTest) saveRun(Math.min(player.hp, player.maxHp), player.maxHp, { atMap: true });
+    if (save && !isTestLevel && !isCampaignTest) saveRun(hp, maxHp, { atMap: true });
+    const cleared = levelIndex + 1;
     Forest.WorldMap.show({
       domes: domesOf(runOrder),
-      cleared: levelIndex + 1,
+      cleared,
       onPick: () => {
         Forest.Game.setPaused(false, 'map');
         onPick();
+      },
+      onVisit: index => {
+        Forest.Game.setPaused(false, 'map');
+        startRevisit(index, { cleared, hp, maxHp });
       }
     });
   }
@@ -1685,7 +1773,7 @@
    */
   function updateHazards(deltaSeconds) {
     levelTime += deltaSeconds;
-    const inArena = arenaState !== ArenaState.CLOSED;
+    const inArena = revisit ? player.x >= level.arena.start : arenaState !== ArenaState.CLOSED;
     if (level.hazard === 'wind') {
       // -1..1: which way it blows and how hard, easing through a calm each time it turns round
       const swing = windDirection * Math.sin((levelTime / WIND_GUST_PERIOD) * Math.PI * 2);
@@ -1853,6 +1941,10 @@
     }
     // Coins and monsters out of the level's total (for the perfect-level bonuses), on the main
     // line so they show even on narrow screens (which hide the detail line)
+    if (revisit) {
+      hud.showScore(`${level.icon} LEVEL ${level.number} &middot; A RETURN VISIT`);
+      return;
+    }
     hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}`);
   }
 
@@ -2036,6 +2128,7 @@
   }
 
   function startTrainingSession(note = '') {
+    revisit = null;
     const session = Training.buildSession();
     // Nothing left to train against (e.g. every pick was unticked): back to the adventure
     if (!session) {

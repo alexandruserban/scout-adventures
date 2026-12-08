@@ -703,19 +703,26 @@
 
   // --- Continuing an adventure after the game was closed ---
   /** Remember where the adventure is: the level just started, with the score, coins and hearts it started with. */
-  function saveRun(hp, maxHp) {
+  /**
+   * Save the adventure: as a level starts (Continue plays it again from its start), or with
+   * `atMap` as the map of the void opens after a level is won (Continue opens the map again, to
+   * choose the next dome, with the points, coins and hearts he had then).
+   */
+  function saveRun(hp, maxHp, { atMap = false } = {}) {
     try {
       localStorage.setItem(isCampaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY, JSON.stringify({
         version: SAVED_RUN_VERSION,
         difficultyId: Difficulty.current.id,
         runOrder,
-        levelIndex,
-        seed: level.seed,
-        points: levelStart.points,
-        coins: levelStart.coins,
-        coinsOffered: levelStart.coinsOffered,
+        levelIndex: atMap ? levelIndex + 1 : levelIndex,
+        // The next level's course is rolled when it starts (a campaign level has its own layout)
+        seed: atMap ? 0 : level.seed,
+        points: atMap ? points : levelStart.points,
+        coins: atMap ? coinsCollected : levelStart.coins,
+        coinsOffered: atMap ? coinsOffered : levelStart.coinsOffered,
         hp,
-        maxHp
+        maxHp,
+        atMap
       }));
     } catch (error) {
       // Storage unavailable: the adventure just can't be continued later
@@ -760,7 +767,10 @@
     return saved && saved.difficultyId === Difficulty.current.id ? saved : null;
   }
 
-  /** Pick the saved adventure up again at the start of the level it was on. */
+  /**
+   * Pick the saved adventure up again: at the start of the level it was on, or (saved at the map)
+   * back on the map of the void, to choose that level's dome.
+   */
   function continueAdventure(saved) {
     isTestLevel = false;
     isCampaignTest = false;
@@ -772,7 +782,14 @@
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.seed, note: '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE' });
+    const note = '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE';
+    if (saved.atMap) {
+      levelIndex = saved.levelIndex - 1;
+      // (Already saved there: nothing to save again)
+      showWorldMap({ save: false, onPick: () => startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note }) });
+      return;
+    }
+    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.seed, note });
   }
 
   // --- The campaign: the hand-made levels (see editor.html) ---
@@ -866,7 +883,8 @@
   /** The title screen's big button: CONTINUE when there's a saved adventure at this difficulty, otherwise PLAY. */
   function titlePlayAction() {
     const saved = continuableRun();
-    return saved ? { action: 'continue', detail: `LEVEL ${saved.levelIndex + 1}` } : { action: 'title' };
+    if (!saved) return { action: 'title' };
+    return { action: 'continue', detail: saved.atMap ? `MAP · DOME ${saved.levelIndex + 1}` : `LEVEL ${saved.levelIndex + 1}` };
   }
 
   /** Take the main menu away (PLAY, RESUME or Esc) and let the game run again. */
@@ -1472,9 +1490,14 @@
     });
   }
 
-  /** The map of the void: every dome so far, only the next one to choose; choosing it starts it. */
-  function showWorldMap() {
+  /**
+   * The map of the void: every dome so far, only the next one to choose; choosing it starts it
+   * (`onPick` instead, for a continued adventure). The progress is saved as it opens, so leaving
+   * the game here and continuing later comes back to the map, not to the level just won.
+   */
+  function showWorldMap({ onPick = advanceToNextLevel, save = true } = {}) {
     Forest.Game.setPaused(true, 'map');
+    if (save && !isTestLevel && !isCampaignTest) saveRun(Math.min(player.hp, player.maxHp), player.maxHp, { atMap: true });
     const domes = runOrder.map(themeIndex => {
       const theme = Levels.themes[themeIndex];
       return { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
@@ -1484,7 +1507,7 @@
       cleared: levelIndex + 1,
       onPick: () => {
         Forest.Game.setPaused(false, 'map');
-        advanceToNextLevel();
+        onPick();
       }
     });
   }

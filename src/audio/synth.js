@@ -14,6 +14,28 @@
       this.output = null;
       /** True while the app is in the background (or the tab hidden): all audio stays frozen. */
       this.backgrounded = false;
+      /**
+       * Menu sounds (e.g. a dome tapped on the map) play on their own little AudioContext, which
+       * stays awake while the game's sounds are frozen behind the pause menu.
+       * @type {AudioContext|null}
+       */
+      this.uiContext = null;
+      /** @type {GainNode|null} */
+      this.uiOutput = null;
+    }
+
+    /** The menu sounds' context (created on first use), or null while the app is in the background. */
+    resumeUi() {
+      if (Forest.Music && Forest.Music.isInBackground) return null;
+      if (!this.uiContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        this.uiContext = new AudioContextClass();
+        this.uiOutput = this.uiContext.createGain();
+        this.uiOutput.gain.value = this.volume;
+        this.uiOutput.connect(this.uiContext.destination);
+      }
+      if (this.uiContext.state === 'suspended') this.uiContext.resume();
+      return this.uiContext;
     }
 
     /** Create the AudioContext on first use and wake it up if the browser suspended it. */
@@ -36,6 +58,7 @@
     setVolume(volume) {
       this.volume = Math.max(0, Math.min(1, volume));
       if (this.output) this.output.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.02);
+      if (this.uiOutput) this.uiOutput.gain.setTargetAtTime(this.volume, this.uiContext.currentTime, 0.02);
     }
 
     /** Freeze (true) or unfreeze (false) every sound, e.g. when the app goes to the background. */
@@ -57,10 +80,13 @@
      * @param {number} tone.volume starting gain
      * @param {number} [tone.endVolume] gain reached at the end of the fade
      * @param {number} [tone.delay] seconds from now before the note starts
+     * @param {boolean} [tone.ui] a menu sound: plays even while the game's sounds are frozen (paused)
      */
-    playTone({ wave, frequency, endFrequency, duration, sweepDuration = duration, volume, endVolume = 0.01, delay = 0 }) {
+    playTone({ wave, frequency, endFrequency, duration, sweepDuration = duration, volume, endVolume = 0.01, delay = 0, ui = false }) {
       if (this.muted) return;
-      const ctx = this.resume();
+      const ctx = ui ? this.resumeUi() : this.resume();
+      if (!ctx) return;
+      const output = ui ? this.uiOutput : this.output;
       const start = ctx.currentTime + delay;
 
       const oscillator = ctx.createOscillator();
@@ -75,7 +101,7 @@
       gain.gain.exponentialRampToValueAtTime(endVolume, start + duration);
 
       oscillator.connect(gain);
-      gain.connect(this.output);
+      gain.connect(output);
       oscillator.start(start);
       oscillator.stop(start + duration);
     }

@@ -321,15 +321,15 @@
       synth.playTone({ wave: 'square', frequency: isLast ? 1320 : 990, duration: 0.03, volume: 0.06 });
     },
 
-    /** A dome picked on the map of the void: a soft little two-note blip. */
+    /** A dome picked on the map of the void: a soft little two-note blip (a menu sound: heard on the pause menu too). */
     mapSelect() {
-      synth.playTone({ wave: 'triangle', frequency: 660, duration: 0.05, volume: 0.1 });
-      synth.playTone({ wave: 'triangle', frequency: 990, duration: 0.07, volume: 0.08, delay: 0.045 });
+      synth.playTone({ wave: 'triangle', frequency: 660, duration: 0.05, volume: 0.1, ui: true });
+      synth.playTone({ wave: 'triangle', frequency: 990, duration: 0.07, volume: 0.08, delay: 0.045, ui: true });
     },
 
     /** A locked dome tapped on the map: a low, dull bump. */
     mapLocked() {
-      synth.playTone({ wave: 'square', frequency: 160, endFrequency: 110, duration: 0.09, volume: 0.07 });
+      synth.playTone({ wave: 'square', frequency: 160, endFrequency: 110, duration: 0.09, volume: 0.07, ui: true });
     }
   };
 })(window.Forest);

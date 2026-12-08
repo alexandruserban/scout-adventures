@@ -1087,6 +1087,18 @@ body.screen-noir .film-overlay {
 #world-map:focus,
 #map-canvas:focus { outline: none; }
 
+/* The map's "are you sure?" (leaving the level he's in for another dome) */
+#map-confirm {
+  position: absolute;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.78);
+  z-index: 2;
+}
+
 .map-header { text-align: center; }
 
 .map-title {

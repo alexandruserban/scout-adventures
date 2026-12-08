@@ -34,6 +34,10 @@
   const subtitleElement = document.getElementById('map-subtitle');
   const goButton = document.getElementById('map-go');
   const backButton = document.getElementById('map-back');
+  const confirmDialog = document.getElementById('map-confirm');
+  const confirmText = document.getElementById('map-confirm-text');
+  const confirmOkButton = document.getElementById('map-confirm-ok');
+  const confirmCancelButton = document.getElementById('map-confirm-cancel');
   const context = canvas.getContext('2d');
 
   /** What's on show: { domes, cleared, onPick, onVisit, selected, revealing, startedAt, picked, shake: {index, at} } */
@@ -288,13 +292,48 @@
     }, PICK_DELAY_MS);
   }
 
-  /** The big button: play the selected dome (the next one, or a cleared one as a dry run). */
+  /**
+   * The big button: play the selected dome (the next one, or a cleared one as a dry run). With
+   * `confirmVisit`, a dry run asks "are you sure?" first.
+   */
   function pickNext() {
-    if (!view) return;
-    const { selected, cleared, onPick, onVisit } = view;
-    if (selected < cleared && onVisit) leaveFor(() => onVisit(selected));
-    else leaveFor(onPick);
+    if (!view || view.picked || isConfirming()) return;
+    const { selected, cleared, onPick, onVisit, confirmVisit } = view;
+    if (selected < cleared && onVisit) {
+      if (confirmVisit) askToConfirm(confirmVisit, () => leaveFor(() => onVisit(selected)));
+      else leaveFor(() => onVisit(selected));
+    } else {
+      leaveFor(onPick);
+    }
   }
+
+  // --- "Are you sure?" ---
+  let onConfirmed = null;
+
+  function isConfirming() {
+    return confirmDialog.style.display === 'flex';
+  }
+
+  function askToConfirm(text, then) {
+    confirmText.textContent = text;
+    onConfirmed = then;
+    confirmDialog.style.display = 'flex';
+    confirmCancelButton.focus({ preventScroll: true });
+  }
+
+  function closeConfirm(confirmed) {
+    confirmDialog.style.display = 'none';
+    const then = onConfirmed;
+    onConfirmed = null;
+    if (confirmed && then) then();
+  }
+
+  confirmOkButton.addEventListener('click', () => closeConfirm(true));
+  confirmCancelButton.addEventListener('click', () => closeConfirm(false));
+  // A tap on the dark backdrop says no
+  confirmDialog.addEventListener('click', event => {
+    if (event.target === confirmDialog) closeConfirm(false);
+  });
 
   /** Select a dome (the button below then plays it), and label the button for it. */
   function select(index) {
@@ -317,7 +356,7 @@
 
   // Taps and clicks (pointer events: on phones, the game's touch handling can swallow clicks)
   canvas.addEventListener('pointerup', event => {
-    if (!view || view.picked) return;
+    if (!view || view.picked || isConfirming()) return;
     event.preventDefault();
     const dome = domeAt(event.clientX, event.clientY);
     if (!dome) return;
@@ -339,7 +378,7 @@
     canvas.style.cursor = canChoose ? 'pointer' : 'default';
   });
   function goBack() {
-    if (!view || view.picked || !view.onBack) return;
+    if (!view || view.picked || !view.onBack || isConfirming()) return;
     const { onBack } = view;
     hide();
     onBack();
@@ -349,6 +388,15 @@
   backButton.addEventListener('click', goBack);
   window.addEventListener('keydown', event => {
     if (!isOpen() || event.repeat) return;
+    // The "are you sure?" takes Esc (no) and Enter (yes) while it's up
+    if (isConfirming()) {
+      if (event.code === 'Escape') closeConfirm(false);
+      else if (event.key === 'Enter') closeConfirm(true);
+      else return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.code === 'Escape' && view && view.onBack) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -375,15 +423,16 @@
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
    * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
    * @param {string} [options.visitNote] added to the line under the title when a cleared dome is selected
+   * @param {string} [options.confirmVisit] ask "are you sure?" (with this text) before a dry run starts
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onVisit = null, visitNote = '', onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, visitNote = '', confirmVisit = '', onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, visitNote, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, visitNote, confirmVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;
@@ -399,6 +448,8 @@
   }
 
   function hide() {
+    confirmDialog.style.display = 'none';
+    onConfirmed = null;
     screen.style.display = 'none';
     if (frameRequest) cancelAnimationFrame(frameRequest);
     frameRequest = null;

@@ -1600,7 +1600,9 @@
         onPick: playFromPauseMenu,
         // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
         onVisit: revisitSaved,
-        visitNote: 'THIS LEVEL STARTS OVER AFTER',
+        // (Leaving a dry run loses nothing, so no warning or question then)
+        visitNote: revisit ? '' : 'THIS LEVEL STARTS OVER AFTER',
+        confirmVisit: revisit ? '' : `Leave level ${levelIndex + 1} for a dry run? When you come back, it starts over from its beginning.`,
         onBack: back
       });
       return;

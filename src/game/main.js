@@ -2416,6 +2416,11 @@
     },
 
 
+    /** The adventure's worlds in the order they're played (the campaign's, if there is one), as indices into Levels.themes. */
+    get adventureOrder() {
+      return hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : Levels.createRun();
+    },
+
     /** TESTING ONLY: the unfinished test level ({worldId, seed, name, icon}), or null. */
     get savedTestLevel() {
       return loadTestLevel();

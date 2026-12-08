@@ -22,14 +22,14 @@
   const cancelButton = document.getElementById('test-level-cancel');
 
   function fillChoices() {
-    if (worldSelect.options.length > 0) return;
-    // In the adventure's order, numbered as the level each one is
-    const run = Forest.Levels.createRun();
-    run.forEach((themeIndex, position) => {
+    // In the adventure's order (the campaign's, read again each time: the level file may have
+    // changed), numbered as the level each one is
+    worldSelect.length = 0;
+    Forest.Game.adventureOrder.forEach((themeIndex, position) => {
       const theme = Forest.Levels.themes[themeIndex];
       worldSelect.add(new Option(`${position + 1}. ${theme.icon} ${theme.name}`, theme.id));
     });
-    Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
+    if (bossSelect.options.length === 0) Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
   }
 
   /** The boss difficulty the picked world gets in the adventure. */

@@ -319,10 +319,13 @@
     event.preventDefault();
     const dome = domeAt(event.clientX, event.clientY);
     if (!dome) return;
+    const Sfx = Forest.SoundEffects;
     if (dome.index > view.cleared) {
+      if (Sfx) Sfx.mapLocked();
       view.shake = { index: dome.index, at: performance.now() };
       subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: CLEAR DOME ${view.cleared + 1} FIRST`;
     } else if (dome.index === view.cleared || view.onVisit) {
+      if (Sfx) Sfx.mapSelect();
       select(dome.index);
     } else {
       subtitleElement.textContent = `${view.domes[dome.index].name} IS ALREADY FREE`;

@@ -1077,7 +1077,15 @@ body.screen-noir .film-overlay {
   padding: 14px 12px 16px;
   background: #000000; /* the void: pitch black, only the stars */
   z-index: 45;
+  /* Taps on the domes don't flash the phone's tap highlight or select the page */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
+
+#world-map:focus,
+#map-canvas:focus { outline: none; }
 
 .map-header { text-align: center; }
 

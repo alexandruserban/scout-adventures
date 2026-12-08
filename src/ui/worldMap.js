@@ -29,6 +29,7 @@
   const canvas = document.getElementById('map-canvas');
   const subtitleElement = document.getElementById('map-subtitle');
   const goButton = document.getElementById('map-go');
+  const backButton = document.getElementById('map-back');
   const context = canvas.getContext('2d');
 
   /** What's on show: { domes, cleared, onPick, revealing, startedAt, picked, shake: {index, at} } */
@@ -289,9 +290,24 @@
     const dome = view && domeAt(event.clientX, event.clientY);
     canvas.style.cursor = dome && dome.index === view.cleared ? 'pointer' : 'default';
   });
+  function goBack() {
+    if (!view || view.picked || !view.onBack) return;
+    const { onBack } = view;
+    hide();
+    onBack();
+  }
+
   goButton.addEventListener('click', pickNext);
+  backButton.addEventListener('click', goBack);
   window.addEventListener('keydown', event => {
-    if (!isOpen() || event.repeat || !['Enter', 'Space', 'KeyJ'].includes(event.code)) return;
+    if (!isOpen() || event.repeat) return;
+    if (event.code === 'Escape' && view && view.onBack) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      goBack();
+      return;
+    }
+    if (!['Enter', 'Space', 'KeyJ'].includes(event.code)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     pickNext();
@@ -309,17 +325,23 @@
    * @param {Array<{name:string, icon:string, skyColors:string[]}>} options.domes every level, in order
    * @param {number} options.cleared how many are done (the next one is domes[cleared])
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
+   * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
+   * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
+   * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick }) {
+  function show({ domes, cleared, onPick, onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onBack, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
-    subtitleElement.textContent = view.revealing > 0
+    // Opened from the menu, a plane is just there (it rose when its story point was reached)
+    if (onBack) view.revealing = -1;
+    subtitleElement.textContent = subtitle || (view.revealing > 0
       ? 'A NEW PLANE RISES OUT OF THE VOID!'
-      : `CHOOSE DOME ${cleared + 1}`;
-    goButton.textContent = next ? `▶ ${next.icon || ''} ${next.name}` : '▶ GO';
+      : `CHOOSE DOME ${cleared + 1}`);
+    goButton.textContent = pickLabel || (next ? `▶ ${next.icon || ''} ${next.name}` : '▶ GO');
+    backButton.style.display = onBack ? '' : 'none';
     goButton.disabled = false;
     screen.style.display = 'flex';
     resize();

@@ -13,6 +13,7 @@
   const crtButton = document.getElementById('menu-crt');
   const difficultyButton = document.getElementById('menu-difficulty');
   const scrapbookButton = document.getElementById('menu-scrapbook');
+  const mapButton = document.getElementById('menu-map');
   /** Volume sliders (0 to 100), each with its value shown beside it. */
   const volumeSliders = ['music', 'sound'].map(kind => ({
     kind,
@@ -29,6 +30,8 @@
 
   let onPlay = null;
   let onNewGame = null;
+  /** What the MAP button does (null: no map here, e.g. training; the button is hidden). */
+  let onMap = null;
   let getBestPoints = () => 0;
   let boyTimer = null;
 
@@ -112,6 +115,8 @@
     subtitleElement.textContent = isPause ? '⏸ PAUSED' : '';
     subtitleElement.style.display = isPause ? '' : 'none';
     newGameButton.style.display = onNewGame ? '' : 'none';
+    onMap = options.onMap || null;
+    mapButton.style.display = onMap ? '' : 'none';
     if (options.getBestPoints) getBestPoints = options.getBestPoints;
     screen.style.display = 'flex';
     refresh();
@@ -136,6 +141,10 @@
   }
 
   playButton.addEventListener('click', play);
+  mapButton.addEventListener('click', () => {
+    mapButton.blur();
+    if (isOpen() && onMap) onMap();
+  });
   newGameButton.addEventListener('click', () => {
     newGameButton.blur();
     if (isOpen() && onNewGame) onNewGame();

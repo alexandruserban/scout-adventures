@@ -1102,7 +1102,11 @@ body.screen-noir .film-overlay {
   image-rendering: pixelated;
 }
 
+.map-buttons { display: flex; gap: 10px; align-items: center; }
+
 .map-go { font-size: 10px; }
+
+.map-back { font-size: 9px; padding: 10px 12px; }
 
 #loading-screen {
   position: absolute;

@@ -769,9 +769,10 @@
 
   /**
    * Pick the saved adventure up again: at the start of the level it was on, or (saved at the map)
-   * back on the map of the void, to choose that level's dome.
+   * back on the map of the void, to choose that level's dome (`fromMap`: it was just chosen on the
+   * menu's map, so straight into it).
    */
-  function continueAdventure(saved) {
+  function continueAdventure(saved, { fromMap = false } = {}) {
     isTestLevel = false;
     isCampaignTest = false;
     if (!enterCampaign(loadCampaignLevels())) {
@@ -783,13 +784,13 @@
     coinsOffered = saved.coinsOffered;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     const note = '▶ WELCOME BACK! CONTINUING YOUR ADVENTURE';
-    if (saved.atMap) {
+    if (saved.atMap && !fromMap) {
       levelIndex = saved.levelIndex - 1;
       // (Already saved there: nothing to save again)
       showWorldMap({ save: false, onPick: () => startLevel(saved.levelIndex, saved.hp, saved.maxHp, { note }) });
       return;
     }
-    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.seed, note });
+    startLevel(saved.levelIndex, saved.hp, saved.maxHp, { seed: saved.atMap ? undefined : saved.seed, note });
   }
 
   // --- The campaign: the hand-made levels (see editor.html) ---
@@ -923,6 +924,8 @@
     Forest.MainMenu.show({
       mode: 'pause',
       onPlay: playFromPauseMenu,
+      // The adventure's map (not in training or a single test level)
+      onMap: isTraining || isTestLevel || isCampaignTest ? null : () => openMenuMap('pause'),
       onNewGame: () => {
         if (isTraining) Forest.Game.endTraining();
         else startNewRun(); // pauses for its loading screen before the menu lets go
@@ -1490,6 +1493,49 @@
     });
   }
 
+  /** The domes of an adventure played in this order (indices into Levels.themes), for the map. */
+  function domesOf(order) {
+    return order.map(themeIndex => {
+      const theme = Levels.themes[themeIndex];
+      return { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
+    });
+  }
+
+  /**
+   * The map from the main menu. On the title screen it shows the saved adventure's progress, and
+   * choosing the next dome plays it (as PLAY / CONTINUE does); on the pause menu it shows where he
+   * is, and choosing that dome goes back to it. BACK returns to the menu.
+   */
+  function openMenuMap(mode) {
+    const back = () => {};
+    if (mode === 'pause') {
+      Forest.WorldMap.show({
+        domes: domesOf(runOrder),
+        cleared: levelIndex,
+        subtitle: `YOU ARE IN DOME ${levelIndex + 1}`,
+        pickLabel: '▶ RESUME',
+        onPick: playFromPauseMenu,
+        onBack: back
+      });
+      return;
+    }
+    const saved = continuableRun();
+    const order = saved ? saved.runOrder : (hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : runOrder);
+    Forest.WorldMap.show({
+      domes: domesOf(order),
+      cleared: saved ? saved.levelIndex : 0,
+      onPick: () => {
+        reloadCampaignLevels(() => {
+          const again = continuableRun();
+          if (again) continueAdventure(again, { fromMap: true });
+          else startAdventure();
+          closeMainMenu();
+        });
+      },
+      onBack: back
+    });
+  }
+
   /**
    * The map of the void: every dome so far, only the next one to choose; choosing it starts it
    * (`onPick` instead, for a continued adventure). The progress is saved as it opens, so leaving
@@ -1498,12 +1544,8 @@
   function showWorldMap({ onPick = advanceToNextLevel, save = true } = {}) {
     Forest.Game.setPaused(true, 'map');
     if (save && !isTestLevel && !isCampaignTest) saveRun(Math.min(player.hp, player.maxHp), player.maxHp, { atMap: true });
-    const domes = runOrder.map(themeIndex => {
-      const theme = Levels.themes[themeIndex];
-      return { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
-    });
     Forest.WorldMap.show({
-      domes,
+      domes: domesOf(runOrder),
       cleared: levelIndex + 1,
       onPick: () => {
         Forest.Game.setPaused(false, 'map');
@@ -2344,6 +2386,7 @@
           closeMainMenu();
         });
       } : null,
+      onMap: () => openMenuMap('title'),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });
   }

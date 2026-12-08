@@ -309,7 +309,9 @@
       subtitleElement.textContent = view.subtitle || `CHOOSE DOME ${index + 1}`;
     } else {
       goButton.textContent = `▶ ${dome.icon || ''} ${dome.name} · DRY RUN`;
-      subtitleElement.textContent = `DOME ${index + 1} IS FREE ALREADY: A DRY RUN, NOTHING COUNTS`;
+      subtitleElement.textContent = view.visitNote
+        ? `DOME ${index + 1}: A DRY RUN, NOTHING COUNTS. ${view.visitNote}`
+        : `DOME ${index + 1} IS FREE ALREADY: A DRY RUN, NOTHING COUNTS`;
     }
   }
 
@@ -372,15 +374,16 @@
    * @param {number} options.cleared how many are done (the next one is domes[cleared])
    * @param {() => void} options.onPick the next dome was chosen (the map has gone)
    * @param {(index:number) => void} [options.onVisit] a cleared dome was chosen, to visit it again
+   * @param {string} [options.visitNote] added to the line under the title when a cleared dome is selected
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
    */
-  function show({ domes, cleared, onPick, onVisit = null, onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, visitNote = '', onBack = null, subtitle = '', pickLabel = '' }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, visitNote, onBack, subtitle, pickLabel, selected: cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
     const next = domes[cleared];
     // Opened from the menu, a plane is just there (it rose when its story point was reached)
     if (onBack) view.revealing = -1;

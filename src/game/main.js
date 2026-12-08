@@ -858,8 +858,11 @@
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
   }
 
-  /** The title screen's map: visit a cleared dome of the saved adventure again. */
-  function revisitFromTitle(index) {
+  /**
+   * The menu's map (title screen or pause menu): visit a cleared dome of the saved adventure again.
+   * Afterwards it carries on from where it's saved (mid-level: that level starts over).
+   */
+  function revisitSaved(index) {
     reloadCampaignLevels(() => {
       const saved = continuableRun();
       if (!saved || index >= saved.levelIndex) return;
@@ -1595,6 +1598,9 @@
         subtitle: revisit ? `YOU ARE VISITING DOME ${levelIndex + 1}` : `YOU ARE IN DOME ${levelIndex + 1}`,
         pickLabel: '▶ RESUME',
         onPick: playFromPauseMenu,
+        // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
+        onVisit: revisitSaved,
+        visitNote: 'THIS LEVEL STARTS OVER AFTER',
         onBack: back
       });
       return;
@@ -1612,7 +1618,7 @@
           closeMainMenu();
         });
       },
-      onVisit: saved ? revisitFromTitle : null,
+      onVisit: saved ? revisitSaved : null,
       onBack: back
     });
   }

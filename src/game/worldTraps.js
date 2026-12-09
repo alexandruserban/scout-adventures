@@ -88,10 +88,13 @@
       this.phase = spot.phase || 0;
       this.time = 0;
       this.meshes = [];
+      // Drawn at its own depth if the level editor gave it one (its beams just in front of it)
+      this.trapZ = Number.isFinite(spot.depth) ? spot.depth : TRAP_Z;
+      this.beamZ = this.trapZ + (BEAM_Z - TRAP_Z);
     }
 
     /** Put a mesh in the scene (it's removed with the trap). */
-    add(mesh, x, y, z = TRAP_Z) {
+    add(mesh, x, y, z = this.trapZ) {
       mesh.position.set(x, y, z);
       this.context.scene.add(mesh);
       this.meshes.push(mesh);
@@ -99,13 +102,13 @@
     }
 
     /** A sprite standing with its bottom at y. */
-    addSprite(sprite, scale, x, bottomY, z = TRAP_Z) {
+    addSprite(sprite, scale, x, bottomY, z = this.trapZ) {
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * scale);
       return this.add(mesh, x, bottomY + (sprite.height * PIXEL_SCALE * scale) / 2, z);
     }
 
     /** A flat coloured rectangle centred on (x, y). */
-    addRect(color, width, height, x, y, opacity = 1, z = BEAM_Z) {
+    addRect(color, width, height, x, y, opacity = 1, z = this.beamZ) {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity })
@@ -275,7 +278,7 @@
       super(context, spot);
       this.pivotY = this.top + PENDULUM_PIVOT_HEIGHT;
       this.group = new THREE.Group();
-      this.group.position.set(this.x, this.pivotY, TRAP_Z);
+      this.group.position.set(this.x, this.pivotY, this.trapZ);
       const chain = new THREE.Mesh(new THREE.PlaneGeometry(0.08, PENDULUM_LENGTH), new THREE.MeshBasicMaterial({ color: '#8a8f99' }));
       chain.position.set(0, -PENDULUM_LENGTH / 2, 0);
       const axe = createSpriteMesh(pixelSprite('axe', AXE_ROWS, AXE_PALETTE), PIXEL_SCALE * 1.5);
@@ -375,18 +378,18 @@
       if (kind === 'thundercloud') {
         this.cap = this.addSprite(pixelSprite('cloud', CLOUD_ROWS, CLOUD_PALETTE), 1.6, this.x, this.top + height);
         this.bolt = Array.from({ length: BOLT_SEGMENTS }, () => this.addRect('#fff7a8', 0.12, 1, this.x, this.top, 0));
-        this.glow = this.addRect('#fffbe0', width * 2.2, height, this.x, this.top + height / 2, 0, BEAM_Z - 0.005);
+        this.glow = this.addRect('#fffbe0', width * 2.2, height, this.x, this.top + height / 2, 0, this.beamZ - 0.005);
       } else if (kind === 'geyser') {
         this.addSprite(pixelSprite('vent', VENT_ROWS, VENT_PALETTE), 1.3, this.x, this.top - 0.12);
         this.beam = this.addRect('#ff6a1f', width, height, this.x, this.top + height / 2, 0);
-        this.core = this.addRect('#ffd25e', width * 0.45, height, this.x, this.top + height / 2, 0, BEAM_Z + 0.001);
+        this.core = this.addRect('#ffd25e', width * 0.45, height, this.x, this.top + height / 2, 0, this.beamZ + 0.001);
       } else if (kind === 'laserGate') {
         const emitter = pixelSprite('emitter', EMITTER_ROWS, EMITTER_PALETTE);
         this.addSprite(emitter, 1.4, this.x, this.top - 0.05);
         const capMesh = this.addSprite(emitter, 1.4, this.x, this.top + height);
         capMesh.rotation.z = Math.PI;
         this.beam = this.addRect('#ff4fd8', width * 2.5, height, this.x, this.top + height / 2, 0);
-        this.core = this.addRect('#ffffff', width * 0.6, height, this.x, this.top + height / 2, 0, BEAM_Z + 0.001);
+        this.core = this.addRect('#ffffff', width * 0.6, height, this.x, this.top + height / 2, 0, this.beamZ + 0.001);
       } else {
         this.cap = this.addSprite(pixelSprite('ufo', UFO_ROWS, UFO_PALETTE), 1.6, this.x, this.top + height);
         this.beam = this.addRect('#9aff4a', width, height, this.x, this.top + height / 2, 0);
@@ -474,7 +477,7 @@
         const a = points[i];
         const b = points[i + 1];
         const length = Math.hypot(b.x - a.x, b.y - a.y);
-        segment.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, BEAM_Z);
+        segment.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, this.beamZ);
         segment.scale.set(0.12, length, 1);
         segment.rotation.z = Math.atan2(-(b.x - a.x), b.y - a.y);
       });
@@ -611,7 +614,7 @@
         this.landed = false;
         this.rock.visible = true;
         const y = this.top + 0.45 + METEOR_SPEED * untilImpact;
-        this.rock.position.set(this.x + untilImpact * 2, y, TRAP_Z);
+        this.rock.position.set(this.x + untilImpact * 2, y, this.trapZ);
         if (Math.random() < 0.7) this.particles.burst(this.rock.position.x, y + 0.3, 1, Math.random() < 0.5 ? '#ffd25e' : '#ff8a2a', 0.5, 0.35);
         if (touchesCircle(player, this.rock.position.x, y, 0.45)) this.hurt(player);
       } else if (!this.landed) {
@@ -666,7 +669,7 @@
       this.segments.forEach((segment, i) => {
         const a = points[i];
         const b = points[i + 1];
-        segment.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, BEAM_Z);
+        segment.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, this.beamZ);
         segment.scale.set(Math.hypot(b.x - a.x, b.y - a.y), isOn ? 0.1 : 0.04, 1);
         segment.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
         segment.material.opacity = isOn ? 0.75 + Math.random() * 0.25 : (isWarning && Math.random() < 0.3 ? 0.5 : 0);
@@ -688,10 +691,10 @@
     constructor(context, spot) {
       super(context, spot);
       this.period = Object.values(CRUSHER_TIMES).reduce((sum, seconds) => sum + seconds, 0);
-      this.shaft = this.addRect('#6b4a2a', 0.5, 14, this.x, this.top + CRUSHER_RAISED + 7, 1, TRAP_Z - 0.002);
-      this.head = this.addRect('#c8933a', CRUSHER_WIDTH, CRUSHER_HEIGHT, this.x, this.top, 1, TRAP_Z);
-      this.band = this.addRect('#7a5422', CRUSHER_WIDTH, 0.14, this.x, this.top, 1, TRAP_Z + 0.001);
-      this.teeth = this.addRect('#3a2a18', CRUSHER_WIDTH * 0.92, 0.08, this.x, this.top, 1, TRAP_Z + 0.001);
+      this.shaft = this.addRect('#6b4a2a', 0.5, 14, this.x, this.top + CRUSHER_RAISED + 7, 1, this.trapZ - 0.002);
+      this.head = this.addRect('#c8933a', CRUSHER_WIDTH, CRUSHER_HEIGHT, this.x, this.top, 1, this.trapZ);
+      this.band = this.addRect('#7a5422', CRUSHER_WIDTH, 0.14, this.x, this.top, 1, this.trapZ + 0.001);
+      this.teeth = this.addRect('#3a2a18', CRUSHER_WIDTH * 0.92, 0.08, this.x, this.top, 1, this.trapZ + 0.001);
       this.slammed = false;
     }
 
@@ -723,10 +726,10 @@
         bottom = this.top + CRUSHER_RAISED * rising;
       }
       const centerY = bottom + CRUSHER_HEIGHT / 2;
-      this.head.position.set(this.x + offsetX, centerY, TRAP_Z);
-      this.band.position.set(this.x + offsetX, centerY + 0.1, TRAP_Z + 0.001);
-      this.teeth.position.set(this.x + offsetX, bottom + 0.04, TRAP_Z + 0.001);
-      this.shaft.position.set(this.x + offsetX, bottom + CRUSHER_HEIGHT + 7, TRAP_Z - 0.002);
+      this.head.position.set(this.x + offsetX, centerY, this.trapZ);
+      this.band.position.set(this.x + offsetX, centerY + 0.1, this.trapZ + 0.001);
+      this.teeth.position.set(this.x + offsetX, bottom + 0.04, this.trapZ + 0.001);
+      this.shaft.position.set(this.x + offsetX, bottom + CRUSHER_HEIGHT + 7, this.trapZ - 0.002);
       if (dangerous && touchesBox(player, this.x - CRUSHER_WIDTH / 2, this.x + CRUSHER_WIDTH / 2, bottom, bottom + CRUSHER_HEIGHT)) this.hurt(player);
     }
   }
@@ -773,7 +776,7 @@
       this.style = BOBBER_STYLES[kind];
       const [shortest, longest] = this.style.period;
       this.period = shortest + this.phase * (longest - shortest);
-      this.line = this.addRect(this.style.line, 0.05, 1, this.x, this.top, kind === 'spider' ? 0.7 : 1, TRAP_Z - 0.001);
+      this.line = this.addRect(this.style.line, 0.05, 1, this.x, this.top, kind === 'spider' ? 0.7 : 1, this.trapZ - 0.001);
       this.mesh = this.addSprite(pixelSprite(...this.style.sprite), 1.4, this.x, this.top);
       this.hiddenSeconds = 0;
     }
@@ -783,9 +786,9 @@
       const { low, high, radius, hangFrom } = this.style;
       const swing = 0.5 - 0.5 * Math.cos(cycleAt(this.time, this.period, this.phase) * Math.PI * 2);
       const y = this.top + (hangFrom === 'above' ? high - (high - low) * swing : low + (high - low) * swing);
-      this.mesh.position.set(this.x, y, TRAP_Z);
+      this.mesh.position.set(this.x, y, this.trapZ);
       const lineFrom = hangFrom === 'above' ? this.top + BOBBER_THREAD_TOP : this.top;
-      this.line.position.set(this.x, (lineFrom + y) / 2, TRAP_Z - 0.001);
+      this.line.position.set(this.x, (lineFrom + y) / 2, this.trapZ - 0.001);
       this.line.scale.y = Math.abs(lineFrom - y);
       if (this.hiddenSeconds > 0) {
         this.hiddenSeconds -= deltaSeconds;
@@ -872,7 +875,7 @@
       this.mouthX = this.x - 0.45;
       this.mouthY = this.top + 0.4;
       this.outer = this.addRect('#ff3b1f', FLAME_LENGTH, FLAME_HEIGHT, this.mouthX - FLAME_LENGTH / 2, this.mouthY, 0);
-      this.inner = this.addRect('#ffd25e', FLAME_LENGTH * 0.8, FLAME_HEIGHT * 0.45, this.mouthX - FLAME_LENGTH * 0.4, this.mouthY, 0, BEAM_Z + 0.001);
+      this.inner = this.addRect('#ffd25e', FLAME_LENGTH * 0.8, FLAME_HEIGHT * 0.45, this.mouthX - FLAME_LENGTH * 0.4, this.mouthY, 0, this.beamZ + 0.001);
       this.wasFiring = false;
     }
 
@@ -966,7 +969,7 @@
       super(context, spot);
       this.period = 3.2 + this.phase * 0.6;
       this.addSprite(pixelSprite('grate', VENT_GRATE_ROWS, VENT_GRATE_PALETTE), 1.3, this.x, this.top - 0.1);
-      this.lamp = this.addRect('#ff3b3b', 0.18, 0.18, this.x + 0.9, this.top + 0.12, 0.3, TRAP_Z);
+      this.lamp = this.addRect('#ff3b3b', 0.18, 0.18, this.x + 0.9, this.top + 0.12, 0.3, this.trapZ);
       this.wasBlowing = false;
     }
 
@@ -1093,7 +1096,7 @@
       const centerX = this.x + BURNER_WIDTH / 2;
       this.addRect('#2a2a2a', BURNER_WIDTH + 0.2, 0.2, centerX, this.top - 0.04, 1, 0.116);
       this.coil = this.addSprite(pixelSprite('burner', BURNER_ROWS, { w: '#ffffff' }), 1.75, centerX, this.top - 0.12, 0.117);
-      this.glow = this.addRect('#ff5a1f', BURNER_WIDTH, 0.9, centerX, this.top + 0.45, 0, BEAM_Z);
+      this.glow = this.addRect('#ff5a1f', BURNER_WIDTH, 0.9, centerX, this.top + 0.45, 0, this.beamZ);
       this.wasHot = false;
     }
 

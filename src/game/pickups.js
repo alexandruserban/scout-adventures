@@ -86,11 +86,11 @@
       this.hearts.push({ mesh, x, y: skyY, velocityX: 0, velocityY: 0, age: 0, stays: true, maxFallSpeed: SKY_HEART_FALL_SPEED });
     }
 
-    /** A heart already lying in the level at (x, y), standing on whatever is there; it never blinks away. */
-    place(x, y) {
+    /** A heart already lying in the level at (x, y), standing on whatever is there; it never blinks away (drawn at `depth` if given). */
+    place(x, y, depth = null) {
       const mesh = createSpriteMesh(this.sprite, this.unitsPerPixel);
       this.scene.add(mesh);
-      this.hearts.push({ mesh, x, y, velocityX: 0, velocityY: 0, age: HEART_PICKUP_DELAY, stays: true });
+      this.hearts.push({ mesh, x, y, velocityX: 0, velocityY: 0, age: HEART_PICKUP_DELAY, stays: true, depth });
     }
 
     update(deltaSeconds, player) {
@@ -131,7 +131,7 @@
 
       const isResting = heart.y === heart.floorY && heart.velocityY === 0;
       const bob = isResting ? (1 + Math.sin(heart.age * HEART_BOB_SPEED)) * HEART_BOB_HEIGHT : 0;
-      heart.mesh.position.set(heart.x, heart.y + this.size / 2 + bob, HEART_Z);
+      heart.mesh.position.set(heart.x, heart.y + this.size / 2 + bob, Number.isFinite(heart.depth) ? heart.depth : HEART_Z);
 
       const blinkStartsAt = HEART_LIFETIME - HEART_BLINK_SECONDS;
       heart.mesh.visible = heart.stays || heart.age < blinkStartsAt || Math.floor(heart.age * 10) % 2 === 0;

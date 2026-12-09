@@ -1,6 +1,6 @@
 /**
  * The native folk of each world: a small group of 3-5 friendly humanoids standing near the start
- * of every level. They wave when the boy comes close, and clicking (or tapping) one opens a
+ * of every level. They stand idle, breathing, weapon in hand, and clicking (or tapping) one opens a
  * pop-up with what they have to tell him. Each world has its own people (see TRIBES): their look,
  * their names and the things they say. They're painted here, pixel by pixel, from a few parts.
  *
@@ -23,8 +23,9 @@
   const FIRST_OFFSET = 2.2;
   const STEP = [1.05, 1.5];
   const SEARCH_DISTANCE = 14;
-  /** They wave when the boy is this close. */
-  const WAVE_DISTANCE = 3.2;
+  /** Breathing: how fast, and half how much taller they stand at the top of a breath (0.02: 4% taller, about a pixel). */
+  const BREATH_SPEED = 2.2;
+  const BREATH_STRETCH = 0.02;
   /** Clicks this far outside a native still count (fingers are big). */
   const HIT_PADDING = 0.35;
   /** Each picture has an outline row under the feet: drawn this much lower, the feet touch the ground. */
@@ -1289,10 +1290,10 @@
       const frames = {
         idle: createSprite(paintNative(look)),
         blink: createSprite(paintNative(look, { blink: true })),
-        wave: createSprite(paintNative(look, { wave: true }))
+        // (A waving pose exists too, see paintNative, but its hand would have to let go of the weapon)
       };
       // Like the monsters, they stand in front of whatever they stand on (never pushed back with it)
-      const z = NATIVE_Z;
+      const z = Number.isFinite(spot.depth) ? spot.depth : NATIVE_Z;
       const mesh = createSpriteMesh(frames.idle, PIXEL_SCALE);
       mesh.position.set(x, top + FEET_SINK + (SPRITE_HEIGHT * PIXEL_SCALE) / 2, z);
       this.scene.add(mesh);
@@ -1320,23 +1321,24 @@
     update(deltaSeconds, player) {
       this.time += deltaSeconds;
       this.natives.forEach(native => {
-        const near = player && !player.isDefeated && Math.abs(player.x - native.x) < WAVE_DISTANCE;
+        // They stand idle (weapon in hand), turned towards the boy, now and then blinking
         if (player) native.facing = player.x < native.x ? -1 : 1;
         native.blinkTimer -= deltaSeconds;
-        let frame = 'idle';
-        if (near && Math.sin(this.time * 6 + native.phase) > 0.2) frame = 'wave';
-        else if (native.blinkTimer < 0.12) frame = 'blink';
+        const frame = native.blinkTimer < 0.12 ? 'blink' : 'idle';
         if (native.blinkTimer <= 0) native.blinkTimer = 2 + Math.random() * 3;
         if (frame !== native.frame) {
           native.frame = frame;
           native.mesh.material.map = native.frames[frame].texture;
           native.mesh.material.needsUpdate = true;
         }
-        native.mesh.scale.x = native.facing;
-        // Feet on the ground; only those without legs (hovering) bob up and down
+        // Breathing: they stretch up and settle back down, feet planted on the ground
+        // (those without legs hover, bobbing up and down instead)
+        const breath = Math.sin(this.time * BREATH_SPEED + native.phase);
         const hovers = native.look.body && native.look.body.legs === 'hover';
-        const bob = hovers ? Math.round((Math.sin(this.time * 2.2 + native.phase) + 1) * 1.5 + 2) * PIXEL_SCALE : 0;
-        native.mesh.position.y = native.top + FEET_SINK + (SPRITE_HEIGHT * PIXEL_SCALE) / 2 + bob;
+        const stretch = hovers ? 1 : 1 + (breath + 1) * BREATH_STRETCH;
+        const bob = hovers ? Math.round((breath + 1) * 1.5 + 2) * PIXEL_SCALE : 0;
+        native.mesh.scale.set(native.facing, stretch, 1);
+        native.mesh.position.y = native.top + FEET_SINK + (SPRITE_HEIGHT * PIXEL_SCALE * stretch) / 2 + bob;
         native.bubble.visible = !native.hasTalked;
         native.bubble.position.y = native.top + SPRITE_HEIGHT * PIXEL_SCALE + 0.25 + Math.sin(this.time * 3 + native.phase) * 0.06;
       });
@@ -1429,7 +1431,7 @@
       native.hasTalked = true;
       const context = d.portrait.getContext('2d');
       context.clearRect(0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
-      context.drawImage(native.frames.wave.canvas, 0, 0);
+      context.drawImage(native.frames.idle.canvas, 0, 0);
       d.name.textContent = native.name;
       d.tribe.textContent = `OF THE ${native.tribe.tribe}`;
       this.showLine(native);

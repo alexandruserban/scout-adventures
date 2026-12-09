@@ -216,7 +216,7 @@
       const mesh = createSpriteMesh(cachedSprite(`block:${Art.materialOf(this.world)}`, () => Art.paintBlock(this.world)), PIXEL_SCALE);
       this.scene.add(mesh);
       const block = {
-        x: spot.x, y, startX: spot.x, startY: y,
+        x: spot.x, y, startX: spot.x, startY: y, z: Number.isFinite(spot.depth) ? spot.depth : BLOCK_Z,
         velocityY: 0, isGrounded: true, support: null, mesh,
         solid: this.terrain.addSolid({ left: 0, right: 0, bottom: 0, top: 0, standable: true, carries: true, isCrate: true })
       };
@@ -460,7 +460,7 @@
       solid.bottom = block.y;
       solid.top = block.y + BLOCK_SIZE;
       solid.deltaX = deltaX;
-      block.mesh.position.set(block.x, block.y + BLOCK_HALF, BLOCK_Z);
+      block.mesh.position.set(block.x, block.y + BLOCK_HALF, block.z);
     }
 
     updateSwitch(entry, deltaSeconds, player) {

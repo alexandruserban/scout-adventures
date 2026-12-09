@@ -110,7 +110,7 @@
       this.width = this.sprites.walk[0].width * UNITS_PER_PIXEL;
       this.height = this.sprites.walk[0].height * UNITS_PER_PIXEL;
       this.mesh = createSpriteMesh(this.sprites.walk[0], UNITS_PER_PIXEL);
-      this.mesh.position.set(this.x, this.y + this.height / 2, MESH_Z);
+      this.mesh.position.set(this.x, this.y + this.height / 2, Number.isFinite(this.meshZ) ? this.meshZ : MESH_Z);
       this.scene.add(this.mesh);
 
       this.state = MushroomState.PATROL;
@@ -376,7 +376,7 @@
       if (this.state !== MushroomState.DEFEATED) {
         this.mesh.scale.x = this.facing;
       }
-      this.mesh.position.set(this.x + this.shudderOffset, this.centerY, MESH_Z);
+      this.mesh.position.set(this.x + this.shudderOffset, this.centerY, Number.isFinite(this.meshZ) ? this.meshZ : MESH_Z);
     }
   }
 

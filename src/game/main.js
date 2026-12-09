@@ -531,7 +531,7 @@
     const count = Math.min(spots.length, Difficulty.current.placedHearts || 0);
     for (let i = 0; i < count; i++) {
       const spot = spots[Math.floor(((i + 0.5) * spots.length) / count)];
-      hearts.place(spot.x, spot.y);
+      hearts.place(spot.x, spot.y, spot.depth);
     }
   }
 
@@ -1103,6 +1103,8 @@
       const stats = Forest.WaveDirector.creatureStats(entry.kind, difficulty, ramp);
       enemy = new Forest.SkyCreatures[entry.kind](world, { ...options, stats });
     }
+    // Drawn at its own depth if the level editor gave it one (see SkyCreature / EvilMushroom meshZ)
+    if (Number.isFinite(entry.depth)) enemy.meshZ = entry.depth;
     // It guards its own patch (flyers already keep to their stretch of sky)
     if (enemy.leashTo) enemy.leashTo(enemy.x, LEVEL_ROAM_DISTANCE);
     // Some walk off the end of their ledge and carry on down on the ground

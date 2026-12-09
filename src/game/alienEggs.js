@@ -68,7 +68,7 @@
      */
     constructor(context, eggs = []) {
       this.context = context;
-      this.eggs = eggs.map(({ x, height: standHeight }) => {
+      this.eggs = eggs.map(({ x, height: standHeight, depth }) => {
         const sprite = eggSprite(true);
         const mesh = createSpriteMesh(sprite, PIXEL_SCALE * SPRITE_SCALE);
         const width = sprite.width * PIXEL_SCALE * SPRITE_SCALE;
@@ -77,7 +77,7 @@
         const y = Number.isFinite(standHeight) ? Forest.Config.GROUND_Y + standHeight
           : (context.terrain ? context.terrain.groundTopAt(x) : Forest.Config.GROUND_Y);
         context.scene.add(mesh);
-        const egg = { x, y, width, height, mesh, state: 'waiting', timer: 0, time: Math.random() * 10 };
+        const egg = { x, y, width, height, mesh, state: 'waiting', timer: 0, time: Math.random() * 10, z: Number.isFinite(depth) ? depth : EGG_Z };
         this.place(egg);
         return egg;
       });
@@ -112,7 +112,7 @@
         wobble = Math.sin(egg.time * 1.7) * 0.015;
       }
       egg.mesh.rotation.z = wobble;
-      egg.mesh.position.set(egg.x, egg.y + egg.height / 2, EGG_Z);
+      egg.mesh.position.set(egg.x, egg.y + egg.height / 2, egg.z);
     }
 
     hatch(egg, player) {

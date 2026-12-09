@@ -86,14 +86,15 @@
     constructor(scene, traps = [], { depthShiftAt = null } = {}) {
       this.scene = scene;
       this.time = 0;
-      this.traps = traps.map(({ x, width, height = 0, period, phase }) => {
+      this.traps = traps.map(({ x, width, height = 0, period, phase, depth }) => {
         const sprite = spikeSprite(Math.max(SPIKE_ROWS[0], Math.round(width / (PIXEL_SCALE * SPRITE_SCALE))));
         const mesh = createSpriteMesh(sprite, PIXEL_SCALE * SPRITE_SCALE);
         const spikeHeight = sprite.height * PIXEL_SCALE * SPRITE_SCALE;
         const spanWidth = sprite.width * PIXEL_SCALE * SPRITE_SCALE;
         const top = GROUND_Y + height;
         const centerX = x + width / 2;
-        const depthShift = depthShiftAt ? depthShiftAt(centerX, top) : 0;
+        // Set into the surface under them, or drawn at their own depth (from the level editor)
+        const depthShift = Number.isFinite(depth) ? depth - SPIKES_Z : (depthShiftAt ? depthShiftAt(centerX, top) : 0);
         scene.add(mesh);
         const slot = new THREE.Mesh(
           new THREE.PlaneGeometry(spanWidth + 0.1, 0.07),

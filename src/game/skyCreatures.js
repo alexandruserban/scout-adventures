@@ -819,7 +819,8 @@
       }
       // A raging boss keeps a red glow whenever nothing else is tinting it
       this.mesh.material.color.setHex(this.tint === WHITE && this.rageTint ? this.rageTint : this.tint);
-      this.mesh.position.set(this.x + this.offsetX, this.y + (this.height * this.scaleY) / 2 + this.offsetY, MESH_Z);
+      const z = Number.isFinite(this.meshZ) ? this.meshZ : MESH_Z;
+      this.mesh.position.set(this.x + this.offsetX, this.y + (this.height * this.scaleY) / 2 + this.offsetY, z);
 
       this.syncShadow();
       if (this.hpBar) this.syncHpBar();
@@ -831,7 +832,7 @@
       const closeness = clamp(1 - altitude / SPAWN_HEIGHT, 0, 1);
       const size = this.width * (0.5 + 0.7 * closeness);
       this.shadow.scale.set(size, size * 0.3, 1);
-      this.shadow.position.set(this.x, this.floorY + 0.04, SHADOW_Z);
+      this.shadow.position.set(this.x, this.floorY + 0.04, Number.isFinite(this.meshZ) ? this.meshZ - (MESH_Z - SHADOW_Z) : SHADOW_Z);
       this.shadow.material.opacity = 0.18 + 0.35 * closeness;
       this.shadow.material.color.setHex(this.state === CreatureState.FALLING ? 0x9a0000 : 0x000000);
     }
@@ -841,9 +842,10 @@
       const barY = this.y + this.height * this.scaleY + 0.22 + this.offsetY;
       const ratio = clamp(this.hp / this.maxHp, 0, 1);
       this.hpBar.back.scale.set(barWidth + 0.08, 0.16, 1);
-      this.hpBar.back.position.set(this.x, barY, HP_BAR_Z);
+      const barZ = Number.isFinite(this.meshZ) ? this.meshZ + (HP_BAR_Z - MESH_Z) : HP_BAR_Z;
+      this.hpBar.back.position.set(this.x, barY, barZ);
       this.hpBar.fill.scale.set(Math.max(0.001, barWidth * ratio), 0.08, 1);
-      this.hpBar.fill.position.set(this.x - (barWidth * (1 - ratio)) / 2, barY, HP_BAR_Z + 0.005);
+      this.hpBar.fill.position.set(this.x - (barWidth * (1 - ratio)) / 2, barY, barZ + 0.005);
     }
   }
 

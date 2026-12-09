@@ -1568,6 +1568,55 @@
     return { shifts, groundShift: -(count + 1) * depth };
   }
 
+  /**
+   * How far forward (z) the game draws each kind of piece, before stacking: bigger is in front.
+   * (The values each system uses; a piece's own `depth`, set in the level editor, replaces them.)
+   */
+  const BASE_DEPTHS = Object.freeze({
+    ground: 0.1, platform: 0.12, coin: 0.28, heart: 0.3, enemy: 0.26, mushroom: 0.25, spike: 0.09, special: 0.2,
+    egg: 0.3, sign: -0.05, switch: 0.13, button: 0.09, door: 0.14, block: 0.29, native: 0.2
+  });
+  /** The treetops' sky islands are built this far behind everything (see LevelScenery). */
+  const BACK_BRANCH_DEPTH = -0.5;
+  const LIST_TYPES = Object.freeze({ signs: 'sign', platforms: 'platform', switches: 'switch', doors: 'door' });
+
+  /** A piece's usual depth for its kind (a floor button is set into the ground, a mushroom monster a little behind the rest). */
+  function baseDepth(type, piece = {}, themeName = null) {
+    if (type === 'switch' && piece.kind === 'button') return BASE_DEPTHS.button;
+    if (type === 'enemy' && piece.kind === 'mushroom') return BASE_DEPTHS.mushroom;
+    if (type === 'platform' && piece.island && themeName === 'treetops') return BASE_DEPTHS.platform + BACK_BRANCH_DEPTH;
+    return BASE_DEPTHS[type] ?? 0;
+  }
+
+  /** A ground stretch's own depth (in its options, the 4th entry), if the editor gave it one. */
+  const groundDepthOf = segment => (segment[3] && Number.isFinite(segment[3].depth) ? segment[3].depth : null);
+
+  /**
+   * Where the game draws every piece of a layout (z, bigger is in front), by list: { ground: [...],
+   * platforms: [...], coins: [...] ... }. A piece's own `depth` if it has one, else its kind's
+   * usual depth moved back as far as stacking puts it (see stackDepths). For the level editor.
+   */
+  function drawnDepths(layout, themeName) {
+    const { shifts, groundShift } = stackDepths(layout, themeName);
+    const own = piece => (piece && Number.isFinite(piece.depth) ? piece.depth : null);
+    const result = {};
+    result.ground = (layout.ground || []).map(segment => groundDepthOf(segment) ?? BASE_DEPTHS.ground + groundShift);
+    STACK_LISTS.forEach(list => {
+      result[list] = (layout[list] || []).map((piece, index) => {
+        if (own(piece) !== null) return own(piece);
+        const shift = shifts[list][index] === null ? groundShift : shifts[list][index];
+        return baseDepth(LIST_TYPES[list], piece, themeName) + shift;
+      });
+    });
+    const flat = { coins: 'coin', heartSpots: 'heart', enemies: 'enemy', traps: 'spike', specialTraps: 'special', eggs: 'egg', blocks: 'block', natives: 'native' };
+    Object.entries(flat).forEach(([list, type]) => {
+      // Spikes go with the ground they're set into
+      const shift = type === 'spike' ? groundShift : 0;
+      result[list] = (layout[list] || []).map(piece => own(piece) ?? baseDepth(type, piece, themeName) + shift);
+    });
+    return result;
+  }
+
   /** A trap or egg put at height y stands on a surface this far below it at most (it's snapped there in the editor). */
   const STAND_TOLERANCE = 0.3;
 
@@ -1634,11 +1683,15 @@
       const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
       return surface ? { ...trap, height: surface.top } : trap;
     });
-    const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
+    const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0, ...(Number.isFinite(egg.depth) ? { depth: egg.depth } : {}) }));
     // Message boards stand on the ground or ledge they were put on (see Forest.MessageSigns)
-    // How far back each ledge, board, lever and gate is drawn, so later ones cover older ones (see stackDepths)
+    // How far back each ledge, board, lever and gate is drawn, so later ones cover older ones (see stackDepths);
+    // a piece given its own depth in the editor is drawn exactly there instead
     const { shifts, groundShift } = stackDepths(copy, theme.theme);
-    const stacked = (list, pieces) => pieces.map((piece, index) => (shifts[list][index] === null ? piece : { ...piece, stackShift: shifts[list][index] }));
+    const stacked = (list, pieces) => pieces.map((piece, index) => {
+      if (Number.isFinite(piece.depth)) return { ...piece, stackShift: piece.depth - baseDepth(LIST_TYPES[list], piece, theme.theme) };
+      return shifts[list][index] === null ? piece : { ...piece, stackShift: shifts[list][index] };
+    });
     const platforms = stacked('platforms', copy.platforms || []);
     const signs = stacked('signs', (copy.signs || []).map(sign => ({ ...sign, height: standOn(sign).height || 0 })));
     // Puzzle pieces too: switches, the gates they open, and crates (see Forest.Puzzles)
@@ -1692,6 +1745,11 @@
     STACK_LISTS: Object.freeze(STACK_LISTS.slice()),
     stackOrder,
     freeLayer,
+    /** Depths: each kind's usual one, a ground stretch's own, and where every piece of a layout is drawn. */
+    BASE_DEPTHS,
+    baseDepth,
+    groundDepthOf,
+    drawnDepths,
     /** The order the worlds come in (ids), the campaign's too. */
     runOrder: Object.freeze(RUN_ORDER.slice()),
     /** The boss arena's width, and how far into it the boss lands. */

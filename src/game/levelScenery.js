@@ -185,7 +185,16 @@
       this.stackShift = this.groundShift;
 
       const segments = [...level.ground].sort((a, b) => a[0] - b[0]);
-      segments.forEach((segment, index) => this.addGroundSegment(segment, index, segments));
+      segments.forEach((segment, index) => {
+        // A stretch given its own depth in the level editor is drawn there (its trees and flowers with it)
+        const ownDepth = Forest.Levels ? Forest.Levels.groundDepthOf(segment) : null;
+        this.stackShift = ownDepth === null ? this.groundShift : ownDepth - GROUND_Z;
+        try {
+          this.addGroundSegment(segment, index, segments);
+        } finally {
+          this.stackShift = this.groundShift;
+        }
+      });
       if (this.style.pit) this.addPits(segments);
       level.platforms.forEach((platform, index) => {
         this.stackShift = Number.isFinite(platform.stackShift) ? platform.stackShift : this.groundShift;

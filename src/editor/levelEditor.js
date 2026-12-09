@@ -1003,7 +1003,11 @@
         // Only its top is solid: the boy and monsters go in through its sides (to ledges inside it)
         field('walk through', checkbox(isWalkThrough(item), checked => {
           item[2] = item[2] || 0;
-          if (checked) item[3] = { walkThrough: true };
+          // (keeping any other option it has, such as its own depth)
+          const options = { ...(item[3] || {}) };
+          if (checked) options.walkThrough = true;
+          else delete options.walkThrough;
+          if (Object.keys(options).length) item[3] = options;
           else item.length = 3;
         }))
       );
@@ -1061,6 +1065,7 @@
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
         if (key === 'abilities' && type === 'enemy') return; // the ability checkboxes (see abilityChecklist)
         if (key === 'layer') return; // its place in the stack (see stackButtons)
+        if (key === 'depth') return; // its own depth (see depthFields)
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
@@ -1146,6 +1151,7 @@
         }
       }
     }
+    if (LISTS[type]) propertiesElement.append(...depthFields(type, item, state.selection.index));
     if (stacksType(type) && !(type === 'switch' && item.kind === 'button') && !(type === 'platform' && item.island && theme().theme === 'treetops')) {
       propertiesElement.append(stackButtons([state.selection]));
     }
@@ -1156,6 +1162,54 @@
       remove.addEventListener('click', deleteSelection);
       propertiesElement.append(document.createElement('br'), remove);
     }
+  }
+
+  /** A piece's own depth, if it was given one (a ground stretch keeps it in its options, the 4th entry). */
+  function ownDepth(type, item) {
+    if (type === 'ground') return Levels.groundDepthOf(item);
+    return Number.isFinite(item.depth) ? item.depth : null;
+  }
+
+  function setOwnDepth(type, item, depth) {
+    if (type === 'ground') {
+      item[2] = item[2] || 0;
+      const options = { ...(item[3] || {}) };
+      if (depth === null) delete options.depth;
+      else options.depth = depth;
+      if (Object.keys(options).length) item[3] = options;
+      else item.length = 3;
+      return;
+    }
+    if (depth === null) delete item.depth;
+    else item.depth = depth;
+  }
+
+  /**
+   * The panel's depth: where the game draws this piece (z, bigger is in front), its own if it was
+   * given one, else its kind's usual depth pushed back as far as stacking puts it. Type a number to
+   * fix it there; AUTO goes back to the usual one.
+   */
+  function depthFields(type, item, index) {
+    const drawn = Levels.drawnDepths(level(), theme().theme)[LISTS[type]];
+    const value = drawn && Number.isFinite(drawn[index]) ? Math.round(drawn[index] * 1000) / 1000 : 0;
+    const own = ownDepth(type, item);
+    const row = document.createElement('div');
+    row.className = 'depth-row';
+    const input = numberInput(value, number => setOwnDepth(type, item, Math.round(number * 1000) / 1000), 0.01);
+    input.title = 'How far forward the game draws it: bigger is in front';
+    row.append(input);
+    const auto = document.createElement('button');
+    auto.textContent = own === null ? 'auto' : 'auto ⟲';
+    auto.disabled = own === null;
+    auto.title = own === null ? 'At its usual depth' : 'Back to its usual depth';
+    auto.addEventListener('click', () => edit(() => setOwnDepth(type, item, null)));
+    row.append(auto);
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = (own === null ? 'Usual depth. ' : 'Its own depth. ')
+      + 'Bigger is in front: the boy 0.3, coins 0.28, monsters 0.25, natives and traps 0.2, ledges 0.12, the ground 0.1, '
+      + 'message boards -0.05; ledges, boards, levers and gates stack further back the more of them overlap.';
+    return [field('depth', row), hint];
   }
 
   /** Move pieces in front of (or behind) every other ledge, board, lever and gate, keeping their own order. */

@@ -138,3 +138,7 @@ main {
 #story-section .story-text::placeholder { color: #5f7080; }
 #story-section .hint { color: #7f93a8; font-size: 11px; margin-top: 6px; }
 #properties .hint { color: #7f93a8; font-size: 11px; margin: 2px 0 6px; }
+
+/* The depth field: a number and an AUTO button side by side */
+.depth-row { display: flex; gap: 6px; align-items: center; }
+.depth-row input[type="number"] { width: 80px; }

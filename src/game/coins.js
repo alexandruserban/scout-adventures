@@ -34,9 +34,10 @@
     /** Replace all coins with these positions (coin centres). */
     place(positions) {
       this.clear();
-      positions.forEach(({ x, y }, index) => {
+      positions.forEach(({ x, y, depth }, index) => {
         const mesh = createSpriteMesh(this.sprite, this.unitsPerPixel);
-        mesh.position.set(x, y, COIN_Z);
+        // (a coin given its own depth in the level editor is drawn there)
+        mesh.position.set(x, y, Number.isFinite(depth) ? depth : COIN_Z);
         this.scene.add(mesh);
         this.coins.push({ mesh, x, y, phase: index * 0.45 });
       });

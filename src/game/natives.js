@@ -5,9 +5,9 @@
  * their names and the things they say. They're painted here, pixel by pixel, from a few parts.
  *
  * A level can place its own (the level editor's 🧑 Native tool), as many as it likes:
- *   "natives": [{ "x": 7.1, "y": 0, "name": "KORU", "says": "Help us!", "tribe": "ice" }, ...]
+ *   "natives": [{ "x": 7.1, "y": 0, "name": "KORU", "lines": ["Help us!", "The beetles took our village."], "tribe": "ice" }, ...]
  * x and y (the surface they stand on) are needed; the rest is optional: a name (else one of their
- * people's), words of their own (said first, before their people's sayings) and another world's
+ * people's), what they say (one line after another; else their people's sayings), another world's
  * people to borrow. A level without "natives" gets the usual group at its start (defaultSpots);
  * an empty list means none.
  */
@@ -1300,16 +1300,16 @@
       const bubble = createSpriteMesh(this.bubbleSprite, PIXEL_SCALE);
       bubble.position.set(x + 0.2, top + SPRITE_HEIGHT * PIXEL_SCALE + 0.25, z + 0.001);
       this.scene.add(bubble);
-      // Their own words first (set in the editor), then their people's sayings
-      const says = String(spot.says || '').trim();
-      const lines = says ? [says, ...tribe.lines] : tribe.lines;
+      // What they say: their own lines if the level editor gave them some, else their people's sayings
+      const lines = Natives.linesFor(spot, world);
+      const hasOwnLines = (Array.isArray(spot.lines) && spot.lines.length > 0) || Boolean(String(spot.says || '').trim());
       return {
         x, top, z, name, tribe, lines, look, frames, mesh, bubble,
         frame: 'idle',
         facing: random() < 0.5 ? -1 : 1,
         phase: random() * Math.PI * 2,
         blinkTimer: 1 + random() * 3,
-        lineIndex: says ? 0 : Math.floor(random() * lines.length),
+        lineIndex: hasOwnLines ? 0 : Math.floor(random() * lines.length),
         hasTalked: false
       };
     }
@@ -1529,6 +1529,17 @@
   /** The worlds that have a people of their own, with the people's names, for the editor's list. */
   Natives.tribeChoices = () => Object.entries(TRIBES).map(([world, tribe]) => [world, tribe.tribe]);
   Natives.tribeOf = tribeOf;
+  /**
+   * Everything a native says, in order: its own lines (a level's "lines", set in the editor), or else
+   * its people's sayings, after its own words ("says", from before lines could be edited) if it has any.
+   */
+  Natives.linesFor = (spot = {}, world) => {
+    const own = Array.isArray(spot.lines) ? spot.lines.map(line => String(line).trim()).filter(Boolean) : [];
+    if (own.length) return own;
+    const says = String(spot.says || '').trim();
+    const usual = tribeOf(world).lines;
+    return says ? [says, ...usual] : usual;
+  };
   Natives.nameOf = nameOf;
   Natives.TRIBES = TRIBES;
   Forest.Natives = Natives;

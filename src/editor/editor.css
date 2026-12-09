@@ -142,3 +142,7 @@ main {
 /* The depth field: a number and an AUTO button side by side */
 .depth-row { display: flex; gap: 6px; align-items: center; }
 .depth-row input[type="number"] { width: 80px; }
+
+/* A native's sayings: a full-width box, one line per row */
+.native-lines-label { color: #9fb3c8; margin: 8px 0 4px; }
+.native-lines { width: 100%; box-sizing: border-box; font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.5; resize: vertical; }

@@ -1057,7 +1057,7 @@
       if (type === 'native') propertiesElement.append(...nativeFields(item, state.selection.index));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'native' && ['name', 'says', 'tribe', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
+        if (type === 'native' && ['name', 'says', 'lines', 'tribe', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
         if (['switch', 'door', 'block'].includes(type) && key !== 'x' && key !== 'y') return;
         if (type === 'special' && key === 'kind') return;
@@ -1523,7 +1523,7 @@
     // One pixel lower: the outline row under the feet goes into the ground, as in the game
     context.drawImage(picture, toScreenX(native.x) - w / 2, toScreenY(top) - h + unit, w, h);
     const label = native.name ? String(native.name).toUpperCase() : Forest.Natives.nameOf(native.tribe || level().world, index);
-    text(native.says ? `${label} 💬` : label, native.x, top + 1.75, '#ffe9a8', 'center', 10);
+    text((native.says || (Array.isArray(native.lines) && native.lines.length)) ? `${label} 💬` : label, native.x, top + 1.75, '#ffe9a8', 'center', 10);
   }
 
   /** The panel's fields for a native: its name, words of its own and which world's people it is. */
@@ -1541,16 +1541,36 @@
     }));
     fields.push(field('name', name));
 
-    const says = document.createElement('textarea');
-    says.rows = 3;
-    says.value = item.says || '';
-    says.placeholder = "What they tell the boy (empty: their people's usual sayings)";
-    says.addEventListener('change', () => edit(() => {
-      const value = says.value.trim();
-      if (value) item.says = value;
-      else delete item.says;
+    // Everything they say, one line per row, in order (MORE in the game moves on to the next one)
+    const world = item.tribe || level().world;
+    const usual = Forest.Natives.tribeOf(world).lines;
+    const current = Forest.Natives.linesFor(item, world);
+    const isOwn = Array.isArray(item.lines) && item.lines.length > 0;
+    const sayingsLabel = document.createElement('div');
+    sayingsLabel.className = 'native-lines-label';
+    sayingsLabel.textContent = `What they say (${current.length} line${current.length === 1 ? '' : 's'}, one per row)`;
+    fields.push(sayingsLabel);
+    const sayings = document.createElement('textarea');
+    sayings.className = 'native-lines';
+    sayings.rows = Math.min(12, Math.max(4, current.length + 1));
+    sayings.value = current.join('\n');
+    sayings.placeholder = 'One thing they say per row';
+    sayings.addEventListener('change', () => edit(() => {
+      const lines = sayings.value.split('\n').map(line => line.trim()).filter(Boolean);
+      delete item.says;
+      // Their people's usual sayings untouched (or emptied): nothing of its own to keep
+      if (!lines.length || (lines.length === usual.length && lines.every((line, i) => line === usual[i]))) delete item.lines;
+      else item.lines = lines;
     }));
-    fields.push(field('says', says));
+    fields.push(sayings);
+    const usualButton = document.createElement('button');
+    usualButton.textContent = isOwn || item.says ? "Back to their people's usual sayings" : "Their people's usual sayings";
+    usualButton.disabled = !(isOwn || item.says);
+    usualButton.addEventListener('click', () => edit(() => {
+      delete item.lines;
+      delete item.says;
+    }));
+    fields.push(usualButton);
 
     const tribe = document.createElement('select');
     tribe.add(new Option(`this world's (${Forest.Natives.tribeOf(level().world).tribe})`, ''));

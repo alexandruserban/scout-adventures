@@ -893,6 +893,7 @@
   function edit(apply) {
     remember();
     apply();
+    tidyPuzzleLinks(level());
     changed();
   }
 
@@ -1406,8 +1407,17 @@
   /** Put copies of some pieces into the level, moved by (dx, dy), and pick them all. */
   function addPieces(pieces, dx, dy) {
     edit(() => {
+      // Copied switches get ids of their own; copied gates go with the copied switches (and keep the rest)
+      const lv = level();
+      let nextId = nextSwitchId(lv);
+      const newIds = new Map();
+      pieces.forEach(({ type, item }) => {
+        if (type === 'switch' && item.id != null && (lv.switches || []).some(entry => entry.id === item.id)) newIds.set(item.id, nextId++);
+      });
       const added = pieces.map(({ type, item }) => {
         const copy = clone(item);
+        if (type === 'switch' && newIds.has(copy.id)) copy.id = newIds.get(copy.id);
+        if (type === 'door' && Array.isArray(copy.switches)) copy.switches = copy.switches.map(id => (newIds.has(id) ? newIds.get(id) : id));
         shiftPiece(type, copy, dx, dy);
         const list = listOf(type);
         list.push(copy);
@@ -1828,7 +1838,55 @@
     context.drawImage(picture, toScreenX(x) - (widthPx * pixel) / 2, toScreenY(bottom) - heightPx * pixel, widthPx * pixel, heightPx * pixel);
   }
 
-  /** Switches, gates and crates, with a dotted line from each switch to the gates of its colour. */
+  // Which switch opens which gate. A gate with a `switches` list (switch ids) is opened by exactly
+  // those switches (all of them on); one without, by every switch of its colour.
+  function switchOpensDoor(entry, door) {
+    return Array.isArray(door.switches) ? entry.id != null && door.switches.includes(entry.id) : entry.color === door.color;
+  }
+
+  function nextSwitchId(lv) {
+    return 1 + Math.max(0, ...(lv.switches || []).map(entry => (Number.isFinite(entry.id) ? entry.id : 0)));
+  }
+
+  /** A switch's id, giving it one if it has none yet. */
+  function switchIdOf(lv, entry) {
+    if (!Number.isFinite(entry.id)) entry.id = nextSwitchId(lv);
+    return entry.id;
+  }
+
+  /** Link a switch to a gate, or unlink it (the gate stops going by colour and keeps a list). */
+  function linkSwitch(lv, entry, door, isLinked) {
+    if (!Array.isArray(door.switches)) door.switches = (lv.switches || []).filter(other => other.color === door.color).map(other => switchIdOf(lv, other));
+    const id = switchIdOf(lv, entry);
+    door.switches = door.switches.filter(other => other !== id);
+    if (isLinked) door.switches.push(id);
+    door.switches.sort((a, b) => a - b);
+  }
+
+  /** Every switch keeps an id of its own (a pasted copy gets a new one), and gates forget deleted switches. */
+  function tidyPuzzleLinks(lv) {
+    const switches = lv.switches || [];
+    const seen = new Set();
+    let nextId = nextSwitchId(lv);
+    switches.forEach(entry => {
+      if (entry.id == null) return;
+      if (!Number.isFinite(entry.id) || seen.has(entry.id)) entry.id = nextId++;
+      seen.add(entry.id);
+    });
+    (lv.doors || []).forEach(door => {
+      if (Array.isArray(door.switches)) door.switches = door.switches.filter(id => seen.has(id));
+    });
+  }
+
+  /** How a switch or gate is called in the panel: numbered from left to right, with its colour and place. */
+  function puzzleName(type, item) {
+    const list = (type === 'switch' ? level().switches : level().doors) || [];
+    const number = list.filter(other => other.x < item.x || (other.x === item.x && list.indexOf(other) < list.indexOf(item))).length + 1;
+    const kind = type === 'door' ? 'gate' : item.kind === 'button' ? 'button' : 'lever';
+    return `${kind} ${number} · ${item.color || 'red'} · x ${Math.round(item.x * 10) / 10}`;
+  }
+
+  /** Switches, gates and crates, with a dotted line from each switch to the gates it opens. */
   function drawPuzzles() {
     const lv = level();
     const switches = lv.switches || [];
@@ -1838,7 +1896,7 @@
     context.lineWidth = 1.5;
     switches.forEach(entry => {
       const color = PuzzleArt.colorOf(entry.color).main;
-      doors.filter(door => door.color === entry.color).forEach(door => {
+      doors.filter(door => switchOpensDoor(entry, door)).forEach(door => {
         context.strokeStyle = color;
         context.beginPath();
         context.moveTo(toScreenX(entry.x), toScreenY(trapTop(entry) + 0.4));
@@ -1856,7 +1914,7 @@
       const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
       drawPicture(puzzlePicture(`bars:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color)), door.x, top);
       drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
-      if (!switches.some(entry => entry.color === door.color)) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
+      if (!switches.some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
     });
     switches.forEach(entry => {
       const top = trapTop(entry);
@@ -1913,7 +1971,7 @@
       fields.push(about(item.kind === 'button'
         ? 'Down while the boy or a crate stands on it. With a timer it stays down that many seconds after it is let go of (0: it springs up at once).'
         : 'The sword throws it, and throws it back. With a timer it springs back by itself after that many seconds (0: it stays).'));
-      fields.push(about('Opens every gate of its colour; a gate opens only while ALL the switches of its colour are on.'));
+      fields.push(linkChecklist('switch', item));
     }
     if (type === 'door') {
       fields.push(field('height', numberInput(doorHeightOf(item), number => {
@@ -1921,12 +1979,52 @@
         if (height !== DOOR_HEIGHT) item.doorHeight = height;
         else delete item.doorHeight;
       }, 0.5)));
-      fields.push(about('A gate is a wall until every switch of its colour is on. 5 high is more than the boy can jump, even off a crate.'));
+      fields.push(about('5 high is more than the boy can jump, even off a crate.'));
+      fields.push(linkChecklist('door', item));
     }
     if (type === 'block') {
       fields.push(about('The boy pushes it by walking into it. He can stand on it, it holds floor buttons down and stops fireballs. One that falls down a pit, or is smashed with the sword, comes back here.'));
     }
     return fields;
+  }
+
+  /** The gates a switch opens, or the switches that open a gate: one checkbox each. */
+  function linkChecklist(type, item) {
+    const lv = level();
+    const others = type === 'switch' ? (lv.doors || []) : (lv.switches || []);
+    const box = document.createElement('div');
+    box.className = 'abilities';
+    const heading = document.createElement('div');
+    const byColour = type === 'door' && !Array.isArray(item.switches);
+    heading.innerHTML = type === 'switch'
+      ? '<b>opens gates</b> <span class="hint">a gate opens only while ALL its switches are on</span>'
+      : `<b>opened by</b> <span class="hint">${byColour ? 'every switch of its colour' : 'only the ticked switches'}, while ALL are on</span>`;
+    box.append(heading);
+    const list = document.createElement('div');
+    list.className = 'ability-list';
+    if (!others.length) {
+      const none = document.createElement('div');
+      none.className = 'hint';
+      none.textContent = type === 'switch' ? 'No gates in this level yet.' : 'No switches in this level yet.';
+      list.append(none);
+    }
+    [...others].sort((a, b) => a.x - b.x).forEach(other => {
+      const entry = type === 'switch' ? item : other;
+      const door = type === 'switch' ? other : item;
+      const row = document.createElement('label');
+      const input = checkbox(switchOpensDoor(entry, door), isLinked => linkSwitch(lv, entry, door, isLinked));
+      row.append(input, ` ${puzzleName(type === 'switch' ? 'door' : 'switch', other)}`);
+      list.append(row);
+    });
+    box.append(list);
+    if (type === 'door' && !byColour) {
+      const reset = document.createElement('button');
+      reset.textContent = 'Go by colour again';
+      reset.title = 'Forget the ticks: every switch of the gate\'s colour opens it';
+      reset.addEventListener('click', () => edit(() => delete item.switches));
+      box.append(reset);
+    }
+    return box;
   }
 
   // ==========================================

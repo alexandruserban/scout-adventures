@@ -5,8 +5,11 @@
  *   back); a floor button is down while the boy or a crate stands on it. With a `timer`, a lever
  *   springs back that many seconds after it's thrown, and a button stays down that long after
  *   it's let go of, ticking as it goes.
- * - A gate (`doors`) opens while every switch of its colour is on, its bars going up into its
- *   beam, and closes again when one goes off (never onto anyone standing under it).
+ * - A gate (`doors`) opens while every switch linked to it is on, its bars going up into its
+ *   beam, and closes again when one goes off (never onto anyone standing under it). A gate with
+ *   a `switches` list (switch `id`s) is linked to exactly those switches, so one switch can work
+ *   several gates and one gate can need several switches; a gate without one is linked to every
+ *   switch of its colour.
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
  *   down, stop thrown things and fall off edges. One lost down a pit, or smashed with the sword
  *   (a way out when one gets stuck), comes back where it started.
@@ -139,7 +142,7 @@
       const color = Art.COLORS[spot.color] ? spot.color : 'red';
       const y = standTop(spot, this.terrain);
       const entry = {
-        kind, color, x: spot.x, y,
+        kind, color, x: spot.x, y, id: spot.id,
         timer: Math.max(0, Number(spot.timer) || 0),
         isOn: false, timeLeft: 0, cooldown: 0, lastTick: 0
       };
@@ -188,7 +191,9 @@
       beam.position.set(spot.x, top - BEAM_HEIGHT / 2, z + 0.001);
       this.scene.add(beam);
       const door = {
-        color, x: spot.x, floor, top, beamBottom, barsHeight, barsPixels,
+        color, x: spot.x, floor, top,
+        /** The ids of the switches that open it (null: every switch of its colour). */
+        switchIds: Array.isArray(spot.switches) ? spot.switches : null, beamBottom, barsHeight, barsPixels,
         /** How much of the bars is down (0 open, barsHeight closed). */
         shown: barsHeight,
         shownPixels: barsPixels,
@@ -531,14 +536,16 @@
       return count;
     }
 
-    /** Every switch of this colour is on (and there is at least one). */
-    isColorOn(color) {
-      const own = this.switches.filter(entry => entry.color === color);
+    /** Every switch linked to this gate is on (and there is at least one). */
+    isDoorOn(door) {
+      const own = door.switchIds
+        ? this.switches.filter(entry => entry.id != null && door.switchIds.includes(entry.id))
+        : this.switches.filter(entry => entry.color === door.color);
       return own.length > 0 && own.every(entry => entry.isOn);
     }
 
     updateDoor(door, deltaSeconds, player, enemies = []) {
-      const shouldOpen = this.isColorOn(door.color);
+      const shouldOpen = this.isDoorOn(door);
       if (shouldOpen !== door.isOpen) {
         door.isOpen = shouldOpen;
         setMeshSprite(door.beam, this.beamSprite(door.color, shouldOpen));

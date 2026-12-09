@@ -246,6 +246,19 @@
     enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs',
     switch: 'switches', door: 'doors', block: 'blocks'
   };
+  /** The piece types that stack (a later one covers an older one, see Levels.stackOrder), by their list. */
+  const STACK_TYPES = { signs: 'sign', platforms: 'platform', switches: 'switch', doors: 'door' };
+  const stacksType = type => Object.values(STACK_TYPES).includes(type);
+
+  /** Put pieces just added to the level in front of everything (a group keeps its own order). */
+  function putInFront(pieces) {
+    const keyOf = ({ type, item }) => (Number.isFinite(item.layer) ? item.layer : -1e6 + Levels.STACK_LISTS.indexOf(LISTS[type]) * 1e4);
+    pieces.filter(({ type }) => stacksType(type)).sort((a, b) => keyOf(a) - keyOf(b)).forEach(({ item }) => {
+      delete item.layer;
+      item.layer = Levels.freeLayer(level());
+    });
+  }
+
   /** Pieces that stand on the ledge or ground under them (dropped onto it when let go of). */
   const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block'];
   const NAMES = {
@@ -462,16 +475,25 @@
     }
   }
 
-  /** What's under a world point: the smallest things first. */
+  /** What's under a world point: the small things always in front first, then the stack from the front. */
   function hitTest(x, y) {
     const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
-    const order = ['coin', 'heart', 'switch', 'enemy', 'egg', 'block', 'special', 'spike', 'door', 'sign'];
+    const order = ['coin', 'heart', 'switch', 'enemy', 'egg', 'block', 'special', 'spike'];
     for (const type of order) {
       const list = listOf(type);
-      for (let i = list.length - 1; i >= 0; i--) if (inside(boxOf(type, list[i]))) return { type, index: i };
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (type === 'switch' && list[i].kind !== 'button') continue; // levers are in the stack
+        if (inside(boxOf(type, list[i]))) return { type, index: i };
+      }
     }
     if (inside(boxOf('start', level()))) return { type: 'start' };
     if (inside(boxOf('arena', level().arena))) return { type: 'arena' };
+    const stack = Levels.stackOrder(level(), theme().theme);
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const type = STACK_TYPES[stack[i].list];
+      if (inside(boxOf(type, stack[i].piece))) return { type, index: stack[i].index };
+    }
+    // What's left: the treetops' islands (far behind the rest)
     const platforms = listOf('platform');
     for (let i = platforms.length - 1; i >= 0; i--) if (inside(boxOf('platform', platforms[i]))) return { type: 'platform', index: i };
     const ground = listOf('ground');
@@ -635,29 +657,46 @@
     });
   }
 
-  function drawPlatforms() {
-    level().platforms.forEach(platform => {
-      let fill = '#c8a070';
-      if (platform.island) fill = '#7c8aa8';
-      if (platform.arenaLedge) fill = '#b07ad8';
-      if (platform.crumble) fill = '#d8884a';
-      if (platform.bouncy) fill = BOUNCE_COLORS[(platform.bounce || 1) - 1] || BOUNCE_COLORS[0];
-      drawLedgeBody(platform, platform.x, platform.y, fill);
-      if (platform.bouncy && platform.bounce > 1) text(`x${platform.bounce}`, platform.x + platform.width / 2, platform.y + 0.15, fill, 'center', Math.max(9, state.zoom * 0.4));
-      if (platform.move) {
-        const { dx = 0, dy = 0, rise } = platform.move;
-        const toX = platform.x + dx;
-        const toY = platform.y + (rise !== undefined ? rise : dy);
-        context.setLineDash([4, 3]);
-        rect(toX, toY - ledgeDepth(platform), toX + platform.width, toY, null, fill);
-        context.setLineDash([]);
-        context.strokeStyle = fill;
-        context.beginPath();
-        context.moveTo(toScreenX(platform.x + platform.width / 2), toScreenY(platform.y));
-        context.lineTo(toScreenX(toX + platform.width / 2), toScreenY(toY));
-        context.stroke();
-      }
+  /**
+   * Ledges, message boards, levers and gates, the one at the back first, as the game stacks them
+   * (see Levels.stackOrder): a piece put in later covers the older ones.
+   */
+  function drawStack() {
+    const lv = level();
+    const themeName = theme().theme;
+    // The treetops' sky islands are branches far behind everything else
+    (lv.platforms || []).forEach(platform => {
+      if (platform.island && themeName === 'treetops') drawPlatform(platform);
     });
+    Levels.stackOrder(lv, themeName).forEach(({ list, piece }) => {
+      if (list === 'signs') drawSignPiece(piece);
+      else if (list === 'platforms') drawPlatform(piece);
+      else if (list === 'switches') drawSwitch(piece);
+      else drawDoor(piece);
+    });
+  }
+
+  function drawPlatform(platform) {
+    let fill = '#c8a070';
+    if (platform.island) fill = '#7c8aa8';
+    if (platform.arenaLedge) fill = '#b07ad8';
+    if (platform.crumble) fill = '#d8884a';
+    if (platform.bouncy) fill = BOUNCE_COLORS[(platform.bounce || 1) - 1] || BOUNCE_COLORS[0];
+    drawLedgeBody(platform, platform.x, platform.y, fill);
+    if (platform.bouncy && platform.bounce > 1) text(`x${platform.bounce}`, platform.x + platform.width / 2, platform.y + 0.15, fill, 'center', Math.max(9, state.zoom * 0.4));
+    if (platform.move) {
+      const { dx = 0, dy = 0, rise } = platform.move;
+      const toX = platform.x + dx;
+      const toY = platform.y + (rise !== undefined ? rise : dy);
+      context.setLineDash([4, 3]);
+      rect(toX, toY - ledgeDepth(platform), toX + platform.width, toY, null, fill);
+      context.setLineDash([]);
+      context.strokeStyle = fill;
+      context.beginPath();
+      context.moveTo(toScreenX(platform.x + platform.width / 2), toScreenY(platform.y));
+      context.lineTo(toScreenX(toX + platform.width / 2), toScreenY(toY));
+      context.stroke();
+    }
   }
 
   function drawThings() {
@@ -780,8 +819,7 @@
     drawGrid();
     drawArena();
     drawGround();
-    drawSigns();
-    drawPlatforms();
+    drawStack();
     drawPuzzles();
     drawThings();
     drawSelection();
@@ -940,7 +978,9 @@
       remove.textContent = 'Delete all (Del)';
       remove.style.marginTop = '8px';
       remove.addEventListener('click', deleteSelection);
-      propertiesElement.append(title, document.createElement('br'), remove);
+      propertiesElement.append(title);
+      if (state.selection.items.some(({ type }) => stacksType(type))) propertiesElement.append(stackButtons(state.selection.items));
+      propertiesElement.append(document.createElement('br'), remove);
       return;
     }
     const item = selected();
@@ -1015,6 +1055,7 @@
         if (type === 'platform' && (key === 'island' || key === 'bounce' || key === 'thickness')) return;
         if (['spike', 'special'].includes(type) && ['height', 'left', 'right'].includes(key)) return;
         if (key === 'abilities' && type === 'enemy') return; // the ability checkboxes (see abilityChecklist)
+        if (key === 'layer') return; // its place in the stack (see stackButtons)
         if (key === 'kind' && type === 'enemy') {
           propertiesElement.append(field(key, kindSelect(value, kind => {
             item.kind = kind;
@@ -1100,6 +1141,9 @@
         }
       }
     }
+    if (stacksType(type) && !(type === 'switch' && item.kind === 'button') && !(type === 'platform' && item.island && theme().theme === 'treetops')) {
+      propertiesElement.append(stackButtons([state.selection]));
+    }
     if (LISTS[type]) {
       const remove = document.createElement('button');
       remove.textContent = 'Delete (Del)';
@@ -1107,6 +1151,40 @@
       remove.addEventListener('click', deleteSelection);
       propertiesElement.append(document.createElement('br'), remove);
     }
+  }
+
+  /** Move pieces in front of (or behind) every other ledge, board, lever and gate, keeping their own order. */
+  function restack(pieces, back) {
+    const picked = Levels.stackOrder(level(), null)
+      .filter(entry => pieces.some(({ type, index }) => LISTS[type] === entry.list && index === entry.index));
+    if (!picked.length) return;
+    edit(() => {
+      (back ? [...picked].reverse() : picked).forEach(({ piece }) => {
+        delete piece.layer;
+        piece.layer = Levels.freeLayer(level(), back);
+      });
+    });
+    say(back ? 'Sent to the back.' : 'Brought to the front.');
+  }
+
+  /** "Bring to front" and "Send to back" for the picked pieces. */
+  function stackButtons(pieces) {
+    const row = document.createElement('div');
+    row.className = 'field';
+    const label = document.createElement('span');
+    label.textContent = 'stack';
+    const buttons = document.createElement('span');
+    [['To front', false, 'Bring to front: covers every ledge, board, lever and gate it overlaps (Ctrl+])'],
+      ['To back', true, 'Send to back: behind every ledge, board, lever and gate it overlaps (Ctrl+[)']].forEach(([words, back, tip]) => {
+      const button = document.createElement('button');
+      button.textContent = words;
+      button.title = tip;
+      button.style.marginLeft = '4px';
+      button.addEventListener('click', () => restack(pieces, back));
+      buttons.append(button);
+    });
+    row.append(label, buttons);
+    return row;
   }
 
   /** A message board's own fields: its message, how it shows it, how big, and in what colour. */
@@ -1423,6 +1501,7 @@
         list.push(copy);
         return { type, index: list.length - 1 };
       });
+      putInFront(added.map(({ type, index }) => ({ type, item: listOf(type)[index] })));
       settleTraps(added);
       pick(added);
     });
@@ -1486,6 +1565,7 @@
     edit(() => {
       const list = listOf(type);
       list.push(item);
+      putInFront([{ type, item }]);
       state.selection = { type, index: list.length - 1 };
     });
     // Pasting again from the button carries on along the level
@@ -1520,6 +1600,7 @@
     edit(() => {
       const list = listOf(selection.type);
       list.push(copy);
+      putInFront([{ type: selection.type, item: copy }]);
       state.selection = { type: selection.type, index: list.length - 1 };
     });
   }
@@ -1594,6 +1675,7 @@
     edit(() => {
       const list = listOf(type);
       list.push(item);
+      putInFront([{ type, item }]);
       state.selection = { type, index: list.length - 1 };
     });
   }
@@ -1887,11 +1969,46 @@
   }
 
   /** Switches, gates and crates, with a dotted line from each switch to the gates it opens. */
+  /** A gate (drawn in its place in the stack, see drawStack). */
+  function drawDoor(door) {
+    const lv = level();
+    const top = trapTop(door);
+    drawDropLine(door.x, top);
+    const height = doorHeightOf(door);
+    const beamPx = PuzzleArt.BEAM_SIZE.height;
+    const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
+    drawPicture(puzzlePicture(`bars:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color)), door.x, top);
+    drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
+    if (!(lv.switches || []).some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
+  }
+
+  /** A lever (in its place in the stack) or a floor button (with the puzzles, see drawPuzzles). */
+  function drawSwitch(entry) {
+    const top = trapTop(entry);
+    drawDropLine(entry.x, top);
+    const picture = entry.kind === 'button'
+      ? puzzlePicture(`button:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false))
+      : puzzlePicture(`lever:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false));
+    if (entry.kind === 'button') {
+      // Set into the ground, as in the game: its housing below the grass line
+      drawPicture(picture, entry.x, top - PuzzleArt.BUTTON_BURIED * PIXEL_SCALE * BUTTON_SCALE, picture.width * BUTTON_SCALE, picture.height * BUTTON_SCALE);
+    } else {
+      drawPicture(picture, entry.x, top, picture.width * SWITCH_SCALE, picture.height * SWITCH_SCALE);
+    }
+    if (entry.timer) text(`${entry.timer}s`, entry.x, top + 1, '#ffcf5a', 'center', 10);
+  }
+
+  /** Floor buttons and crates (levers and gates are in the stack), then who opens what. */
   function drawPuzzles() {
     const lv = level();
     const switches = lv.switches || [];
     const doors = lv.doors || [];
-    // Who opens what
+    switches.filter(entry => entry.kind === 'button').forEach(drawSwitch);
+    (lv.blocks || []).forEach(block => {
+      const top = trapTop(block);
+      drawDropLine(block.x, top);
+      drawPicture(puzzlePicture(`block:${PuzzleArt.materialOf(lv.world)}`, () => PuzzleArt.paintBlock(lv.world)), block.x, top);
+    });
     context.setLineDash([2, 4]);
     context.lineWidth = 1.5;
     switches.forEach(entry => {
@@ -1906,35 +2023,6 @@
     });
     context.setLineDash([]);
     context.lineWidth = 1;
-    doors.forEach(door => {
-      const top = trapTop(door);
-      drawDropLine(door.x, top);
-      const height = doorHeightOf(door);
-      const beamPx = PuzzleArt.BEAM_SIZE.height;
-      const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
-      drawPicture(puzzlePicture(`bars:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color)), door.x, top);
-      drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
-      if (!switches.some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
-    });
-    switches.forEach(entry => {
-      const top = trapTop(entry);
-      drawDropLine(entry.x, top);
-      const picture = entry.kind === 'button'
-        ? puzzlePicture(`button:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false))
-        : puzzlePicture(`lever:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false));
-      if (entry.kind === 'button') {
-        // Set into the ground, as in the game: its housing below the grass line
-        drawPicture(picture, entry.x, top - PuzzleArt.BUTTON_BURIED * PIXEL_SCALE * BUTTON_SCALE, picture.width * BUTTON_SCALE, picture.height * BUTTON_SCALE);
-      } else {
-        drawPicture(picture, entry.x, top, picture.width * SWITCH_SCALE, picture.height * SWITCH_SCALE);
-      }
-      if (entry.timer) text(`${entry.timer}s`, entry.x, top + 1, '#ffcf5a', 'center', 10);
-    });
-    (lv.blocks || []).forEach(block => {
-      const top = trapTop(block);
-      drawDropLine(block.x, top);
-      drawPicture(puzzlePicture(`block:${PuzzleArt.materialOf(lv.world)}`, () => PuzzleArt.paintBlock(lv.world)), block.x, top);
-    });
   }
 
   /** A switch's, gate's or crate's own fields. */
@@ -2050,13 +2138,11 @@
     return { width: box.width * PIXEL_SCALE, height: box.height * PIXEL_SCALE };
   }
 
-  /** Message boards stand in the background: drawn before the ledges, as in the game. */
-  function drawSigns() {
-    (level().signs || []).forEach(sign => {
-      const top = trapTop(sign);
-      drawDropLine(sign.x, top);
-      drawSign(sign, top);
-    });
+  /** A message board, in its place in the stack (see drawStack). */
+  function drawSignPiece(sign) {
+    const top = trapTop(sign);
+    drawDropLine(sign.x, top);
+    drawSign(sign, top);
   }
 
   function drawSign(sign, top) {
@@ -2204,6 +2290,9 @@
     } else if (ctrl && event.key.toLowerCase() === 'd') {
       event.preventDefault();
       duplicateSelection();
+    } else if (ctrl && (event.code === 'BracketRight' || event.code === 'BracketLeft')) {
+      event.preventDefault();
+      restack(pickedPieces(), event.code === 'BracketLeft');
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       deleteSelection();

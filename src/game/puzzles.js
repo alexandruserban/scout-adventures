@@ -147,7 +147,8 @@
         isOn: false, timeLeft: 0, cooldown: 0, lastTick: 0
       };
       const sprite = this.switchSprite(entry);
-      const depthShift = this.depthShiftAt(spot.x, y);
+      // A lever has its own place in the level's stack (see Levels.stackDepths); a button goes with what it's set into
+      const depthShift = Number.isFinite(spot.stackShift) ? spot.stackShift : this.depthShiftAt(spot.x, y);
       if (kind === 'button') {
         // Its housing goes under the grass line, so the cap comes up out of the ground
         const scale = PIXEL_SCALE * BUTTON_SCALE;
@@ -180,7 +181,7 @@
       const top = floor + height;
       const beamBottom = top - BEAM_HEIGHT;
       const barsHeight = beamBottom - floor;
-      const z = DOOR_Z + this.depthShiftAt(spot.x, floor);
+      const z = DOOR_Z + (Number.isFinite(spot.stackShift) ? spot.stackShift : this.depthShiftAt(spot.x, floor));
       const barsPixels = Math.max(1, Math.round(barsHeight / PIXEL_SCALE));
       const barsCanvas = Art.paintBars(barsPixels, barsPixels, color);
       const barsSprite = createSprite(barsCanvas);

@@ -1477,6 +1477,97 @@
     .filter(theme => theme && SPECIAL_TRAP_SPACE[theme.trap])
     .map(theme => Object.freeze({ kind: theme.trap, world: theme.id })));
 
+  // ==========================================
+  // Stacking: which piece is in front of which
+  // ==========================================
+  /**
+   * Ledges, message boards, levers and gates stack: one put in the level later (a higher `layer`,
+   * given by the level editor) covers the older ones it overlaps, in the editor and in the game.
+   * Pieces from before layers were kept have none: they stay under every piece that has one, in
+   * the old order (boards, then ledges, then levers, then gates). The ground is always at the
+   * back; floor buttons and spikes go with the ledge or ground they're set into; coins, hearts,
+   * crates, traps, eggs, monsters and the boy are always in front. The treetops' sky islands stay
+   * branches far behind the rest, as they always were.
+   */
+  const STACK_LISTS = ['signs', 'platforms', 'switches', 'doors'];
+  /** In the game each step back is this deep: more than all of one piece's own layers (a sky island's trees to its grass). */
+  const STACK_STEP = 1;
+  /** And all the steps fit in this depth (the scrolling background is further back). */
+  const STACK_ROOM = 25;
+
+  /** Whether a piece of this list stacks (floor buttons and the treetops' islands don't). */
+  function stacks(list, piece, themeName) {
+    if (list === 'switches') return piece.kind !== 'button';
+    if (list === 'platforms') return !(piece.island && themeName === 'treetops');
+    return true;
+  }
+
+  function stackKey(list, piece, index) {
+    return Number.isFinite(piece.layer) ? piece.layer : -1e6 + STACK_LISTS.indexOf(list) * 1e4 + index;
+  }
+
+  /** Every stacking piece of a layout, the one at the back first: { list, index, piece, key }. */
+  function stackOrder(layout, themeName) {
+    const pieces = [];
+    STACK_LISTS.forEach(list => (layout[list] || []).forEach((piece, index) => {
+      if (piece && stacks(list, piece, themeName)) pieces.push({ list, index, piece, key: stackKey(list, piece, index) });
+    }));
+    return pieces.sort((a, b) => a.key - b.key);
+  }
+
+  /** A `layer` in front of every stacking piece of the layout (`back`: behind them all). */
+  function freeLayer(layout, back = false) {
+    const keys = stackOrder(layout, null).map(entry => entry.key);
+    return back ? Math.min(0, ...keys) - 1 : Math.max(0, ...keys) + 1;
+  }
+
+  /** About where a stacking piece reaches (generous: trees on islands, a board's width...). */
+  function stackBox(list, piece) {
+    const y = Number.isFinite(piece.y) ? piece.y : 0;
+    let box;
+    if (list === 'platforms') {
+      box = piece.island
+        ? { left: piece.x - 1, right: piece.x + piece.width + 1, bottom: y - 3 * (piece.thickness || 0.8) - 1, top: y + 8 }
+        : { left: piece.x, right: piece.x + piece.width, bottom: y - 1.5, top: y + 0.6 };
+      if (piece.move) {
+        // A moving ledge covers its whole way
+        const dx = piece.move.dx || 0;
+        const dy = piece.move.rise !== undefined ? piece.move.rise : (piece.move.dy || 0);
+        box = { left: box.left + Math.min(0, dx), right: box.right + Math.max(0, dx), bottom: box.bottom + Math.min(0, dy), top: box.top + Math.max(0, dy) };
+      }
+    } else if (list === 'signs') {
+      box = { left: piece.x - 5, right: piece.x + 5, bottom: y, top: y + 6 };
+    } else if (list === 'doors') {
+      box = { left: piece.x - 1, right: piece.x + 1, bottom: y, top: y + (Number(piece.doorHeight) || 5) + 0.5 };
+    } else {
+      box = { left: piece.x - 1, right: piece.x + 1, bottom: y, top: y + 2 };
+    }
+    return box;
+  }
+
+  /**
+   * How far back (z) the game draws each stacking piece: { shifts: { list: [shift or null] },
+   * groundShift }. A piece goes one step in front of the frontmost older piece it overlaps, so
+   * the steps only add up where pieces pile up; the ground is behind them all.
+   */
+  function stackDepths(layout, themeName) {
+    const order = stackOrder(layout, themeName);
+    const boxes = order.map(entry => stackBox(entry.list, entry.piece));
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.bottom < b.top && b.bottom < a.top;
+    const steps = [];
+    order.forEach((entry, i) => {
+      let step = 0;
+      for (let j = 0; j < i; j++) if (steps[j] >= step && overlap(boxes[i], boxes[j])) step = steps[j] + 1;
+      steps.push(step);
+    });
+    const count = Math.max(0, ...steps) + 1;
+    const depth = Math.min(STACK_STEP, STACK_ROOM / (count + 1));
+    const shifts = {};
+    STACK_LISTS.forEach(list => { shifts[list] = (layout[list] || []).map(() => null); });
+    order.forEach((entry, i) => { shifts[entry.list][entry.index] = -(count - steps[i]) * depth; });
+    return { shifts, groundShift: -(count + 1) * depth };
+  }
+
   /** A trap or egg put at height y stands on a surface this far below it at most (it's snapped there in the editor). */
   const STAND_TOLERANCE = 0.3;
 
@@ -1545,11 +1636,15 @@
     });
     const eggs = (copy.eggs || []).map(egg => ({ x: egg.x, height: standOn(egg).height || 0 }));
     // Message boards stand on the ground or ledge they were put on (see Forest.MessageSigns)
-    const signs = (copy.signs || []).map(sign => ({ ...sign, height: standOn(sign).height || 0 }));
+    // How far back each ledge, board, lever and gate is drawn, so later ones cover older ones (see stackDepths)
+    const { shifts, groundShift } = stackDepths(copy, theme.theme);
+    const stacked = (list, pieces) => pieces.map((piece, index) => (shifts[list][index] === null ? piece : { ...piece, stackShift: shifts[list][index] }));
+    const platforms = stacked('platforms', copy.platforms || []);
+    const signs = stacked('signs', (copy.signs || []).map(sign => ({ ...sign, height: standOn(sign).height || 0 })));
     // Puzzle pieces too: switches, the gates they open, and crates (see Forest.Puzzles)
     const standsOn = list => (list || []).map(piece => ({ ...piece, height: standOn(piece).height || 0 }));
-    const switches = standsOn(copy.switches);
-    const doors = standsOn(copy.doors);
+    const switches = stacked('switches', standsOn(copy.switches));
+    const doors = stacked('doors', standsOn(copy.doors));
     const blocks = standsOn(copy.blocks);
     const placed = (copy.enemies || []).slice().sort((a, b) => a.x - b.x);
     const enemies = worldIds ? withMetMonsters(placed, theme, worldIds) : placed;
@@ -1565,6 +1660,7 @@
     return Object.freeze({
       ...theme,
       ...copy,
+      platforms, groundShift,
       traps, specialTraps, eggs, signs, switches, doors, blocks, enemies,
       lockedAbilities: locked,
       coins: copy.coins || [],
@@ -1592,6 +1688,10 @@
     layoutOf,
     fromLayout,
     autoCoinsFor,
+    /** Stacking: the lists that stack, a layout's stacking pieces back to front, a layer in front of (or behind) them all. */
+    STACK_LISTS: Object.freeze(STACK_LISTS.slice()),
+    stackOrder,
+    freeLayer,
     /** The order the worlds come in (ids), the campaign's too. */
     runOrder: Object.freeze(RUN_ORDER.slice()),
     /** The boss arena's width, and how far into it the boss lands. */

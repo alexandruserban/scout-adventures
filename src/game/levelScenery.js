@@ -170,17 +170,31 @@
       /** Added to the depth of everything built (pushes a back branch behind the rest), and its tint. */
       this.depthShift = 0;
       this.shade = 1;
-      /** Surfaces built pushed back (the treetops' canopy islands): { left, right, top, shift }. */
+      /** Every ledge's surface and how far back it was built (see depthShiftAt): { left, right, top, shift }. */
       this.shiftedSurfaces = [];
       /** Sticky spider webs on the ground (the rainbow): { left, right, top, bottom } in world units. */
       this.stickyWebs = [];
       /** Worlds without a pad of their own get marshmallows if they're bouncy, trampolines otherwise. */
       this.defaultBouncePad = level.layout && level.layout.bouncy ? WorldArt.createMarshmallowPad : WorldArt.createTrampoline;
 
+      /**
+       * How far back the ground is, and the piece being built (see Levels.stackDepths): ledges put
+       * in the level later cover older ones, and the ground is behind them all.
+       */
+      this.groundShift = Number.isFinite(level.groundShift) ? level.groundShift : 0;
+      this.stackShift = this.groundShift;
+
       const segments = [...level.ground].sort((a, b) => a[0] - b[0]);
       segments.forEach((segment, index) => this.addGroundSegment(segment, index, segments));
       if (this.style.pit) this.addPits(segments);
-      level.platforms.forEach((platform, index) => this.addPlatform(platform, terrain.platforms[index]));
+      level.platforms.forEach((platform, index) => {
+        this.stackShift = Number.isFinite(platform.stackShift) ? platform.stackShift : this.groundShift;
+        try {
+          this.addPlatform(platform, terrain.platforms[index]);
+        } finally {
+          this.stackShift = this.groundShift;
+        }
+      });
       scene.add(this.group);
     }
 
@@ -196,7 +210,7 @@
     }
 
     add(mesh, x, y, z) {
-      mesh.position.set(x, y, z + this.depthShift);
+      mesh.position.set(x, y, z + this.depthShift + (this.stackShift || 0));
       if (this.shade !== 1 && mesh.material.color) mesh.material.color.multiplyScalar(this.shade);
       this.group.add(mesh);
       return mesh;
@@ -387,6 +401,7 @@
       const heightUnits = canvas.height * PIXEL_SCALE;
       const offsetY = surfaceRow * PIXEL_SCALE - heightUnits / 2;
       this.add(mesh, x + width / 2, y + offsetY, PLATFORM_Z);
+      this.shiftedSurfaces.push({ left: x, right: x + width, top: y, shift: this.depthShift + (this.stackShift || 0) });
       if (bouncy && surface && !surface.isCrumbly) this.bouncyMeshes.push({ mesh, surface, offsetY, restY: mesh.position.y, heightUnits });
       // (a moving ledge that also crumbles crumbles wherever it has got to)
       if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y, offsetY });
@@ -399,12 +414,17 @@
      * with the world's trees and props on top.
      */
     /**
-     * How far back the surface at x with its top at `top` was built (0 for most; the treetops'
-     * canopy islands sit far back), so what stands on it (spike traps) can go back with it.
+     * How far back the surface at x with its top at `top` was built (each ledge has its own place
+     * in the stack, the ground is behind them all, the treetops' canopy islands further still), so
+     * what is set into it (spikes, floor buttons) can go back with it. Where ledges overlap at the
+     * same height, the frontmost.
      */
     depthShiftAt(x, top) {
-      const surface = this.shiftedSurfaces.find(s => x >= s.left && x <= s.right && Math.abs(s.top - top) < 0.05);
-      return surface ? surface.shift : 0;
+      let shift = null;
+      this.shiftedSurfaces.forEach(s => {
+        if (x >= s.left && x <= s.right && Math.abs(s.top - top) < 0.05 && (shift === null || s.shift > shift)) shift = s.shift;
+      });
+      return shift === null ? this.groundShift : shift;
     }
 
     addSkyIsland(left, top, width, depth = ISLAND_DEPTH) {
@@ -422,7 +442,7 @@
       const tile = this.tiles[this.theme];
       const tileHeight = tile.height * PIXEL_SCALE;
       const centerX = left + width / 2;
-      if (this.depthShift) this.shiftedSurfaces.push({ left, right: left + width, top, shift: this.depthShift });
+      this.shiftedSurfaces.push({ left, right: left + width, top, shift: this.depthShift + (this.stackShift || 0) });
       this.tiledStrip(tile, left, width, top);
       if (this.style.fill) {
         let bottom = top - tileHeight + PIXEL_SCALE;

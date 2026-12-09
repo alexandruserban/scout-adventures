@@ -36,7 +36,9 @@
     build(sign, depthShiftAt) {
       const box = Art.layout(sign, this.world);
       const top = GROUND_Y + (Number.isFinite(sign.height) ? sign.height : (sign.y || 0));
-      const z = SIGN_Z + (depthShiftAt ? depthShiftAt(sign.x, top) : 0);
+      // Its own place in the level's stack (see Levels.stackDepths), or else with the surface it stands on
+      const shift = Number.isFinite(sign.stackShift) ? sign.stackShift : (depthShiftAt ? depthShiftAt(sign.x, top) : 0);
+      const z = SIGN_Z + shift;
       const left = sign.x - (box.width * PIXEL_SCALE) / 2;
       const pictureTop = top + box.height * PIXEL_SCALE;
 

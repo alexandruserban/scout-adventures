@@ -109,11 +109,11 @@
           {"x":216.7,"y":3.9,"width":1.262,"essential":true,"heart":true},
           {"x":175.9,"y":-2.2,"width":9.1},
           {"x":259.3,"y":5.6,"width":3.6,"bouncy":true,"bounce":2},
-          {"x":21.8,"y":6.5,"width":2.751,"island":true},
-          {"x":42.7,"y":7.7,"width":2.751,"island":true},
-          {"x":-1.9,"y":6.9,"width":2.751,"island":true},
           {"x":-4.6,"y":9.9,"width":2.751,"island":true},
-          {"x":0.1,"y":10.9,"width":2.751,"island":true}
+          {"x":-1.1,"y":12.9,"width":2.751,"island":true},
+          {"x":21.6,"y":7,"width":2.751,"island":true,"layer":2},
+          {"x":42.6,"y":9,"width":2.751,"island":true,"layer":3},
+          {"x":-2.6,"y":6.9,"width":5.951,"island":true,"layer":4}
         ],
         "traps": [
           {"x":75.9,"width":1.62,"period":3.257,"phase":0.448,"y":0},
@@ -373,11 +373,11 @@
           {"x":313.99,"y":1.758},
           {"x":315.659,"y":3.376},
           {"x":317.328,"y":1.758},
-          {"x":0.51,"y":0.6},
-          {"x":1.21,"y":0.6},
-          {"x":2,"y":0.6},
+          {"x":3.4,"y":0.6},
+          {"x":1.9,"y":0.6},
+          {"x":5.7,"y":0.6},
           {"x":2.61,"y":0.6},
-          {"x":3.31,"y":0.6},
+          {"x":4.4,"y":0.6},
           {"x":31.479,"y":0.6},
           {"x":32.179,"y":0.6},
           {"x":32.879,"y":0.6},
@@ -443,12 +443,12 @@
           {"x":303.406,"y":4.622}
         ],
         "arena": {"start":322.828,"end":344.828},
-        "playerStartX": 2,
+        "playerStartX": 4.9,
         "signs": [],
         "switches": [
           {"x":18.3,"y":0,"kind":"lever","color":"red","id":1},
-          {"x":39.7,"y":0,"kind":"button","color":"blue"},
-          {"x":-4,"y":0,"kind":"lever","color":"red","id":2}
+          {"x":-5.2,"y":0,"kind":"lever","color":"red","id":2,"layer":-990001},
+          {"x":39.3,"y":0,"kind":"button","color":"blue","layer":2}
         ],
         "blocks": [
           {"x":34,"y":0}
@@ -458,7 +458,13 @@
           {"x":44,"y":1.014,"color":"blue"},
           {"x":-0.6,"y":0,"color":"red","switches":[2]}
         ],
-        "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."]
+        "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."],
+        "playerStartY": 0,
+        "natives": [
+          {"x":-2.5,"y":0},
+          {"x":-3.5,"y":0},
+          {"x":-1.5,"y":0}
+        ]
       },
       {
         "world": "treetops",
@@ -971,7 +977,15 @@
           {"x":277.161,"y":4.474}
         ],
         "arena": {"start":309.104,"end":331.104},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.497,"y":0},
+          {"x":6.681,"y":0},
+          {"x":7.824,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "dungeon",
@@ -3128,7 +3142,15 @@
         ],
         "arena": {"start":328.329,"end":350.329},
         "playerStartX": -1.1,
-        "playerStartY": 0.3
+        "playerStartY": 0.3,
+        "natives": [
+          {"x":1.1,"y":0},
+          {"x":2.224,"y":0},
+          {"x":3.639,"y":0},
+          {"x":4.729,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "moon",
@@ -4028,7 +4050,16 @@
           {"x":294.222,"y":1.256}
         ],
         "arena": {"start":331,"end":353},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.326,"y":0},
+          {"x":6.806,"y":0},
+          {"x":7.932,"y":0},
+          {"x":9.02,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "crystal",
@@ -4492,7 +4523,16 @@
           {"x":301.963,"y":8.552}
         ],
         "arena": {"start":312.238,"end":334.238},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.556,"y":0},
+          {"x":6.72,"y":0},
+          {"x":7.982,"y":0},
+          {"x":9.091,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "atlantis",
@@ -4909,7 +4949,14 @@
           {"x":283.748,"y":0}
         ],
         "arena": {"start":308.722,"end":330.722},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.5,"y":0},
+          {"x":6.608,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "neon",
@@ -5374,7 +5421,14 @@
         ],
         "arena": {"start":317.772,"end":339.772},
         "playerStartX": 2,
-        "signs": []
+        "signs": [],
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.38,"y":0},
+          {"x":6.764,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "clockwork",
@@ -6206,7 +6260,15 @@
         ],
         "arena": {"start":301,"end":323},
         "playerStartX": 2,
-        "signs": []
+        "signs": [],
+        "natives": [
+          {"x":4.2,"y":0,"name":"FLOPPY"},
+          {"x":5.612,"y":0,"name":"VHS"},
+          {"x":6.884,"y":0,"name":"SDRAM"},
+          {"x":8.342,"y":0,"name":"DRAM"}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "rift",
@@ -6629,7 +6691,14 @@
           {"x":291.628,"y":0}
         ],
         "arena": {"start":318,"end":340},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.637,"y":0},
+          {"x":6.942,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "station",
@@ -7957,7 +8026,15 @@
           {"x":274.866,"y":0.672}
         ],
         "arena": {"start":303.269,"end":325.269},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.48,"y":0},
+          {"x":6.737,"y":0},
+          {"x":8.137,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "rainbow",
@@ -9265,7 +9342,14 @@
           {"x":270.222,"y":2.351}
         ],
         "arena": {"start":304,"end":326},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.584,"y":0},
+          {"x":6.9,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "candy",
@@ -10210,7 +10294,15 @@
           {"x":279.911,"y":7.677}
         ],
         "arena": {"start":303.442,"end":325.442},
-        "playerStartX": 2
+        "playerStartX": 2,
+        "natives": [
+          {"x":4.2,"y":0},
+          {"x":5.647,"y":0},
+          {"x":6.862,"y":0},
+          {"x":8.091,"y":0}
+        ],
+        "switches": [],
+        "blocks": []
       }
     ]
   };

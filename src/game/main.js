@@ -254,7 +254,12 @@
   const input = new Forest.InputController({
     onPress: {
       jump: () => { if (!isPaused) player.tryJump(); },
-      attack: () => { if (!isPaused) player.startAttack(); },
+      attack: () => {
+        if (isPaused) return;
+        // A swing right next to a native talks to them instead (see Forest.Natives)
+        if (natives && natives.handleSwing(player)) return;
+        player.startAttack();
+      },
       restart: restartGame,
       toggleSound: Forest.AudioControls.toggleSound,
       toggleMusic: Forest.AudioControls.toggleMusic
@@ -264,6 +269,8 @@
     }
   });
   Forest.TouchControls.bind(input);
+  // A click or tap on one of the natives opens their pop-up instead of swinging the sword
+  input.clickFilter = event => Boolean(natives && hasStarted && (!isPaused || natives.isTalking) && natives.handleClick(event));
 
   /** Gap in CSS pixels kept between the top of the soil and the top of the touch buttons. */
   const TOUCH_BUTTON_SOIL_MARGIN = 8;
@@ -403,6 +410,10 @@
   let alienEggs = null;
   /** Message boards in the background, with messages set in the level editor (see Forest.MessageSigns). */
   let messageSigns = null;
+  /** The world's native folk near the level's start, to click on and talk to (see Forest.Natives). */
+  let natives = null;
+  /** However far left a level's ground starts, the view and the boy go no further left than this. */
+  const LEFT_EDGE_LIMIT = -40;
   let puzzles = null;
   /** Enemies not dropped in yet, in the order the boy will reach them. */
   let pendingEnemies = [];
@@ -566,6 +577,13 @@
     messageSigns = new Forest.MessageSigns(stage.scene, level.signs || [], {
       world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     });
+    if (natives) natives.dispose();
+    natives = new Forest.Natives({
+      scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
+      terrain: world.terrain, level: isTraining ? { ...level, id: 'training' } : level,
+      depthShiftAt: (x, top) => scenery.depthShiftAt(x, top),
+      onTalking: talking => Forest.Game.setPaused(talking, 'native')
+    });
     if (puzzles) puzzles.dispose();
     puzzles = new Forest.Puzzles({
       scene: stage.scene, particles, terrain: world.terrain, world: level.id,
@@ -595,8 +613,11 @@
       player.isGrounded = false;
     }
     player.hp = Math.min(hp, maxHp);
-    player.setBounds(0, level.arena.end);
-    cameraController.setBounds(0, level.arena.end);
+    // The level reaches as far left as its ground does (a campaign level's ground can start before 0),
+    // so the view at the start shows that side too and the boy can walk over there
+    const leftEdge = Math.max(LEFT_EDGE_LIMIT, Math.min(0, ...world.terrain.ground.map(segment => segment.left)));
+    player.setBounds(leftEdge === 0 ? 0 : leftEdge + 0.4, level.arena.end);
+    cameraController.setBounds(leftEdge, level.arena.end);
     cameraController.snapTo(player);
     refreshHealth();
   }
@@ -2242,6 +2263,7 @@
     worldTraps.update(gameDeltaSeconds, player);
     alienEggs.update(gameDeltaSeconds, player);
     messageSigns.update(gameDeltaSeconds, player);
+    natives.update(gameDeltaSeconds, player);
     puzzles.update(gameDeltaSeconds, player, enemies);
     checkPitFall();
     checkStickyWebs();

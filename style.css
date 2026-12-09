@@ -1690,3 +1690,80 @@ body.screen-noir .film-overlay {
   .stats-list { grid-template-columns: 1fr 1fr; gap: 5px 10px; }
   .stats-row { padding: 6px 8px; font-size: 8px; }
 }
+
+/* Native folk pop-up (see src/game/natives.js) */
+#native-dialog {
+  position: absolute;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(8, 14, 13, 0.6);
+  z-index: 55;
+}
+
+#native-dialog.show { display: flex; }
+
+.overlay-card.native-card {
+  border-color: #c9a227;
+  padding: 20px 24px;
+  max-width: 440px;
+  width: 100%;
+  text-align: left;
+}
+
+.native-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.native-portrait {
+  width: 80px;
+  height: 96px;
+  image-rendering: pixelated;
+  background: #0c1513;
+  border: 3px solid #3c8b3e;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.native-name {
+  font-size: 18px;
+  color: #ffd23a;
+  text-shadow: 2px 2px 0 #5c4a0f;
+  margin-bottom: 8px;
+}
+
+.native-tribe {
+  font-size: 9px;
+  color: #a3e635;
+  letter-spacing: 1px;
+}
+
+.native-bubble {
+  position: relative;
+  background: #fffdf2;
+  color: #1a1a24;
+  font-size: 10px;
+  line-height: 1.8;
+  padding: 12px 14px;
+  border: 3px solid #141018;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.native-bubble::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 26px;
+  border: 6px solid transparent;
+  border-bottom-color: #141018;
+}
+
+.native-bubble.pop { animation: pop-in 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+
+#native-dialog .overlay-buttons { justify-content: center; }

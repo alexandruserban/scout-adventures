@@ -31,6 +31,8 @@
       this.onPress = onPress;
       this.onRelease = onRelease;
       this.heldActions = new Set();
+      /** Optional: (mousedown event) => true when the click was used for something other than attacking. */
+      this.clickFilter = null;
 
       window.addEventListener('keydown', event => {
         if (event.repeat) return;
@@ -51,9 +53,11 @@
         if (document.hidden) this.releaseAll();
       });
 
-      // Clicking anywhere on the game (but not on buttons or the HUD) attacks
+      // Clicking anywhere on the game (but not on buttons, the HUD or a pop-up) attacks, unless
+      // something in the world takes the click first (a native to talk to, see clickFilter)
       window.addEventListener('mousedown', event => {
-        if (event.target.closest('button') || event.target.closest('#hud')) return;
+        if (event.target.closest('button') || event.target.closest('#hud') || event.target.closest('#native-dialog')) return;
+        if (this.clickFilter && this.clickFilter(event)) return;
         this.trigger('attack');
       });
     }

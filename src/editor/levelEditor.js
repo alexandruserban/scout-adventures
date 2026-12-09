@@ -244,7 +244,7 @@
   const LISTS = {
     ground: 'ground', platform: 'platforms', coin: 'coins', heart: 'heartSpots',
     enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs',
-    switch: 'switches', door: 'doors', block: 'blocks'
+    switch: 'switches', door: 'doors', block: 'blocks', native: 'natives'
   };
   /** The piece types that stack (a later one covers an older one, see Levels.stackOrder), by their list. */
   const STACK_TYPES = { signs: 'sign', platforms: 'platform', switches: 'switch', doors: 'door' };
@@ -260,10 +260,10 @@
   }
 
   /** Pieces that stand on the ledge or ground under them (dropped onto it when let go of). */
-  const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block'];
+  const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block', 'native'];
   const NAMES = {
     ground: 'Ground', platform: 'Ledge', coin: 'Coin', heart: 'Heart', enemy: 'Monster', spike: 'Spikes',
-    special: 'Trap', egg: 'Alien egg', sign: 'Message board',
+    special: 'Trap', egg: 'Alien egg', sign: 'Message board', native: 'Native',
     switch: 'Switch', door: 'Gate', block: 'Crate', arena: 'Boss arena', start: 'Start'
   };
 
@@ -462,6 +462,7 @@
         }
         return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
+      case 'native': return { left: item.x - 0.4, right: item.x + 0.4, bottom: trapTop(item), top: trapTop(item) + 1.45 };
       case 'sign': {
         const size = signSize(item);
         return { left: item.x - size.width / 2, right: item.x + size.width / 2, bottom: trapTop(item), top: trapTop(item) + size.height };
@@ -478,7 +479,7 @@
   /** What's under a world point: the small things always in front first, then the stack from the front. */
   function hitTest(x, y) {
     const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
-    const order = ['coin', 'heart', 'switch', 'enemy', 'egg', 'block', 'special', 'spike'];
+    const order = ['coin', 'heart', 'switch', 'enemy', 'native', 'egg', 'block', 'special', 'spike'];
     for (const type of order) {
       const list = listOf(type);
       for (let i = list.length - 1; i >= 0; i--) {
@@ -739,6 +740,7 @@
       context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
       context.fill();
     });
+    (lv.natives || []).forEach((native, index) => drawNative(native, index));
     const isMet = monsterMet();
     (lv.enemies || []).forEach(enemy => {
       const top = enemyTop(enemy);
@@ -836,7 +838,8 @@
     levelInfo.innerHTML = `World: <b>${lv.world}</b> &middot; trap: ${th.trap || 'none'}<br>`
       + `Boss: ${th.boss ? th.boss.name : 'none'}<br>`
       + `${count('platforms')} ledges &middot; ${count('enemies')} monsters &middot; ${count('coins')} coins<br>`
-      + `${count('traps')} spikes &middot; ${count('specialTraps')} traps &middot; ${count('heartSpots')} hearts${th.eggs ? ` &middot; ${count('eggs')} eggs` : ''}`;
+      + `${count('traps')} spikes &middot; ${count('specialTraps')} traps &middot; ${count('heartSpots')} hearts${th.eggs ? ` &middot; ${count('eggs')} eggs` : ''}<br>`
+      + `${count('natives')} natives (${Forest.Natives.tribeOf(lv.world).tribe})`;
     document.getElementById('tool-special').disabled = !Levels.TRAP_KINDS.length;
     document.getElementById('tool-egg').disabled = !th.eggs;
   }
@@ -1047,8 +1050,10 @@
         propertiesElement.append(field('trap', select));
       }
       if (type === 'sign') propertiesElement.append(...signFields(item));
+      if (type === 'native') propertiesElement.append(...nativeFields(item, state.selection.index));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
+        if (type === 'native' && ['name', 'says', 'tribe', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
         if (['switch', 'door', 'block'].includes(type) && key !== 'x' && key !== 'y') return;
         if (type === 'special' && key === 'kind') return;
@@ -1418,7 +1423,117 @@
     }
     fillEnemyKinds();
     fillTrapKinds(trapKindSelect, theme().trap); // each level starts on its world's own trap
+    giveUsualNatives();
     refreshAll();
+  }
+
+  /**
+   * A level without natives of its own gets the usual group the game would put at its start (see
+   * Natives.defaultSpots), written in, so they can be moved, added to or deleted.
+   */
+  function giveUsualNatives() {
+    const lv = level();
+    if (Array.isArray(lv.natives)) return;
+    lv.natives = Forest.Natives.defaultSpots(lv, (x, fromY) => {
+      // Still ledges only, as the game picks them (moving ones don't count)
+      const steady = standingSurfacesAt(x).filter(top => top <= fromY + 0.001
+        && (top === groundTopAt(x) || lv.platforms.some(p => !p.move && p.y === top && x > p.x + 0.3 && x < p.x + p.width - 0.3)));
+      const tops = steady;
+      return tops.length ? tops[tops.length - 1] : null;
+    });
+  }
+
+  // ==========================================
+  // Natives (drawn with the game's art, see Forest.Natives)
+  // ==========================================
+  const nativePictures = new Map();
+
+  /** The features picked for a native (see Natives.FEATURES), from its level entry. */
+  const featuresOf = native => Object.fromEntries(Object.keys(Forest.Natives.FEATURES).filter(key => native[key]).map(key => [key, native[key]]));
+
+  function nativePicture(world, index, native) {
+    const features = featuresOf(native);
+    const key = `${world}:${index}:${JSON.stringify(features)}`;
+    if (!nativePictures.has(key)) nativePictures.set(key, Forest.Natives.paint(world, index, {}, features));
+    return nativePictures.get(key);
+  }
+
+  function drawNative(native, index) {
+    const top = trapTop(native);
+    drawDropLine(native.x, top);
+    const picture = nativePicture(native.tribe || level().world, index, native);
+    const unit = state.zoom / 16; // the game draws a sprite pixel as 1/16 of a unit
+    const w = picture.width * unit;
+    const h = picture.height * unit;
+    context.imageSmoothingEnabled = false;
+    // One pixel lower: the outline row under the feet goes into the ground, as in the game
+    context.drawImage(picture, toScreenX(native.x) - w / 2, toScreenY(top) - h + unit, w, h);
+    const label = native.name ? String(native.name).toUpperCase() : Forest.Natives.nameOf(native.tribe || level().world, index);
+    text(native.says ? `${label} 💬` : label, native.x, top + 1.75, '#ffe9a8', 'center', 10);
+  }
+
+  /** The panel's fields for a native: its name, words of its own and which world's people it is. */
+  function nativeFields(item, index) {
+    const fields = [];
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.maxLength = 16;
+    name.value = item.name || '';
+    name.placeholder = Forest.Natives.nameOf(item.tribe || level().world, index);
+    name.addEventListener('change', () => edit(() => {
+      const value = name.value.trim().toUpperCase();
+      if (value) item.name = value;
+      else delete item.name;
+    }));
+    fields.push(field('name', name));
+
+    const says = document.createElement('textarea');
+    says.rows = 3;
+    says.value = item.says || '';
+    says.placeholder = "What they tell the boy (empty: their people's usual sayings)";
+    says.addEventListener('change', () => edit(() => {
+      const value = says.value.trim();
+      if (value) item.says = value;
+      else delete item.says;
+    }));
+    fields.push(field('says', says));
+
+    const tribe = document.createElement('select');
+    tribe.add(new Option(`this world's (${Forest.Natives.tribeOf(level().world).tribe})`, ''));
+    Forest.Natives.tribeChoices().forEach(([world, label]) => {
+      if (world !== level().world) tribe.add(new Option(`${label} (${world})`, world));
+    });
+    tribe.value = item.tribe || '';
+    tribe.addEventListener('change', () => edit(() => {
+      if (tribe.value) item.tribe = tribe.value;
+      else delete item.tribe;
+    }));
+    fields.push(field('people', tribe));
+
+    // Looks: each left on "auto" is chosen for it (every third native is a woman, hairstyles vary...)
+    const labels = {
+      gender: 'gender', skin: 'skin', hair: 'hair', hairColor: 'hair colour', facial: 'beard', weapon: 'holds'
+    };
+    const words = {
+      both: 'beard + moustache', darkBrown: 'dark brown', none: 'none', bald: 'bald', buzz: 'buzz cut',
+      stoneAxe: 'stone axe', flintKnife: 'flint knife'
+    };
+    Object.entries(Forest.Natives.FEATURES).forEach(([key, options]) => {
+      const select = document.createElement('select');
+      select.add(new Option('auto', ''));
+      options.forEach(option => select.add(new Option(words[option] || option, option)));
+      select.value = item[key] || '';
+      select.addEventListener('change', () => edit(() => {
+        if (select.value) item[key] = select.value;
+        else delete item[key];
+      }));
+      fields.push(field(labels[key], select));
+    });
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = 'Hair and beard show on human-faced people (old Earth, and a few others); every people takes the skin you pick.';
+    fields.push(hint);
+    return fields;
   }
 
   // ==========================================
@@ -1666,6 +1781,7 @@
       if (kind !== theme().trap) item.kind = kind;
     }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
+    else if (tool === 'native') item = { x: snap(x), y: standingTopBelow(x, y) };
     else if (tool === 'sign') item = { x: snap(x), y: standingTopBelow(x, y), text: 'HELLO!', effect: 'still' };
     else if (tool === 'switch') item = { x: snap(x), y: standingTopBelow(x, y), kind: 'lever', color: state.puzzleColor || 'red' };
     else if (tool === 'door') item = { x: snap(x), y: standingTopBelow(x, y), color: state.puzzleColor || 'red' };
@@ -1845,6 +1961,7 @@
       case 'spike':
       case 'special':
       case 'egg':
+      case 'native':
       case 'sign':
       case 'switch':
       case 'door':

@@ -2168,18 +2168,19 @@
     const height = doorHeightOf(door);
     const beamPx = PuzzleArt.BEAM_SIZE.height;
     const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
-    drawPicture(puzzlePicture(`bars:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color)), door.x, top);
+    drawPicture(puzzlePicture(`bars:${lv.world}:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color, lv.world)), door.x, top);
     drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
     if (!(lv.switches || []).some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
   }
 
   /** A lever (in its place in the stack) or a floor button (with the puzzles, see drawPuzzles). */
   function drawSwitch(entry) {
+    const { world } = level();
     const top = trapTop(entry);
     drawDropLine(entry.x, top);
     const picture = entry.kind === 'button'
-      ? puzzlePicture(`button:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false))
-      : puzzlePicture(`lever:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false));
+      ? puzzlePicture(`button:${world}:${entry.color}`, () => PuzzleArt.paintButton(entry.color, false, world))
+      : puzzlePicture(`lever:${world}:${entry.color}`, () => PuzzleArt.paintLever(entry.color, false, world));
     if (entry.kind === 'button') {
       // Set into the ground, as in the game: its housing below the grass line
       drawPicture(picture, entry.x, top - PuzzleArt.BUTTON_BURIED * PIXEL_SCALE * BUTTON_SCALE, picture.width * BUTTON_SCALE, picture.height * BUTTON_SCALE);
@@ -2198,7 +2199,7 @@
     (lv.blocks || []).forEach(block => {
       const top = trapTop(block);
       drawDropLine(block.x, top);
-      drawPicture(puzzlePicture(`block:${PuzzleArt.materialOf(lv.world)}`, () => PuzzleArt.paintBlock(lv.world)), block.x, top);
+      drawPicture(puzzlePicture(`block:${lv.world}`, () => PuzzleArt.paintBlock(lv.world)), block.x, top);
     });
     context.setLineDash([2, 4]);
     context.lineWidth = 1.5;

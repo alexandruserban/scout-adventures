@@ -63,7 +63,6 @@
   /** A smashed or lost crate is back at its start this long after (once the spot is clear). */
   const RETURN_SECONDS = 0.5;
   /** The splinters a smashed crate breaks into, by what it's made of. */
-  const SPLINTER_COLORS = { wood: ['#b07a40', '#7a4f26'], stone: ['#a9aeb8', '#60656e'], metal: ['#a8b0ba', '#5c636c'] };
   /** Seconds between the scraping sounds of a crate being pushed. */
   const PUSH_SOUND_SECONDS = 0.22;
 
@@ -170,8 +169,8 @@
 
     switchSprite({ kind, color, isOn }) {
       return kind === 'button'
-        ? cachedSprite(`button:${color}:${isOn}`, () => Art.paintButton(color, isOn))
-        : cachedSprite(`lever:${color}:${isOn}`, () => Art.paintLever(color, isOn));
+        ? cachedSprite(`button:${this.world}:${color}:${isOn}`, () => Art.paintButton(color, isOn, this.world))
+        : cachedSprite(`lever:${this.world}:${color}:${isOn}`, () => Art.paintLever(color, isOn, this.world));
     }
 
     buildDoor(spot) {
@@ -183,7 +182,7 @@
       const barsHeight = beamBottom - floor;
       const z = DOOR_Z + (Number.isFinite(spot.stackShift) ? spot.stackShift : this.depthShiftAt(spot.x, floor));
       const barsPixels = Math.max(1, Math.round(barsHeight / PIXEL_SCALE));
-      const barsCanvas = Art.paintBars(barsPixels, barsPixels, color);
+      const barsCanvas = Art.paintBars(barsPixels, barsPixels, color, this.world);
       const barsSprite = createSprite(barsCanvas);
       const bars = createSpriteMesh(barsSprite, PIXEL_SCALE);
       bars.position.set(spot.x, beamBottom - (barsPixels * PIXEL_SCALE) / 2, z);
@@ -213,7 +212,7 @@
 
     buildBlock(spot) {
       const y = standTop(spot, this.terrain);
-      const mesh = createSpriteMesh(cachedSprite(`block:${Art.materialOf(this.world)}`, () => Art.paintBlock(this.world)), PIXEL_SCALE);
+      const mesh = createSpriteMesh(cachedSprite(`block:${this.world}`, () => Art.paintBlock(this.world)), PIXEL_SCALE);
       this.scene.add(mesh);
       const block = {
         x: spot.x, y, startX: spot.x, startY: y, z: Number.isFinite(spot.depth) ? spot.depth : BLOCK_Z,
@@ -385,7 +384,7 @@
     smashBlock(block) {
       const { particles } = this.context;
       const centerY = block.y + BLOCK_HALF;
-      const chips = SPLINTER_COLORS[Art.materialOf(this.world)] || SPLINTER_COLORS.wood;
+      const chips = Art.chipColorsOf(this.world);
       particles.burst(block.x, centerY, 14, chips[0], 1.6, 0.6);
       particles.burst(block.x, centerY, 10, chips[1], 1.3, 0.5);
       particles.burst(block.x, centerY, 6, '#ffffff', 0.9, 0.3);
@@ -595,7 +594,7 @@
       const pixels = Math.round(door.shown / PIXEL_SCALE);
       if (pixels !== door.shownPixels) {
         door.shownPixels = pixels;
-        const fresh = Art.paintBars(door.barsPixels, pixels, door.color);
+        const fresh = Art.paintBars(door.barsPixels, pixels, door.color, this.world);
         const context = door.barsSprite.canvas.getContext('2d');
         context.clearRect(0, 0, fresh.width, fresh.height);
         context.drawImage(fresh, 0, 0);

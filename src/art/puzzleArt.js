@@ -1,10 +1,10 @@
 /**
  * Pixel art for the puzzle pieces (see Forest.Puzzles): levers and floor buttons in four colours,
  * the gates they open, and the crates the boy pushes about. Shared by the game and the level editor.
- * Everything is cut from the world's own ground: crates from its ground tile (a block of the very
- * ground the boy walks on), gate beams, lever stands and button housings from its floating ledges,
- * and gate bars and splinters take that ground's darkest and middle colours. When the world art
- * isn't loaded, crates and beams fall back to wood, stone or metal (from Forest.SignArt's styles).
+ * Crates are boxes of something found in their world (see CRATES); gate beams, lever stands and
+ * button housings are cut from the world's own floating ledges, and gate bars take its ground's
+ * darkest colour. When the world art isn't loaded, beams fall back to wood, stone or metal (from
+ * Forest.SignArt's styles).
  */
 (function (Forest) {
   /** A switch opens every gate of its colour (all of that colour's switches must be on). */
@@ -81,6 +81,9 @@
   const luminance = ([r, g, b]) => r * 0.299 + g * 0.587 + b * 0.114;
   /** `color` moved `amount` (0..1) of the way to `target`. */
   const mix = (color, target, amount) => color.map((v, i) => v + (target[i] - v) * amount);
+  const fromHex = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  /** A '#rrggbb' colour moved `amount` of the way to another. */
+  const mixHex = (color, target, amount) => toHex(mix(fromHex(color), fromHex(target), amount));
   const BLACK = [0, 0, 0];
   const WHITE = [255, 255, 255];
 
@@ -134,11 +137,10 @@
     rows.forEach((row, y) => row.forEach((color, x) => px(left + x, top + y, 1, 1, toHex(color || fill))));
   }
 
-  /** What a world's crates splinter into when they break: its ground's middle and dark colours. */
+  /** What a world's crates splinter into when they break: the crate's own colours. */
   function chipColorsOf(world) {
-    const ground = groundOf(world);
-    if (ground) return [toHex(ground.palette.mid), toHex(ground.palette.dark)];
-    return { wood: ['#b07a40', '#7a4f26'], stone: ['#a9aeb8', '#60656e'], metal: ['#a8b0ba', '#5c636c'] }[materialOf(world)];
+    const crate = crateOf(world);
+    return [crate.board || crate.body || crate.box, crate.dark || crate.frame];
   }
 
   /** A gate's bars in a world: its ground's darkest colour, deepened so they stand out anywhere. */
@@ -148,86 +150,197 @@
     return { dark: toHex(mix(ground.palette.dark, BLACK, 0.6)), light: toHex(mix(mix(ground.palette.mid, BLACK, 0.25), WHITE, 0.08)) };
   }
 
+  // ==========================================
+  // Crates
+  // ==========================================
   /**
-   * A pushable crate (16 x 16 pixels): a block cut out of the world's ground tile (its top edge
-   * and all), framed in its own darkest colour and lit along the top and left.
+   * What each world's crates are made of: a kind of box, in colours taken from things in that world.
+   *   wood      a plank crate in a frame with a corner-to-corner brace (bands: iron straps, vine: creeper, frost: sparkles)
+   *   metal     a riveted box with an inset panel (stripe: a coloured band, hazard: yellow and black, corners: flight-case caps)
+   *   tech      a dark panel with glowing seams and a glowing core (gem: a crystal in the middle)
+   *   stone     a carved stone chest (seam: glowing cracks)
+   *   gift      a wrapped box with a ribbon and a bow
+   *   cardboard a taped cardboard box
+   */
+  const CRATES = {
+    forest: { kind: 'wood', board: '#b07a40', light: '#d49a5a', dark: '#7a4f26', frame: '#4a2e14', nail: '#c8c8c8' },
+    treetops: { kind: 'wood', board: '#c79a5a', light: '#e4bd7e', dark: '#8f6a38', frame: '#4f5a22', nail: '#d8d0b0', vine: '#6fae3a' },
+    dungeon: { kind: 'wood', board: '#6e4a2c', light: '#8e6440', dark: '#4a301a', frame: '#1d1823', nail: '#9aa0aa', bands: '#433a4e' },
+    desert: { kind: 'wood', board: '#d8b47a', light: '#f0d4a0', dark: '#a8844c', frame: '#6a4a22', nail: '#f2e6c8' },
+    ice: { kind: 'wood', board: '#a8d8f0', light: '#e8f8ff', dark: '#6fa8d0', frame: '#3f7aa8', nail: '#ffffff', frost: '#ffffff' },
+    volcano: { kind: 'stone', board: '#3a2c2a', light: '#5a4440', dark: '#221816', frame: '#100a08', seam: '#ff7a2a' },
+    candy: { kind: 'gift', box: '#ff8ab8', light: '#ffc2dc', dark: '#d0507f', frame: '#8a1f4f', ribbon: '#7fe0c0', ribbonDark: '#3fa888' },
+    moon: { kind: 'metal', body: '#b8bcc8', light: '#e6e8ee', dark: '#7a7e8c', inset: '#9ea2ae', frame: '#3d4050', rivet: '#ffffff' },
+    neon: { kind: 'tech', body: '#1a0a2a', light: '#3a1a58', frame: '#05020a', glow: '#ff4fd8', core: '#4fe8ff' },
+    crystal: { kind: 'tech', body: '#0e2a33', light: '#1f4f5c', frame: '#041014', glow: '#3fa8b8', core: '#7dfcff', gem: true },
+    clockwork: { kind: 'metal', body: '#c49a3a', light: '#ecc874', dark: '#8f6c22', inset: '#a8822c', frame: '#4a3610', rivet: '#fff0b8', stripe: '#8a5a2e' },
+    atlantis: { kind: 'metal', body: '#2d7f8c', light: '#5fc0cc', dark: '#1a4f5a', inset: '#236a76', frame: '#0a2030', rivet: '#e8f8ff', stripe: '#f2e6b0' },
+    fae: { kind: 'wood', board: '#6a4a8a', light: '#8e6ab0', dark: '#4a2e66', frame: '#1c0e2c', nail: '#ffb8f4', vine: '#5ad06a' },
+    mechKeep: { kind: 'metal', body: '#6e757f', light: '#a0a8b2', dark: '#3c4148', inset: '#5c636c', frame: '#1c1f24', rivet: '#d8dee6', stripe: '#ff9a3a' },
+    rift: { kind: 'tech', body: '#1c1038', light: '#3a2a6a', frame: '#08041a', glow: '#9a7aff', core: '#4fe8ff' },
+    station: { kind: 'metal', body: '#c8d0dc', light: '#eef2f8', dark: '#8a94a4', inset: '#aab4c2', frame: '#3a4458', rivet: '#ffffff', hazard: true },
+    noir: { kind: 'wood', board: '#8a8a8a', light: '#b4b4b4', dark: '#5a5a5a', frame: '#1e1e1e', nail: '#e0e0e0' },
+    mothership: { kind: 'tech', body: '#0c2014', light: '#1e3e2a', frame: '#020a04', glow: '#5ad06a', core: '#d8ff7a' },
+    rainbow: { kind: 'gift', box: '#f4f0ff', light: '#ffffff', dark: '#c8bce8', frame: '#6a4aa8', ribbon: '#ff5a8a', ribbonDark: '#c02a5a', rainbow: true },
+    rising: { kind: 'wood', board: '#a890c8', light: '#cab8e6', dark: '#7a6498', frame: '#3a2c50', nail: '#f0e8ff' },
+    kitchen: { kind: 'cardboard', box: '#c89a5c', light: '#e2b878', dark: '#9a7040', frame: '#5a3c1c', tape: '#efe2b8' },
+    concert: { kind: 'metal', body: '#2a2424', light: '#463e3e', dark: '#141010', inset: '#201a1a', frame: '#000000', rivet: '#e0e0e8', corners: '#c0c0c8' }
+  };
+  const crateOf = world => CRATES[world] || CRATES.forest;
+  const RAINBOW = ['#ff4d4d', '#ffa64d', '#ffe14d', '#5ad06a', '#4fa3ff', '#9a6ad8'];
+
+  const CRATE_PAINTERS = {
+    wood(px, c, s) {
+      px(0, 0, s, s, c.frame);
+      px(1, 1, s - 2, s - 2, c.board);
+      // Planks inside the frame
+      [6, 10].forEach(y => px(3, y, s - 6, 1, c.dark));
+      px(2, 2, s - 4, 1, c.dark);
+      px(2, s - 3, s - 4, 1, c.dark);
+      px(2, 2, 1, s - 4, c.dark);
+      px(s - 3, 2, 1, s - 4, c.dark);
+      px(1, 1, s - 2, 1, c.light);
+      px(1, 1, 1, s - 2, c.light);
+      // The brace
+      for (let i = 3; i <= s - 4; i++) {
+        px(i, s - 1 - i, 1, 1, c.light);
+        px(i, s - i, 1, 1, c.dark);
+      }
+      if (c.bands) {
+        [4, s - 5].forEach(y => { px(0, y, s, 2, c.bands); px(1, y, s - 2, 1, mixHex(c.bands, '#ffffff', 0.3)); });
+      }
+      [[1, 1], [s - 2, 1], [1, s - 2], [s - 2, s - 2]].forEach(([x, y]) => px(x, y, 1, 1, c.nail));
+      if (c.vine) {
+        [[0, 9], [1, 10], [2, 10], [3, 11], [3, 12], [2, 13], [4, 12], [5, 13], [6, 14], [7, 15], [11, 0], [12, 1], [13, 1], [14, 2], [15, 3]]
+          .forEach(([x, y]) => px(x, y, 1, 1, c.vine));
+        [[2, 9], [5, 12], [12, 0], [14, 3]].forEach(([x, y]) => px(x, y, 1, 1, mixHex(c.vine, '#ffffff', 0.45)));
+      }
+      if (c.frost) {
+        [[4, 4], [11, 5], [6, 12], [12, 11], [9, 8]].forEach(([x, y]) => px(x, y, 1, 1, c.frost));
+        px(1, 0, s - 2, 1, c.frost);
+      }
+    },
+    metal(px, c, s) {
+      px(0, 0, s, s, c.frame);
+      px(1, 1, s - 2, s - 2, c.body);
+      px(3, 3, s - 6, s - 6, c.inset);
+      px(3, 3, s - 6, 1, c.dark);
+      px(3, 3, 1, s - 6, c.dark);
+      px(1, 1, s - 2, 1, c.light);
+      px(1, 1, 1, s - 2, c.light);
+      px(1, s - 2, s - 2, 1, c.dark);
+      px(s - 2, 1, 1, s - 2, c.dark);
+      if (c.hazard) {
+        for (let x = 3; x < s - 3; x++) {
+          [7, 8].forEach(y => px(x, y, 1, 1, Math.floor((x + y) / 2) % 2 ? '#ffcc33' : '#2a2a2a'));
+        }
+      } else if (c.stripe) {
+        px(3, 7, s - 6, 2, c.stripe);
+        px(3, 7, s - 6, 1, mixHex(c.stripe, '#ffffff', 0.3));
+      } else {
+        // A handle
+        px(5, 7, 6, 2, c.dark);
+        px(6, 7, 4, 1, c.light);
+      }
+      if (c.corners) {
+        [[0, 0], [s - 3, 0], [0, s - 3], [s - 3, s - 3]].forEach(([x, y]) => { px(x, y, 3, 3, c.corners); px(x + 1, y + 1, 1, 1, '#ffffff'); });
+      } else {
+        [[2, 2], [s - 3, 2], [2, s - 3], [s - 3, s - 3]].forEach(([x, y]) => px(x, y, 1, 1, c.rivet));
+      }
+    },
+    tech(px, c, s) {
+      px(0, 0, s, s, c.frame);
+      px(1, 1, s - 2, s - 2, c.body);
+      px(1, 1, s - 2, 1, c.light);
+      // Glowing seams round a panel, broken at the middle of each side
+      const g = c.glow;
+      px(3, 3, 4, 1, g); px(9, 3, 4, 1, g);
+      px(3, s - 4, 4, 1, g); px(9, s - 4, 4, 1, g);
+      px(3, 4, 1, 3, g); px(3, 9, 1, 3, g);
+      px(s - 4, 4, 1, 3, g); px(s - 4, 9, 1, 3, g);
+      if (c.gem) {
+        // A crystal growing out of the middle
+        [[7, 5, 2, 6], [6, 7, 4, 3]].forEach(([x, y, w, h]) => px(x, y, w, h, c.core));
+        px(7, 6, 1, 3, '#ffffff');
+        px(9, 8, 1, 2, g);
+      } else {
+        px(6, 6, 4, 4, c.core);
+        px(7, 7, 2, 2, '#ffffff');
+        px(6, 6, 1, 1, c.body); px(9, 6, 1, 1, c.body); px(6, 9, 1, 1, c.body); px(9, 9, 1, 1, c.body);
+      }
+      // Corner caps
+      [[1, 1], [s - 3, 1], [1, s - 3], [s - 3, s - 3]].forEach(([x, y]) => px(x, y, 2, 2, c.light));
+    },
+    stone(px, c, s) {
+      px(0, 0, s, s, c.frame);
+      px(1, 1, s - 2, s - 2, c.board);
+      px(1, 1, s - 2, 1, c.light);
+      px(1, 1, 1, s - 2, c.light);
+      px(1, s - 2, s - 2, 1, c.dark);
+      px(s - 2, 1, 1, s - 2, c.dark);
+      // A carved lid line and a sunken panel
+      px(1, 4, s - 2, 1, c.dark);
+      px(1, 5, s - 2, 1, c.light);
+      px(4, 7, s - 8, 6, c.dark);
+      px(5, 8, s - 10, 4, c.board);
+      if (c.seam) {
+        [[6, 9], [7, 10], [8, 9], [9, 10], [3, 2], [4, 3], [11, 2], [12, 3], [2, 12], [13, 13]].forEach(([x, y]) => px(x, y, 1, 1, c.seam));
+        px(7, 9, 2, 1, mixHex(c.seam, '#ffffff', 0.5));
+      }
+    },
+    gift(px, c, s) {
+      px(0, 2, s, s - 2, c.frame);
+      px(1, 3, s - 2, s - 4, c.box);
+      px(1, 3, s - 2, 1, c.light);
+      px(1, s - 2, s - 2, 1, c.dark);
+      // The lid
+      px(0, 2, s, 4, c.frame);
+      px(1, 3, s - 2, 2, c.light);
+      px(1, 5, s - 2, 1, c.dark);
+      if (c.rainbow) {
+        RAINBOW.forEach((color, i) => px(1, 7 + i, s - 2, 1, color));
+      }
+      // The ribbon, down and across, and its bow
+      px(7, 2, 2, s - 3, c.ribbon);
+      px(8, 2, 1, s - 3, c.ribbonDark);
+      if (!c.rainbow) {
+        px(1, 9, s - 2, 2, c.ribbon);
+        px(1, 10, s - 2, 1, c.ribbonDark);
+      }
+      px(4, 0, 3, 2, c.ribbon); px(9, 0, 3, 2, c.ribbon);
+      px(5, 0, 1, 1, c.ribbonDark); px(10, 0, 1, 1, c.ribbonDark);
+      px(6, 1, 4, 2, c.ribbonDark);
+      px(7, 1, 2, 1, c.ribbon);
+    },
+    cardboard(px, c, s) {
+      px(0, 0, s, s, c.frame);
+      px(1, 1, s - 2, s - 2, c.box);
+      px(1, 1, s - 2, 1, c.light);
+      px(1, s - 2, s - 2, 1, c.dark);
+      px(s - 2, 1, 1, s - 2, c.dark);
+      // The flaps' edge, and tape over the join
+      px(1, 5, s - 2, 1, c.dark);
+      px(6, 0, 4, 9, c.tape);
+      px(6, 8, 4, 1, mixHex(c.tape, '#000000', 0.15));
+      // A shipping label
+      px(3, 10, 5, 4, c.tape);
+      px(4, 11, 3, 1, c.dark);
+      px(4, 12, 2, 1, c.dark);
+      // A dent
+      px(11, 8, 2, 1, c.dark);
+      px(11, 9, 2, 1, c.light);
+    }
+  };
+
+  /**
+   * A pushable crate (16 x 16 pixels): a box of something found in its world — a plank crate, a
+   * brass or iron box, an ice crate, a glowing tech case, a carved stone chest, a gift box or a
+   * cardboard box (see CRATES).
    */
   function paintBlock(world) {
     const canvas = canvasOf(BLOCK_PIXELS, BLOCK_PIXELS);
-    const px = painter(canvas);
-    const ground = groundOf(world);
-    if (ground) {
-      const size = BLOCK_PIXELS;
-      const { tile, palette } = ground;
-      // From the first row that's mostly solid (grass blades and icing drips above it are left out)
-      const firstSolid = tile.findIndex(row => row.slice(0, size).filter(Boolean).length >= size * 0.75);
-      const top = Math.max(0, Math.min(tile.length - size, firstSolid));
-      const fill = mix(palette.mid, BLACK, 0.2);
-      const block = tile.slice(top, top + size).map(row => row.slice(0, size).map(color => color || fill));
-      // Lit top and left, shaded bottom and right, inside a dark frame
-      for (let i = 1; i < size - 1; i++) {
-        block[1][i] = mix(block[1][i], WHITE, 0.3);
-        block[i][1] = mix(block[i][1], WHITE, 0.2);
-        block[size - 2][i] = mix(block[size - 2][i], BLACK, 0.35);
-        block[i][size - 2] = mix(block[i][size - 2], BLACK, 0.3);
-      }
-      const frame = mix(palette.dark, BLACK, 0.55);
-      for (let i = 0; i < size; i++) {
-        block[0][i] = block[size - 1][i] = block[i][0] = block[i][size - 1] = frame;
-      }
-      // A bolt in each corner
-      const bolt = mix(palette.light, WHITE, 0.4);
-      [[2, 2], [size - 3, 2], [2, size - 3], [size - 3, size - 3]].forEach(([x, y]) => { block[y][x] = bolt; });
-      paintRows(px, block, 0, 0, fill);
-      return canvas;
-    }
-    const style = styleOf(world);
-    const size = BLOCK_PIXELS;
-    const material = materialOf(world);
-    if (material === 'stone') {
-      px(0, 0, size, size, style.frame);
-      px(1, 1, size - 2, size - 2, style.board);
-      px(1, 1, size - 2, 1, style.light);
-      px(1, 1, 1, size - 2, style.light);
-      px(1, size - 2, size - 2, 1, style.dark);
-      px(size - 2, 1, 1, size - 2, style.dark);
-      // Two cut stones and a crack
-      px(1, 8, size - 2, 1, style.dark);
-      px(7, 1, 1, 7, style.dark);
-      px(10, 9, 1, 6, style.dark);
-      [[4, 11], [5, 12], [5, 13]].forEach(([x, y]) => px(x, y, 1, 1, style.dark));
-      return canvas;
-    }
-    if (material === 'metal') {
-      const accent = style.frame || '#ffb347';
-      px(0, 0, size, size, IRON_DARK);
-      px(1, 1, size - 2, size - 2, '#7a828c');
-      px(3, 3, size - 6, size - 6, '#5c636c');
-      px(1, 1, size - 2, 1, '#a8b0ba');
-      px(1, size - 2, size - 2, 1, '#4a5058');
-      // A coloured stripe and a rivet in each corner
-      px(3, 7, size - 6, 2, accent);
-      [[2, 2], [size - 3, 2], [2, size - 3], [size - 3, size - 3]].forEach(([x, y]) => px(x, y, 1, 1, '#d8dee6'));
-      return canvas;
-    }
-    // Wood: planks in a frame, with a brace from corner to corner
-    const wood = { board: '#b07a40', light: '#d49a5a', dark: '#7a4f26', frame: '#4a2e14' };
-    px(0, 0, size, size, wood.frame);
-    px(1, 1, size - 2, size - 2, wood.board);
-    px(3, 3, size - 6, size - 6, wood.board);
-    [6, 10].forEach(y => px(3, y, size - 6, 1, wood.dark));
-    // The frame's inner edge
-    px(2, 2, size - 4, 1, wood.dark);
-    px(2, size - 3, size - 4, 1, wood.dark);
-    px(2, 2, 1, size - 4, wood.dark);
-    px(size - 3, 2, 1, size - 4, wood.dark);
-    px(1, 1, size - 2, 1, wood.light);
-    // The brace
-    for (let i = 3; i <= size - 4; i++) {
-      px(i, size - 1 - i, 1, 1, wood.light);
-      px(i, size - i, 1, 1, wood.dark);
-    }
-    [[1, 1], [size - 2, 1], [1, size - 2], [size - 2, size - 2]].forEach(([x, y]) => px(x, y, 1, 1, '#c8c8c8'));
+    const crate = crateOf(world);
+    CRATE_PAINTERS[crate.kind](painter(canvas), crate, BLOCK_PIXELS);
     return canvas;
   }
 

@@ -614,11 +614,11 @@
           {"kind":"puffwing","x":261.913},
           {"kind":"puffwing","x":271.161,"allowLedges":true},
           {"kind":"puffwing","x":273.133,"allowLedges":false},
-          {"kind":"teddy","x":279.1,"allowLedges":true,"y":1.1},
+          {"kind":"puffwing","x":279.1,"allowLedges":true,"y":1.1},
           {"kind":"puffwing","x":288.066,"allowLedges":true},
           {"kind":"mutant","x":297.4,"power":2,"y":0},
           {"kind":"mutant","x":305.6,"power":2,"y":0},
-          {"kind":"gummy","x":64.3,"y":11.7},
+          {"kind":"puffwing","x":64.3,"y":11.7},
           {"kind":"puffwing","x":59.4,"allowLedges":true,"y":13.8},
           {"kind":"puffwing","x":123.1,"allowLedges":true,"y":7.4},
           {"kind":"mutant","x":144.4,"power":3,"y":11},
@@ -985,7 +985,9 @@
           {"x":7.824,"y":0}
         ],
         "switches": [],
-        "blocks": []
+        "blocks": [
+          {"x":52.5,"y":1.008}
+        ]
       },
       {
         "world": "dungeon",
@@ -2608,7 +2610,16 @@
         ],
         "arena": {"start":333,"end":355},
         "playerStartX": 0.8,
-        "playerStartY": 0.3
+        "playerStartY": 0.3,
+        "natives": [
+          {"x":3,"y":0},
+          {"x":4.157,"y":0},
+          {"x":5.496,"y":0},
+          {"x":6.816,"y":0}
+        ],
+        "blocks": [
+          {"x":44.5,"y":1.197}
+        ]
       },
       {
         "world": "volcano",
@@ -6275,7 +6286,9 @@
           {"x":8.342,"y":0,"name":"DRAM"}
         ],
         "switches": [],
-        "blocks": [],
+        "blocks": [
+          {"x":35.5,"y":4.674}
+        ],
         "doors": []
       },
       {

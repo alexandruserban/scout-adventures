@@ -7,6 +7,11 @@
  * meshes so the whole lot can be taken away when the level ends. Most work on a clock (`period`,
  * started `phase` of the way through, so neighbours don't fire together) and show a warning first.
  * (The ice world's thin ice is just crumbling platforms over hidden pits, made by the generator.)
+ *
+ * Crates (see Forest.Puzzles) block traps that send energy along a line, from wherever it comes:
+ * a geyser or laser gate stops at the underside of a crate over it, lightning and tractor beams at
+ * the top of one under them, and flames, airlock wind and speaker shockwaves at the side of one in
+ * their way. A crystal arc only reaches from each pylon to a crate standing between them.
  */
 (function (Forest) {
   const { PIXEL_SCALE } = Forest.Config;
@@ -124,6 +129,35 @@
     isLiftedClear(player) {
       const under = player.groundSurface;
       return Boolean(this.fromGround && player.isGrounded && under && under.isCrate && under.top > this.top + 0.05);
+    }
+
+    /** The crates in play (solid, not smashed): see Forest.Puzzles. */
+    crates() {
+      const solids = (this.context.terrain && this.context.terrain.solids) || [];
+      return solids.filter(solid => solid.isCrate && !solid.isGone);
+    }
+
+    /** How high a beam rising from `fromY` (between left and right) gets before a crate stops it. */
+    reachUp(left, right, fromY, toY) {
+      return this.crates().reduce((reach, crate) => (crate.right > left && crate.left < right && crate.top > fromY + 0.01 && crate.bottom < reach
+        ? Math.max(fromY, crate.bottom) : reach), toY);
+    }
+
+    /** How low a beam coming down from `fromY` (between left and right) gets before a crate stops it. */
+    reachDown(left, right, fromY, toY) {
+      return this.crates().reduce((reach, crate) => (crate.right > left && crate.left < right && crate.bottom < fromY - 0.01 && crate.top > reach
+        ? Math.min(fromY, crate.top) : reach), toY);
+    }
+
+    /** How far left something sent from `fromX` (between bottom and top) gets before a crate stops it. */
+    reachLeft(bottom, top, fromX, toX) {
+      return this.crates().reduce((reach, crate) => (crate.top > bottom && crate.bottom < top && crate.left < fromX - 0.01 && crate.right > reach
+        ? Math.min(fromX, crate.right) : reach), toX);
+    }
+
+    /** Sparks where a crate stops the energy. */
+    sparkAt(x, y, color) {
+      if (Math.random() < 0.35) this.particles.burst(x, y, 1, color, 1.2, 0.3);
     }
 
     hurt(player, fromX = this.x) {
@@ -356,10 +390,10 @@
    * The column's look and what it does (hurt, or lift him up towards a UFO) come from `style`.
    */
   const COLUMN_STYLES = {
-    thundercloud: { period: [3.2, 4.2], warn: 0.9, active: 0.35, width: 0.6, height: 5.2, effect: 'hurt' },
-    geyser: { period: [3.0, 3.8], warn: 0.9, active: 1.0, width: 0.9, height: 3.4, effect: 'hurt' },
-    laserGate: { period: [2.6, 3.2], warn: 0.6, active: 1.2, width: 0.22, height: 3.4, effect: 'hurt' },
-    tractorBeam: { period: [4.6, 5.4], warn: 0.7, active: 2.4, width: 1.6, height: 6.0, effect: 'lift' }
+    thundercloud: { period: [3.2, 4.2], warn: 0.9, active: 0.35, width: 0.6, height: 5.2, effect: 'hurt', spark: '#fff7a8' },
+    geyser: { period: [3.0, 3.8], warn: 0.9, active: 1.0, width: 0.9, height: 3.4, effect: 'hurt', spark: '#ffd25e' },
+    laserGate: { period: [2.6, 3.2], warn: 0.6, active: 1.2, width: 0.22, height: 3.4, effect: 'hurt', spark: '#ff8af0' },
+    tractorBeam: { period: [4.6, 5.4], warn: 0.7, active: 2.4, width: 1.6, height: 6.0, effect: 'lift', spark: '#9aff4a' }
   };
   const LIFT_SPEED = 3.6;
   const BOLT_SEGMENTS = 6;
@@ -405,23 +439,40 @@
       if (state !== this.state) this.enter(state, player);
       this.state = state;
       const flicker = 0.75 + Math.random() * 0.25;
+      // A crate in the column stops it: over a vent or emitter it blocks what comes up, under a
+      // cloud or saucer it catches what comes down
+      const halfWidth = width / 2;
+      const source = this.fromGround ? this.top : this.top + height;
+      const beamTop = this.fromGround ? this.reachUp(this.x - halfWidth, this.x + halfWidth, this.top, this.top + height) : this.top + height;
+      const beamBottom = this.fromGround ? this.top : this.reachDown(this.x - halfWidth, this.x + halfWidth, source, this.top);
+      const reach = Math.max(0, beamTop - beamBottom);
+      const isBlocked = reach < height - 0.01;
+      const fitBeam = mesh => {
+        mesh.scale.y = Math.max(0.01, reach);
+        mesh.position.y = beamBottom + reach / 2;
+      };
 
       if (this.kind === 'thundercloud') {
         this.cap.position.x = this.x + (state === 'warn' ? Math.sin(this.time * 50) * 0.05 : 0);
         this.cap.material.color.setScalar(state === 'warn' && Math.random() < 0.3 ? 1.6 : 1);
-        if (state === 'active') this.drawBolt();
+        if (state === 'active') this.drawBolt(beamBottom);
         this.bolt.forEach(segment => { segment.material.opacity = state === 'active' ? 1 : 0; });
+        fitBeam(this.glow);
         this.glow.material.opacity = state === 'active' ? 0.25 * flicker : 0;
       } else if (this.kind === 'tractorBeam') {
         this.cap.position.y = this.top + height + (this.cap.geometry.parameters.height / 2) + Math.sin(this.time * 2) * 0.08;
+        fitBeam(this.beam);
         this.beam.material.opacity = state === 'active' ? 0.3 * flicker : (state === 'warn' && Math.floor(this.time * 10) % 2 ? 0.12 : 0);
       } else {
         const showing = state === 'active' ? 1 : (state === 'warn' ? 0.25 : 0);
         this.beam.material.opacity = showing * flicker * (this.kind === 'laserGate' ? 0.5 : 0.9);
         this.core.material.opacity = state === 'active' ? flicker : (state === 'warn' && this.kind === 'laserGate' && Math.floor(this.time * 12) % 2 ? 0.6 : 0);
-        if (this.kind === 'geyser') {
+        if (this.kind === 'laserGate') {
+          fitBeam(this.beam);
+          fitBeam(this.core);
+        } else {
           // The warning: a few bubbles; the eruption: a column with a churning top
-          const columnHeight = state === 'active' ? height : (state === 'warn' ? 0.5 : 0);
+          const columnHeight = Math.min(reach, state === 'active' ? height : (state === 'warn' ? 0.5 : 0));
           [this.beam, this.core].forEach(mesh => {
             mesh.scale.y = Math.max(0.01, columnHeight);
             mesh.position.y = this.top + columnHeight / 2;
@@ -433,7 +484,8 @@
       }
 
       if (state !== 'active') return;
-      const inColumn = touchesBox(player, this.x - width / 2, this.x + width / 2, this.top - 0.2, this.top + height);
+      if (isBlocked) this.sparkAt(this.x + (Math.random() - 0.5) * width, this.fromGround ? beamTop : beamBottom, this.style.spark);
+      const inColumn = touchesBox(player, this.x - halfWidth, this.x + halfWidth, isBlocked && !this.fromGround ? beamBottom : this.top - 0.2, beamTop);
       if (!inColumn) return;
       if (effect === 'hurt') {
         this.hurt(player);
@@ -466,12 +518,13 @@
       }
     }
 
-    /** A fresh zig-zag from the cloud down to the ground. */
-    drawBolt() {
+    /** A fresh zig-zag from the cloud down to the ground (or the crate in the way, at `toY`). */
+    drawBolt(toY = this.top) {
       const fromY = this.top + this.style.height;
+      const length = Math.max(0.01, fromY - toY);
       const points = Array.from({ length: BOLT_SEGMENTS + 1 }, (_, i) => ({
         x: this.x + (i === 0 || i === BOLT_SEGMENTS ? 0 : (Math.random() - 0.5) * 0.6),
-        y: fromY - (this.style.height * i) / BOLT_SEGMENTS
+        y: fromY - (length * i) / BOLT_SEGMENTS
       }));
       this.bolt.forEach((segment, i) => {
         const a = points[i];
@@ -662,19 +715,37 @@
         this.particles.burst(this.x + (Math.random() < 0.5 ? 0 : ARC_SPAN), this.top + 0.75, 1, '#9ff0ff', 0.8, 0.3);
       }
       const y = this.top + ARC_HEIGHT;
+      // Crates standing between the pylons take the middle of the arc: it only reaches from each
+      // pylon to the nearest crate
+      const inArc = this.crates().filter(crate => crate.right > this.x && crate.left < this.x + ARC_SPAN && crate.bottom < y + 0.25 && crate.top > this.top);
+      const leftEnd = inArc.length ? Math.max(this.x, Math.min(...inArc.map(crate => crate.left))) : this.x + ARC_SPAN;
+      const rightStart = inArc.length ? Math.min(this.x + ARC_SPAN, Math.max(...inArc.map(crate => crate.right))) : this.x + ARC_SPAN;
       const points = Array.from({ length: ARC_SEGMENTS + 1 }, (_, i) => ({
         x: this.x + 0.1 + ((ARC_SPAN - 0.2) * i) / ARC_SEGMENTS,
         y: y + (i === 0 || i === ARC_SEGMENTS ? 0 : (Math.random() - 0.5) * 0.25)
       }));
+      const at = (a, b, x) => ({ x, y: a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) });
       this.segments.forEach((segment, i) => {
-        const a = points[i];
-        const b = points[i + 1];
+        let a = points[i];
+        let b = points[i + 1];
+        // Cut back to the crates' sides
+        const isCovered = inArc.length && a.x >= leftEnd && b.x <= rightStart;
+        if (inArc.length && !isCovered) {
+          if (a.x < leftEnd && b.x > leftEnd) b = at(a, b, leftEnd);
+          else if (a.x < rightStart && b.x > rightStart) a = at(a, b, rightStart);
+        }
         segment.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, this.beamZ);
-        segment.scale.set(Math.hypot(b.x - a.x, b.y - a.y), isOn ? 0.1 : 0.04, 1);
+        segment.scale.set(Math.max(0.01, Math.hypot(b.x - a.x, b.y - a.y)), isOn ? 0.1 : 0.04, 1);
         segment.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
-        segment.material.opacity = isOn ? 0.75 + Math.random() * 0.25 : (isWarning && Math.random() < 0.3 ? 0.5 : 0);
+        segment.material.opacity = isCovered ? 0 : (isOn ? 0.75 + Math.random() * 0.25 : (isWarning && Math.random() < 0.3 ? 0.5 : 0));
       });
-      if (isOn && touchesBox(player, this.x, this.x + ARC_SPAN, this.top - 0.2, y + 0.25)) this.hurt(player, this.x + ARC_SPAN / 2);
+      if (!isOn) return;
+      if (inArc.length) {
+        this.sparkAt(leftEnd, y, '#9ff0ff');
+        this.sparkAt(rightStart, y, '#9ff0ff');
+      }
+      const isHit = touchesBox(player, this.x, leftEnd, this.top - 0.2, y + 0.25) || touchesBox(player, rightStart, this.x + ARC_SPAN, this.top - 0.2, y + 0.25);
+      if (isHit) this.hurt(player, this.x + ARC_SPAN / 2);
     }
   }
 
@@ -887,7 +958,11 @@
       if (firing && !this.wasFiring) this.sound(player, 'fireballLaunch');
       this.wasFiring = firing;
       if (warning && Math.random() < 0.3) this.particles.burst(this.mouthX, this.mouthY, 1, '#8a8f99', 0.5, 0.5);
-      const length = firing ? FLAME_LENGTH * (0.9 + Math.random() * 0.15) : 0.01;
+      // A crate in front of the nozzle stops the flame at its side
+      const reachX = this.reachLeft(this.mouthY - FLAME_HEIGHT / 2, this.mouthY + FLAME_HEIGHT / 2, this.mouthX, this.mouthX - FLAME_LENGTH * 1.05);
+      const isBlocked = reachX > this.mouthX - FLAME_LENGTH * 1.05;
+      const length = firing ? Math.max(0.01, Math.min(this.mouthX - reachX, FLAME_LENGTH * (0.9 + Math.random() * 0.15))) : 0.01;
+      if (firing && isBlocked) this.sparkAt(reachX, this.mouthY + (Math.random() - 0.5) * FLAME_HEIGHT, '#ffd25e');
       this.outer.scale.x = length;
       this.outer.position.x = this.mouthX - length / 2;
       this.inner.scale.x = length * 0.8;
@@ -981,10 +1056,18 @@
       if (blowing && !this.wasBlowing) this.sound(player, 'trapHiss');
       this.wasBlowing = blowing;
       this.lamp.material.opacity = blowing || (warning && Math.floor(this.time * 8) % 2) ? 1 : 0.3;
+      // A crate in the way shelters whatever is low down behind it
+      const shelter = this.crates()
+        .filter(crate => crate.left < this.x && crate.right > this.x - VENT_REACH && crate.bottom < this.top + VENT_HEIGHT && crate.top > this.top - 0.2)
+        .reduce((nearest, crate) => (!nearest || crate.right > nearest.right ? crate : nearest), null);
+      const isSheltered = (x, y) => Boolean(shelter && x < shelter.right && y < shelter.top);
       if (blowing && Math.random() < 0.8) {
-        this.particles.burst(this.x - Math.random() * VENT_REACH, this.top + 0.2 + Math.random() * (VENT_HEIGHT - 0.4), 1, '#e8f4ff', 0.6, 0.35);
+        const puffX = this.x - Math.random() * VENT_REACH;
+        const puffY = this.top + 0.2 + Math.random() * (VENT_HEIGHT - 0.4);
+        if (!isSheltered(puffX, puffY)) this.particles.burst(puffX, puffY, 1, '#e8f4ff', 0.6, 0.35);
       }
       if (!blowing || !touchesBox(player, this.x - VENT_REACH, this.x + 0.6, this.top - 0.2, this.top + VENT_HEIGHT)) return;
+      if (isSheltered(player.x, player.y + 0.05)) return;
       const fromX = player.x;
       const toX = Math.max(player.minX, fromX - VENT_PUSH_SPEED * deltaSeconds);
       player.x = this.context.terrain.blockSideways(fromX, toX, player.y, 0.22);
@@ -1170,6 +1253,15 @@
       this.waveX -= WAVE_SPEED * deltaSeconds;
       const travelled = this.x - 0.5 - this.waveX;
       if (travelled > WAVE_TRAVEL || this.waveX < this.left) {
+        this.waveX = null;
+        this.wave.visible = false;
+        return;
+      }
+      // A crate in its path soaks it up
+      const stopper = this.crates().find(crate => crate.left < this.x - 0.5 && crate.bottom < this.top + 0.75 && crate.top > this.top
+        && this.waveX - 0.25 <= crate.right && this.waveX + 0.25 >= crate.left);
+      if (stopper) {
+        this.particles.burst(stopper.right, this.top + 0.4, 8, '#ff4fd8', 1.2, 0.35);
         this.waveX = null;
         this.wave.visible = false;
         return;

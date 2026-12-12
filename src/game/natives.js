@@ -1405,6 +1405,8 @@
 
     open(native) {
       const d = ensureDialog();
+      // What's been said in this talk (native -> the lines they said), so MORE can stop at repeats
+      this.heard = new Map();
       this.show(native);
       d.next.onclick = () => this.talkToNext();
       d.close.onclick = () => this.close();
@@ -1435,6 +1437,10 @@
       d.name.textContent = native.name;
       d.tribe.textContent = `OF THE ${native.tribe.tribe}`;
       this.showLine(native);
+      if (this.heard) {
+        if (!this.heard.has(native)) this.heard.set(native, new Set());
+        this.heard.get(native).add(native.lineIndex);
+      }
       // Next time they're asked, they say the next thing
       native.lineIndex = (native.lineIndex + 1) % native.lines.length;
     }
@@ -1442,6 +1448,7 @@
     /**
      * MORE: the next native along in the group (those within NEARBY_DISTANCE of each other, left to
      * right, round again at the end) has their say; on their own, the same one says something else.
+     * Anyone who'd only repeat themselves is skipped, and once everything's been said, the pop-up closes.
      */
     talkToNext() {
       const current = this.talkingTo;
@@ -1453,8 +1460,16 @@
       while (from > 0 && sorted[from].x - sorted[from - 1].x <= NEARBY_DISTANCE) from--;
       while (to < sorted.length - 1 && sorted[to + 1].x - sorted[to].x <= NEARBY_DISTANCE) to++;
       const group = sorted.slice(from, to + 1);
-      const next = group[(group.indexOf(current) + 1) % group.length];
-      this.show(next);
+      const start = group.indexOf(current);
+      for (let step = 1; step <= group.length; step++) {
+        const next = group[(start + step) % group.length];
+        const said = this.heard && this.heard.get(next);
+        if (!said || !said.has(next.lineIndex)) {
+          this.show(next);
+          return;
+        }
+      }
+      this.close();
     }
 
     showLine(native) {

@@ -63,6 +63,8 @@
   const BACK_BRANCH_Z = -0.5;
   const BACK_BRANCH_SHADE = 0.82;
   const ISLAND_TAPERS = [[0.78, 0.45], [0.5, 0.35]];
+  /** A sky island's surface is this deep before its slab starts (as in Forest.Terrain and the editor). */
+  const ISLAND_SURFACE_DEPTH = 0.5;
   /**
    * A bounce pad landed on wobbles for WOBBLE_SECONDS: squashed by WOBBLE_BASE of its height plus
    * WOBBLE_PER_SPEED for each unit/s he landed at (WOBBLE_MAX at most), spreading sideways
@@ -230,12 +232,21 @@
       return this.add(mesh, centerX, centerY, z);
     }
 
-    /** A strip of tiles exactly `width` wide with its top at `top`, its pattern locked to world x so neighbours line up. */
-    tiledStrip(tileSprite, left, width, top = GROUND_Y) {
+    /**
+     * A strip of tiles exactly `width` wide with its top at `top`, its pattern locked to world x so
+     * neighbours line up; only the tile's top `height` units, if given.
+     */
+    tiledStrip(tileSprite, left, width, top = GROUND_Y, height = null) {
       const tileWidth = tileSprite.width * PIXEL_SCALE;
-      const tileHeight = tileSprite.height * PIXEL_SCALE;
+      const fullHeight = tileSprite.height * PIXEL_SCALE;
+      const tileHeight = height === null ? fullHeight : Math.min(height, fullHeight);
       const texture = createPixelTexture(tileSprite.canvas, { repeatX: width / tileWidth });
       texture.offset.x = (left / tileWidth) % 1;
+      if (tileHeight < fullHeight) {
+        // Just the canvas's top rows (the texture is flipped: they're at the top of v)
+        texture.repeat.y = tileHeight / fullHeight;
+        texture.offset.y = 1 - texture.repeat.y;
+      }
       this.ownTextures.push(texture);
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(width, tileHeight),
@@ -449,10 +460,14 @@
         return;
       }
       const tile = this.tiles[this.theme];
-      const tileHeight = tile.height * PIXEL_SCALE;
+      // With a slab under it, just the surface of the ground's tile (ISLAND_SURFACE_DEPTH, the slab
+      // overlapping its last row), as the terrain and the level editor have it, so ledges put under
+      // the island in the editor aren't buried in it; without one, the whole tile is the island
+      const fullTileHeight = tile.height * PIXEL_SCALE;
+      const tileHeight = this.style.fill ? Math.min(ISLAND_SURFACE_DEPTH + PIXEL_SCALE, fullTileHeight) : fullTileHeight;
       const centerX = left + width / 2;
       this.shiftedSurfaces.push({ left, right: left + width, top, shift: this.depthShift + (this.stackShift || 0) });
-      this.tiledStrip(tile, left, width, top);
+      this.tiledStrip(tile, left, width, top, tileHeight);
       if (this.style.fill) {
         let bottom = top - tileHeight + PIXEL_SCALE;
         this.solidRect(this.style.fill, width, depth, centerX, bottom - depth / 2, FILL_Z);

@@ -77,8 +77,10 @@
   // --- Drawing ---
   const MESH_Z = 0.26;
   const SHADOW_Z = 0.2;
-  /** How fast a flyer's shadow glides to a new surface below it (per second, exponential). */
-  const SHADOW_GLIDE_RATE = 10;
+  /** A flyer's ground shadow shrinks to this while a platform is between it and the ground... */
+  const BLOCKED_SHADOW_SCALE = 0.5;
+  /** ...and eases to the new size at this rate (per second, exponential). */
+  const SHADOW_SHRINK_RATE = 10;
   const HP_BAR_Z = 0.27;
   const SQUASH_RECOVERY_RATE = 10;
 
@@ -831,24 +833,16 @@
 
     /** The shadow grows and darkens as the creature approaches the grass; it glows red while falling. */
     syncShadow() {
-      const targetY = this.shadowSurfaceY();
-      this.shadow.visible = targetY !== null;
-      if (targetY === null) {
-        this.shadowDrawY = null;
-        return;
-      }
-      // A flyer's shadow glides between ground and platforms instead of snapping
-      let shadowY = targetY;
-      const isGliding = this.isFlying && this.state !== CreatureState.FALLING && Number.isFinite(this.shadowDrawY);
-      if (isGliding) {
-        const blend = 1 - Math.exp(-SHADOW_GLIDE_RATE * (this.lastDeltaSeconds || 0));
-        shadowY = this.shadowDrawY + (targetY - this.shadowDrawY) * blend;
-        if (Math.abs(targetY - shadowY) < 0.01) shadowY = targetY;
-      }
-      this.shadowDrawY = shadowY;
+      const { shadowY, isBlocked } = this.shadowPlacement();
+      this.shadow.visible = shadowY !== null;
+      if (shadowY === null) return;
+      // A platform between a flyer and the ground shrinks its shadow, smoothly as it passes over
+      const targetShrink = isBlocked ? BLOCKED_SHADOW_SCALE : 1;
+      const blend = Number.isFinite(this.shadowShrink) ? 1 - Math.exp(-SHADOW_SHRINK_RATE * (this.lastDeltaSeconds || 0)) : 1;
+      this.shadowShrink = Number.isFinite(this.shadowShrink) ? this.shadowShrink + (targetShrink - this.shadowShrink) * blend : targetShrink;
       const altitude = Math.max(0, this.y - shadowY);
       const closeness = clamp(1 - altitude / SPAWN_HEIGHT, 0, 1);
-      const size = this.width * (0.5 + 0.7 * closeness);
+      const size = this.width * (0.5 + 0.7 * closeness) * this.shadowShrink;
       this.shadow.scale.set(size, size * 0.3, 1);
       this.shadow.position.set(this.x, shadowY + 0.04,Number.isFinite(this.meshZ) ? this.meshZ - (MESH_Z - SHADOW_Z) : SHADOW_Z);
       this.shadow.material.opacity = 0.18 + 0.35 * closeness;
@@ -856,14 +850,19 @@
     }
 
     /**
-     * Height the shadow lies at, or null for none. Walkers and fallers use their own floor (where
-     * they stand or will land); a flyer roams past its ledge, so it shadows whatever is really under it.
+     * Where the shadow lies: shadowY null for none. Walkers and fallers use their own floor (where
+     * they stand or will land). A flyer's shadow stays on the ground under it (none over a pit);
+     * isBlocked when a platform is in between.
      */
-    shadowSurfaceY() {
+    shadowPlacement() {
       const { terrain } = this.world;
-      if (!this.isFlying || this.state === CreatureState.FALLING || !terrain || !terrain.surfaceBelow) return this.floorY;
-      const under = terrain.surfaceBelow(this.x, this.y);
-      return under ? under.top : null;
+      if (!this.isFlying || this.state === CreatureState.FALLING || !terrain || !terrain.groundAt) {
+        return { shadowY: this.floorY, isBlocked: false };
+      }
+      const ground = terrain.groundAt(this.x);
+      if (!ground) return { shadowY: null, isBlocked: false };
+      const under = terrain.surfaceBelow ? terrain.surfaceBelow(this.x, this.y) : null;
+      return { shadowY: ground.top, isBlocked: !!under && !under.isGround && under.top > ground.top };
     }
 
     syncHpBar() {

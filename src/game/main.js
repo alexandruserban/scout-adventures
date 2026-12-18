@@ -125,7 +125,7 @@
    * How close (in x) the boy gets before an enemy appears: mushrooms walk in from off-screen,
    * sky creatures drop down where he can see them coming.
    */
-  const MUSHROOM_SPAWN_DISTANCE = 14;
+  const MUSHROOM_SPAWN_DISTANCE = 16;
   const SKY_SPAWN_DISTANCE = 10;
   /**
    * A monster that has just appeared can't hurt the boy by touching him while it drops in, nor for
@@ -590,6 +590,7 @@
       depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     }, level);
     background.setTheme(level.theme);
+    stage.setGrade(level.theme);
     stage.scene.background = new THREE.Color(background.topColor);
     // The silent film turns the whole picture black and white, with flickering old-film grain
     document.body.classList.toggle('screen-noir', level.screen === 'noir');

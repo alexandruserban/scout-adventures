@@ -21,6 +21,22 @@
   const MOTE_DEPTH = -31;
 
   /**
+   * Haze in the horizon's colour between the far and the middle layers, and a fainter one in front
+   * of the middle layers: things further away look paler, which gives the scene depth. A theme can
+   * set haze: false (open space has no air) or a number to scale it.
+   */
+  const HAZE = [
+    { behindFollow: 0.8, opacity: 0.38 },
+    { behindFollow: 0.55, opacity: 0.16 }
+  ];
+  const HAZE_HEIGHT_PIXELS = 120;
+  const HAZE_BOTTOM_Y = -2.2;
+  const NO_HAZE_THEMES = ['moon', 'station', 'mothership'];
+  /** There are this many times the motes a theme asks for, in a mix of sizes. */
+  const MOTE_COUNT_SCALE = 1.5;
+  const MOTE_SIZES = [1, 2, 2, 3];
+
+  /**
    * Layer options:
    *   follow  how much the layer moves with the camera (1 = infinitely far, 0 = part of the world)
    *   bottomY world height of the layer's bottom edge when the camera is at rest
@@ -148,6 +164,43 @@
     ...Forest.StrangeThemes
   };
 
+  /** A strip in the horizon's colour that fades out upwards (with a little dither, like the sky). */
+  function paintHaze(color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Painters.LAYER_WIDTH;
+    canvas.height = HAZE_HEIGHT_PIXELS;
+    const context = canvas.getContext('2d');
+    context.fillStyle = color;
+    for (let y = 0; y < HAZE_HEIGHT_PIXELS; y++) {
+      const fromBottom = 1 - y / (HAZE_HEIGHT_PIXELS - 1);
+      const alpha = Math.pow(fromBottom, 1.6);
+      // A checkerboard of slightly stronger pixels, so the fade reads as a fine dither rather than bands
+      for (let x = 0; x < canvas.width; x++) {
+        context.globalAlpha = Math.min(1, alpha * ((x + y) % 2 ? 1.12 : 1));
+        context.fillRect(x, y, 1, 1);
+      }
+    }
+    return canvas;
+  }
+
+  /** The theme's layers with its haze strips slotted in (see HAZE). */
+  function withHaze(themeName, theme, layers) {
+    if (theme.haze === false || (theme.haze === undefined && NO_HAZE_THEMES.includes(themeName))) return layers;
+    const strength = typeof theme.haze === 'number' ? theme.haze : 1;
+    const horizon = theme.skyColors[theme.skyColors.length - 1];
+    const result = layers.slice();
+    HAZE.forEach(({ behindFollow, opacity }) => {
+      // In front of the last layer at least this far away
+      let at = -1;
+      result.forEach((layer, index) => { if (!layer.isHaze && layer.follow >= behindFollow) at = index; });
+      if (at < 0 || at === result.length - 1) return;
+      result.splice(at + 1, 0, {
+        canvas: paintHaze(horizon), follow: result[at].follow, bottomY: HAZE_BOTTOM_Y, opacity: opacity * strength, isHaze: true
+      });
+    });
+    return result;
+  }
+
   class ParallaxBackground {
     /**
      * @param {THREE.Scene} scene
@@ -200,8 +253,13 @@
         this.sun = this.createStaticPlane(sunCanvas, sunCanvas.width * this.pixelScale, SUN_DEPTH, true);
       }
 
-      if (!this.paintedLayers[themeName]) this.paintedLayers[themeName] = theme.layers();
-      this.paintedLayers[themeName].forEach((layer, index) => this.addLayer({ ...layer, renderOrder: FIRST_LAYER_DEPTH + index }));
+      if (!this.paintedLayers[themeName]) this.paintedLayers[themeName] = withHaze(themeName, theme, theme.layers());
+      // Haze goes between two layers, so it takes a half step of depth instead of a whole one
+      let depth = FIRST_LAYER_DEPTH - 1;
+      this.paintedLayers[themeName].forEach(layer => {
+        depth = layer.isHaze ? depth + 0.5 : Math.floor(depth) + 1;
+        this.addLayer({ ...layer, renderOrder: depth });
+      });
       this.createMotes(theme.motes);
       this.update(0, this.cameraRestY, 0);
     }
@@ -272,7 +330,8 @@
 
     /** Glowing motes (fireflies, embers, pollen) that wander with their own parallax and wrap around the view. */
     createMotes({ count, colors, rise }) {
-      const geometry = new THREE.PlaneGeometry(this.pixelScale * 2, this.pixelScale * 2);
+      count = Math.round(count * MOTE_COUNT_SCALE);
+      const geometry = new THREE.PlaneGeometry(this.pixelScale, this.pixelScale);
       const random = createSeededRandom(5);
       this.motes = [];
       this.moteRise = rise;
@@ -287,6 +346,8 @@
         // Each mote gets its own geometry reference count via the shared one; dispose it only once
         const mesh = new THREE.Mesh(i === 0 ? geometry : geometry.clone(), material);
         mesh.renderOrder = MOTE_DEPTH;
+        const size = MOTE_SIZES[Math.floor(random() * MOTE_SIZES.length)];
+        mesh.scale.set(size, size, 1);
         this.addMesh(mesh);
         this.motes.push({
           mesh,
@@ -294,7 +355,9 @@
           baseY: 0.2 + random() * 5.5,
           driftSpeed: (random() - 0.5) * 0.35,
           phase: random() * Math.PI * 2,
-          bobSpeed: 0.6 + random() * 1.4
+          bobSpeed: 0.6 + random() * 1.4,
+          // Big motes are nearer: they drift by faster as the camera moves
+          parallax: 0.45 + size * 0.1
         });
       }
     }
@@ -355,7 +418,7 @@
       this.motes.forEach(mote => {
         mote.offsetX += mote.driftSpeed * deltaSeconds;
         if (this.moteRise) mote.baseY = 0.2 + ((((mote.baseY - 0.2 + this.moteRise * deltaSeconds) % RISE_SPAN) + RISE_SPAN) % RISE_SPAN);
-        let x = mote.offsetX - cameraX * 0.6;
+        let x = mote.offsetX - cameraX * mote.parallax;
         x = ((x % wrapSpan) + wrapSpan * 1.5) % wrapSpan - wrapSpan / 2;
         const y = mote.baseY + Math.sin(this.elapsed * mote.bobSpeed + mote.phase) * 0.25;
         mote.mesh.position.set(cameraX + x, this.onPixelRow(y + cameraRise * 0.4, cameraY), MOTE_DEPTH);

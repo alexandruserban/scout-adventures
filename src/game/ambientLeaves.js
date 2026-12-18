@@ -10,7 +10,7 @@
   /** How far past the level edge a leaf travels before wrapping to the other side. */
   const WRAP_MARGIN = 5;
   /** Leaves live within this distance either side of the camera. */
-  const VIEW_SPAN = 14;
+  const VIEW_SPAN = 16;
 
   function randomLeafHeight() {
     return GROUND_Y + randomBetween(MIN_HEIGHT, MAX_HEIGHT);

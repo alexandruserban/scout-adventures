@@ -9,7 +9,7 @@
     PIXEL_SCALE: 1 / 16,
 
     /** Width of the retro internal resolution. The height follows the window's aspect ratio. */
-    VIEW_WIDTH_PIXELS: 368,
+    VIEW_WIDTH_PIXELS: 432,
 
     /** Height of the grass surface everything stands on. */
     GROUND_Y: 0,

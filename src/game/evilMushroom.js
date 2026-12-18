@@ -220,6 +220,19 @@
       }
     }
 
+    /**
+     * It just walked into a crate or a closed gate heading `direction` (see Puzzles.stopMonster):
+     * it turns round and wanders off the other way for a while instead of chasing on into it.
+     */
+    turnBack(direction) {
+      if (this.state !== MushroomState.PATROL && this.state !== MushroomState.AGGRO) return;
+      this.facing = -direction;
+      this.velocityX = 0;
+      this.edgeSeconds = 0;
+      this.calmSeconds = CALM_SECONDS[0] + Math.random() * (CALM_SECONDS[1] - CALM_SECONDS[0]);
+      this.state = MushroomState.PATROL;
+    }
+
     updatePatrol(deltaSeconds, player) {
       if (this.calmSeconds > 0) this.calmSeconds -= deltaSeconds;
       if (Math.abs(player.x - this.x) < AGGRO_RANGE && !player.isDefeated && !(this.calmSeconds > 0)) {

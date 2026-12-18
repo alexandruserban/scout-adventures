@@ -279,6 +279,8 @@
       if (Number.isFinite(enemy.patrolX) && Math.sign(enemy.patrolX - x) === direction) {
         enemy.patrolX = direction > 0 ? enemy.minX : enemy.maxX;
       }
+      // And it walks away for a while, instead of heading straight back in after the boy
+      if (direction && typeof enemy.turnBack === 'function') enemy.turnBack(direction);
     }
 
     /**

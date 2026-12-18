@@ -57,6 +57,12 @@
    */
   const EDGE_WAIT_SECONDS = 2;
   const PATROL_SECONDS = [4, 7];
+  /**
+   * A creature that walks into a crate or a closed gate turns round and heads for the other end
+   * of its stretch for this long (a random time in this range, seconds), even with the boy just
+   * behind it, instead of pressing on into it.
+   */
+  const TURN_BACK_SECONDS = [2.5, 4];
   /** He counts as within reach this far past either end, and when no more than this far above or below. */
   const REACH_MARGIN = 0.3;
   const REACH_HEIGHT = 1.5;
@@ -455,6 +461,15 @@
      * for a while instead, and goes back to chasing once the time is up or he comes within reach.
      */
     updatePursuit(deltaSeconds, player) {
+      // Turned back by a crate or gate: off the other way for a while, whatever the boy does
+      if (this.turnBackSeconds > 0) {
+        this.turnBackSeconds -= deltaSeconds;
+        if (Math.abs(this.x - this.turnBackX) < 0.3) this.turnBackSeconds = 0;
+        if (this.turnBackSeconds > 0) {
+          this.chaseX = this.turnBackX;
+          return;
+        }
+      }
       const hasRoom = this.maxX - this.minX > 1;
       const inReach = player.x > this.minX - REACH_MARGIN && player.x < this.maxX + REACH_MARGIN;
       if (this.patrolSeconds > 0) {
@@ -478,9 +493,20 @@
       this.chaseX = this.patrolX;
     }
 
-    /** Patrolling its stretch (having given up on reaching the boy for now). */
+    /**
+     * It just walked into a crate or a closed gate heading `direction` (see Puzzles.stopMonster):
+     * it turns round and walks to the other end of its stretch for a while.
+     */
+    turnBack(direction) {
+      this.turnBackX = direction > 0 ? this.minX : this.maxX;
+      this.turnBackSeconds = randomBetween(...TURN_BACK_SECONDS);
+      this.chaseX = this.turnBackX;
+      this.edgeSeconds = 0;
+    }
+
+    /** Patrolling its stretch (having given up on reaching the boy for now, or turned back by a crate). */
     get isPatrolling() {
-      return this.patrolSeconds > 0;
+      return this.patrolSeconds > 0 || this.turnBackSeconds > 0;
     }
 
     updateFalling(deltaSeconds) {

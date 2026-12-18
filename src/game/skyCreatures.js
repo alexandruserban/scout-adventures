@@ -859,10 +859,25 @@
       if (!this.isFlying || this.state === CreatureState.FALLING || !terrain || !terrain.groundAt) {
         return { shadowY: this.floorY, isBlocked: false };
       }
-      const ground = terrain.groundAt(this.x);
+      let ground = terrain.groundAt(this.x);
+      // A dive can dip below the top of a raised step it is over (into the dip beside it): the
+      // shadow must not sit up on that step, so use the highest ground under its body instead
+      if (ground && ground.top > this.y + 0.05) ground = this.groundBeneathBody(terrain);
       if (!ground) return { shadowY: null, isBlocked: false };
       const under = terrain.surfaceBelow ? terrain.surfaceBelow(this.x, this.y) : null;
       return { shadowY: ground.top, isBlocked: !!under && !under.isGround && under.top > ground.top };
+    }
+
+    /** The highest ground segment under the creature's width whose top is not above its feet. */
+    groundBeneathBody(terrain) {
+      const halfWidth = this.width / 2;
+      let best = null;
+      for (const segment of terrain.ground || []) {
+        if (this.x + halfWidth <= segment.left || this.x - halfWidth >= segment.right) continue;
+        if (segment.top > this.y + 0.05) continue;
+        if (!best || segment.top > best.top) best = segment;
+      }
+      return best;
     }
 
     syncHpBar() {

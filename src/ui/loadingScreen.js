@@ -14,7 +14,8 @@
   const subtitleElement = document.getElementById('loading-subtitle');
   const storyElement = document.getElementById('loading-story');
   const barElement = document.getElementById('loading-bar');
-  const barFill = document.getElementById('loading-bar-fill');
+  /** Slides off the stripes to the right as the bar fills (see .loading-bar-cover). */
+  const barCover = document.getElementById('loading-bar-cover');
   const continueButton = document.getElementById('loading-continue');
   const tipElement = document.getElementById('loading-tip');
   const boyCanvas = document.getElementById('loading-boy');
@@ -276,11 +277,11 @@
   /** Fill the bar from empty to full over `seconds` (a transform transition, so it runs even while JS is busy). */
   function animateBar(seconds) {
     barElement.style.display = '';
-    barFill.style.transition = 'none';
-    barFill.style.transform = 'scaleX(0)';
-    void barFill.offsetWidth;
-    barFill.style.transition = `transform ${seconds}s cubic-bezier(0.3, 0.6, 0.4, 1)`;
-    barFill.style.transform = 'scaleX(1)';
+    barCover.style.transition = 'none';
+    barCover.style.transform = 'translateX(0)';
+    void barCover.offsetWidth;
+    barCover.style.transition = `transform ${seconds}s cubic-bezier(0.3, 0.6, 0.4, 1)`;
+    barCover.style.transform = 'translateX(100%)';
   }
 
   /** Swap the bar for a button; it, a tap anywhere on the card or a jump/attack key calls `action`. */
@@ -388,11 +389,11 @@
   /** Everything has loaded: fill the bar, then fade out and call `onDone`. */
   function finishBoot(onDone) {
     // Carry on from wherever the boot animation got to
-    barFill.style.transform = getComputedStyle(barFill).transform;
+    barCover.style.transform = getComputedStyle(barCover).transform;
     screen.classList.remove('boot');
-    void barFill.offsetWidth;
-    barFill.style.transition = 'transform 0.25s ease-out';
-    barFill.style.transform = 'scaleX(1)';
+    void barCover.offsetWidth;
+    barCover.style.transition = 'transform 0.25s ease-out';
+    barCover.style.transform = 'translateX(100%)';
     tipElement.textContent = 'READY!';
     setTimeout(() => {
       isBusy = false;

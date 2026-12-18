@@ -1213,23 +1213,29 @@ body.screen-noir .film-overlay {
   overflow: hidden;
 }
 
-.loading-bar-fill {
+/* The chunky pixel stripes stay put and a dark cover slides off them to the right, so the bar
+   fills without stretching them (translateX(p * 100%) shows the first p of the bar) */
+.loading-bar-track {
   height: 100%;
-  transform: scaleX(0);
-  transform-origin: left center;
-  /* Chunky pixel stripes */
+  overflow: hidden;
   background: repeating-linear-gradient(90deg, #a3e635 0 10px, #63c74d 10px 14px);
+}
+
+.loading-bar-cover {
+  height: 100%;
+  background: #0d1615;
+  transform: translateX(0);
 }
 
 /* While the scripts load, the bar creeps up by itself (a compositor animation keeps moving
    even while the page is busy painting sprites); finishBoot fills it the rest of the way */
-#loading-screen.boot .loading-bar-fill {
+#loading-screen.boot .loading-bar-cover {
   animation: loading-boot-fill 3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes loading-boot-fill {
-  0% { transform: scaleX(0.05); }
-  100% { transform: scaleX(0.9); }
+  0% { transform: translateX(5%); }
+  100% { transform: translateX(90%); }
 }
 
 .loading-tip {

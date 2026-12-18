@@ -77,6 +77,8 @@
   // --- Drawing ---
   const MESH_Z = 0.26;
   const SHADOW_Z = 0.2;
+  /** How fast a flyer's shadow glides to a new surface below it (per second, exponential). */
+  const SHADOW_GLIDE_RATE = 10;
   const HP_BAR_Z = 0.27;
   const SQUASH_RECOVERY_RATE = 10;
 
@@ -354,6 +356,7 @@
       this.target = player;
 
       this.stateTimer -= deltaSeconds;
+      this.lastDeltaSeconds = deltaSeconds;
       this.flashSeconds = Math.max(0, this.flashSeconds - deltaSeconds);
       this.offsetX = 0;
       this.rideSurface();
@@ -828,9 +831,21 @@
 
     /** The shadow grows and darkens as the creature approaches the grass; it glows red while falling. */
     syncShadow() {
-      const shadowY = this.shadowSurfaceY();
-      this.shadow.visible = shadowY !== null;
-      if (shadowY === null) return;
+      const targetY = this.shadowSurfaceY();
+      this.shadow.visible = targetY !== null;
+      if (targetY === null) {
+        this.shadowDrawY = null;
+        return;
+      }
+      // A flyer's shadow glides between ground and platforms instead of snapping
+      let shadowY = targetY;
+      const isGliding = this.isFlying && this.state !== CreatureState.FALLING && Number.isFinite(this.shadowDrawY);
+      if (isGliding) {
+        const blend = 1 - Math.exp(-SHADOW_GLIDE_RATE * (this.lastDeltaSeconds || 0));
+        shadowY = this.shadowDrawY + (targetY - this.shadowDrawY) * blend;
+        if (Math.abs(targetY - shadowY) < 0.01) shadowY = targetY;
+      }
+      this.shadowDrawY = shadowY;
       const altitude = Math.max(0, this.y - shadowY);
       const closeness = clamp(1 - altitude / SPAWN_HEIGHT, 0, 1);
       const size = this.width * (0.5 + 0.7 * closeness);

@@ -828,13 +828,27 @@
 
     /** The shadow grows and darkens as the creature approaches the grass; it glows red while falling. */
     syncShadow() {
-      const altitude = Math.max(0, this.y - this.floorY);
+      const shadowY = this.shadowSurfaceY();
+      this.shadow.visible = shadowY !== null;
+      if (shadowY === null) return;
+      const altitude = Math.max(0, this.y - shadowY);
       const closeness = clamp(1 - altitude / SPAWN_HEIGHT, 0, 1);
       const size = this.width * (0.5 + 0.7 * closeness);
       this.shadow.scale.set(size, size * 0.3, 1);
-      this.shadow.position.set(this.x, this.floorY + 0.04, Number.isFinite(this.meshZ) ? this.meshZ - (MESH_Z - SHADOW_Z) : SHADOW_Z);
+      this.shadow.position.set(this.x, shadowY + 0.04,Number.isFinite(this.meshZ) ? this.meshZ - (MESH_Z - SHADOW_Z) : SHADOW_Z);
       this.shadow.material.opacity = 0.18 + 0.35 * closeness;
       this.shadow.material.color.setHex(this.state === CreatureState.FALLING ? 0x9a0000 : 0x000000);
+    }
+
+    /**
+     * Height the shadow lies at, or null for none. Walkers and fallers use their own floor (where
+     * they stand or will land); a flyer roams past its ledge, so it shadows whatever is really under it.
+     */
+    shadowSurfaceY() {
+      const { terrain } = this.world;
+      if (!this.isFlying || this.state === CreatureState.FALLING || !terrain || !terrain.surfaceBelow) return this.floorY;
+      const under = terrain.surfaceBelow(this.x, this.y);
+      return under ? under.top : null;
     }
 
     syncHpBar() {

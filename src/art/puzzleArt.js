@@ -23,9 +23,14 @@
   /** A floor button: its cap on top, its housing below (BUTTON_BURIED rows sit under the grass line). */
   const BUTTON_SIZE = { width: 12, height: 6 };
   const BUTTON_BURIED = 3;
-  /** A gate: its bars, and the beam they hang from (wider, at the top). */
+  /**
+   * A gate: its bars, and the beam they hang from (a thick slab of the world's ledge, at the top;
+   * `height` is the solid slab). Under the slab hang BEAM_ROOTS rows of machinery (cables, pipes
+   * and cogs, either side of the bars): only a picture, nothing stands on or bumps into them.
+   */
   const BARS_WIDTH = 10;
-  const BEAM_SIZE = { width: 16, height: 6 };
+  const BEAM_SIZE = { width: 24, height: 8 };
+  const BEAM_ROOTS = 10;
 
   const IRON = '#454a53';
   const IRON_LIGHT = '#9aa0aa';
@@ -418,40 +423,86 @@
     return canvas;
   }
 
-  /** The beam a gate's bars hang from, its colour's lamp in the middle (bright while it's open). */
+  /**
+   * The machinery hanging under a gate's slab (BEAM_ROOTS rows, BEAM_SIZE.width wide), like roots:
+   * a geared collar the bars come down out of, a brass pipe either side into a cog, and cables
+   * trailing down like a tangle of roots. The middle (where the bars are) is left clear under the collar.
+   *   c/C cable (its tip)   P/p pipe   K/k/b collar (bolts)   g/G/q cog (light, dark)   h its hub
+   */
+  const BEAM_ROOT_ROWS = [
+    '.c.Pp.kKKKKKKKKKKk.Pp..c',
+    '.c.Pp.kkbkkkkkkbkk.Pp..c',
+    'c..Pp.c..........c.gpg.c',
+    'c..Pp.C..........cgGGggc',
+    'c..gpg...........c.ghg.c',
+    'c.gGGgg..........cgqqqgc',
+    '.c.ghg...........c.q.q.c',
+    '.cgqqqg...........c...c.',
+    '.c.q.q............C...c.',
+    '.C...................C..'
+  ];
+
+  /** The colours of the gate machinery, nudged towards the world's ground so it sits in. */
+  function rootColorsOf(ground) {
+    const tint = (hex, amount = 0.25) => (ground ? toHex(mix(fromHex(hex), ground.palette.mid, amount)) : hex);
+    const cable = ground ? toHex(mix(ground.palette.dark, BLACK, 0.45)) : IRON_DARK;
+    return {
+      c: cable, C: mixHex(cable, '#ffffff', 0.35),
+      P: tint('#b88a34'), p: tint('#6e5418'),
+      K: tint(IRON, 0.2), k: tint(IRON_DARK, 0.15), b: IRON_LIGHT,
+      g: tint('#c49a3a'), G: tint('#f0d07c', 0.15), q: tint('#8a6620'), h: tint('#2e2210', 0.1)
+    };
+  }
+
+  /**
+   * The beam a gate's bars hang from: a thick slab of the world's own ledge, its underside
+   * narrowing and in shadow like a floating chunk of ground, its colour's lamp set in the middle of
+   * its face (bright while it's open), with mechanical roots hanging underneath (see BEAM_ROOT_ROWS).
+   */
   function paintBeam(colorName, world, isOpen) {
     const { width, height } = BEAM_SIZE;
-    const canvas = canvasOf(width, height);
+    const canvas = canvasOf(width, height + BEAM_ROOTS);
     const px = painter(canvas);
     const color = colorOf(colorName);
     const ground = groundOf(world);
+    let lampFrame;
     if (ground) {
-      // A piece of the world's ledge, framed in its darkest colour
-      const beam = ground.ledge(width, height);
-      const frame = mix(ground.palette.dark, BLACK, 0.55);
-      beam.forEach((row, y) => row.forEach((_, x) => {
-        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) row[x] = frame;
+      const slab = ground.ledge(width, height);
+      const shade = mix(ground.palette.dark, BLACK, 0.3);
+      slab.forEach((row, y) => row.forEach((pixel, x) => {
+        // Solid all through, but the bottom two rows keep the ledge's own ragged edge and draw in
+        // at the corners; the underside in shadow
+        const inset = y === height - 1 ? 2 : y === height - 2 ? 1 : 0;
+        if (x < inset || x >= width - inset) return;
+        let colorHere = pixel || (y < height - 2 ? ground.palette.mid : null);
+        if (!colorHere) return;
+        if (y === height - 1) colorHere = mix(colorHere, shade, 0.6);
+        else if (y === height - 2) colorHere = mix(colorHere, shade, 0.3);
+        px(x, y, 1, 1, toHex(colorHere));
       }));
-      paintRows(px, beam, 0, 0, ground.palette.mid);
-      const lampFrame = toHex(frame);
-      px(5, 2, 1, 2, lampFrame);
-      px(10, 2, 1, 2, lampFrame);
-      px(6, 2, 4, 2, isOpen ? color.light : color.main);
-      if (isOpen) px(7, 2, 2, 1, '#ffffff');
-      return canvas;
+      lampFrame = toHex(mix(ground.palette.dark, BLACK, 0.55));
+    } else {
+      const style = styleOf(world);
+      const material = materialOf(world);
+      const body = material === 'metal' ? { board: '#6e757f', light: '#a0a8b2', dark: '#3c4148', frame: IRON_DARK }
+        : material === 'stone' ? style : { board: '#8a5a2e', light: '#b07a40', dark: '#5a3a1c', frame: '#3a2410' };
+      px(1, 0, width - 2, height - 1, body.board);
+      px(0, 1, width, height - 3, body.board);
+      px(1, 0, width - 2, 1, body.light);
+      px(1, height - 2, width - 2, 1, body.dark);
+      px(3, height - 1, width - 6, 1, body.dark);
+      lampFrame = body.frame;
     }
-    const style = styleOf(world);
-    const material = materialOf(world);
-    const body = material === 'metal' ? { board: '#6e757f', light: '#a0a8b2', dark: '#3c4148', frame: IRON_DARK }
-      : material === 'stone' ? style : { board: '#8a5a2e', light: '#b07a40', dark: '#5a3a1c', frame: '#3a2410' };
-    px(0, 0, width, height, body.frame);
-    px(1, 1, width - 2, height - 2, body.board);
-    px(1, 1, width - 2, 1, body.light);
-    px(1, height - 2, width - 2, 1, body.dark);
-    px(6, 2, 4, 2, isOpen ? color.light : color.main);
-    if (isOpen) px(7, 2, 2, 1, '#ffffff');
-    px(5, 2, 1, 2, body.frame);
-    px(10, 2, 1, 2, body.frame);
+    // The lamp, in a little dark socket
+    const lampX = width / 2 - 2;
+    px(lampX - 1, 2, 6, 4, lampFrame);
+    px(lampX, 3, 4, 2, isOpen ? color.light : color.main);
+    if (isOpen) px(lampX + 1, 3, 2, 1, '#ffffff');
+    // The machinery underneath
+    const colors = rootColorsOf(ground);
+    BEAM_ROOT_ROWS.forEach((row, y) => [...row].forEach((key, x) => {
+      if (colors[key] && x < width) px(x, height + y, 1, 1, colors[key]);
+    }));
     return canvas;
   }
 
@@ -493,6 +544,7 @@
     BUTTON_BURIED,
     BARS_WIDTH,
     BEAM_SIZE,
+    BEAM_ROOTS,
     materialOf,
     chipColorsOf,
     paintBlock,

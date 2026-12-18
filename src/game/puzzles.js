@@ -71,6 +71,7 @@
   const DOOR_HALF = (Art.BARS_WIDTH * PIXEL_SCALE) / 2;
   const BEAM_HALF = (Art.BEAM_SIZE.width * PIXEL_SCALE) / 2;
   const BEAM_HEIGHT = Art.BEAM_SIZE.height * PIXEL_SCALE;
+  const BEAM_ROOTS_HEIGHT = Art.BEAM_ROOTS * PIXEL_SCALE;
   /** How fast a gate's bars go up, and come down (units a second): quick, so it can't be dashed under. */
   const DOOR_OPEN_SPEED = 7;
   const DOOR_CLOSE_SPEED = 11;
@@ -188,7 +189,8 @@
       bars.position.set(spot.x, beamBottom - (barsPixels * PIXEL_SCALE) / 2, z);
       this.scene.add(bars);
       const beam = createSpriteMesh(this.beamSprite(color, false), PIXEL_SCALE);
-      beam.position.set(spot.x, top - BEAM_HEIGHT / 2, z + 0.001);
+      // Its picture is the slab with the machinery hanging under it (in front of the bars' tops)
+      beam.position.set(spot.x, top - (BEAM_HEIGHT + BEAM_ROOTS_HEIGHT) / 2, z + 0.001);
       this.scene.add(beam);
       const door = {
         color, x: spot.x, floor, top,

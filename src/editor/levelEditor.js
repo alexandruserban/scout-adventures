@@ -2169,7 +2169,7 @@
     const beamPx = PuzzleArt.BEAM_SIZE.height;
     const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
     drawPicture(puzzlePicture(`bars:${lv.world}:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color, lv.world)), door.x, top);
-    drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - beamPx * PIXEL_SCALE);
+    drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - (beamPx + PuzzleArt.BEAM_ROOTS) * PIXEL_SCALE);
     if (!(lv.switches || []).some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
   }
 

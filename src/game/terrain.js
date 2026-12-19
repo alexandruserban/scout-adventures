@@ -36,7 +36,7 @@
   const BODY_HEIGHT = 1.4;
 
   /** A platform's surface, from its level data. */
-  function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0 }) {
+  function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0, fake = false, glitch = false, shatter = false }) {
     return {
       left: x,
       right: x + width,
@@ -54,7 +54,12 @@
       /** Crumbling ledges: 'solid', 'shaking' (stood on) or 'fallen' (not there), for `stateSeconds`. */
       crumbleState: 'solid',
       stateSeconds: Infinity, // long settled: no fade-in at the start
-      isGone: false,
+      /** A fake ledge (a hallucination) is drawn but never there to stand on. */
+      isFake: fake,
+      isGone: fake,
+      /** Comes and goes while its level's impediment runs (see setFlicker): 'glitch' or 'shatter'. */
+      flicker: glitch ? 'glitch' : shatter ? 'shatter' : null,
+      flickerPhase: ((x * 0.37) % 1 + 1) % 1,
       start: { x, y },
       width,
       /** How far it moved during the last update (to carry riders along). */
@@ -78,12 +83,17 @@
     constructor({ ground, platforms = [] }) {
       this.ground = ground
         .map(([left, right, height = 0, options]) => ({
-          left, right, top: GROUND_Y + height, isGround: true, walkThrough: Boolean(options && options.walkThrough)
+          left, right, top: GROUND_Y + height, isGround: true, walkThrough: Boolean(options && options.walkThrough),
+          /** Sticky (caramel): he can't jump while standing on it. */
+          isSticky: Boolean(options && options.sticky)
         }))
         .sort((a, b) => a.left - b.left);
       this.platforms = platforms.map(createPlatform);
       this.movingPlatforms = this.platforms.filter(platform => platform.move);
       this.crumblyPlatforms = this.platforms.filter(platform => platform.isCrumbly);
+      this.flickerPlatforms = this.platforms.filter(platform => platform.flicker);
+      /** Which flickering ledges come and go, and how fast (see setFlicker); null: they all stay. */
+      this.flickering = null;
       this.surfaces = [...this.ground, ...this.platforms];
       /** Puzzle pieces that come and go or move (gates, crates): see addSolid. */
       this.solids = [];
@@ -131,6 +141,7 @@
     update(deltaSeconds, player = null) {
       this.elapsed += deltaSeconds;
       this.updateCrumbling(deltaSeconds, player);
+      this.updateFlicker(deltaSeconds);
       this.movingPlatforms.forEach(platform => {
         const { dx = 0, dy = 0, period, phase = 0, rise } = platform.move;
         if (rise) {
@@ -167,6 +178,38 @@
         } else if (platform.stateSeconds >= CRUMBLE_RETURN_SECONDS) {
           this.setCrumbleState(platform, 'solid');
         }
+      });
+    }
+
+    /**
+     * Make the ledges ticked 'glitch' (they blink in and out, each in its own time) or 'shatter'
+     * (they all break and grow back together, on the beat) come and go every `period` seconds; null
+     * stops them (they stay solid).
+     */
+    setFlicker(kind, period = 3) {
+      this.flickering = kind ? { kind, period: Math.max(0.5, period) } : null;
+      if (kind) return;
+      this.flickerPlatforms.forEach(platform => {
+        platform.crumbleState = 'solid';
+        platform.isGone = false;
+      });
+    }
+
+    updateFlicker(deltaSeconds) {
+      this.flickerPlatforms.forEach(platform => { platform.stateSeconds += deltaSeconds; });
+      const flickering = this.flickering;
+      if (!flickering) return;
+      this.flickerPlatforms.forEach(platform => {
+        if (platform.flicker !== flickering.kind) return;
+        const phase = flickering.kind === 'shatter' ? 0 : platform.flickerPhase;
+        const cycle = ((this.elapsed / flickering.period + phase) % 1 + 1) % 1;
+        const gone = flickering.kind === 'glitch' ? 'blink' : 'fallen';
+        const state = cycle < 0.6 ? 'solid' : cycle < 0.78 ? 'shaking' : gone;
+        if (state === platform.crumbleState) return;
+        platform.crumbleState = state;
+        platform.stateSeconds = 0;
+        platform.isGone = state === gone;
+        if (state === 'fallen' && this.onCrumble) this.onCrumble(platform);
       });
     }
 

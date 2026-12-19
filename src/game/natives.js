@@ -35,6 +35,8 @@
   const BEHIND_REACH = 0.35;
   /** MORE in the pop-up passes to the next native along, among those standing at most this far apart. */
   const NEARBY_DISTANCE = 3;
+  /** Sword hits it takes to break a trapped native out of the earth. */
+  const TRAP_HITS = 3;
 
   /**
    * Each world's people. head: what they wear on their heads (see paintHead); held: what they
@@ -63,12 +65,11 @@
       head: 'feathers', held: 'basket',
       names: ['PIPWI', 'ALORA', 'TIKKET', 'SURI', 'BRANWEL'],
       lines: [
-        'Don\'t look down! We never do. Never ever.',
-        'We live way up here where the birds bring gossip.',
-        'The branches are strong, but the leaves are not. Jump carefully!',
-        'Have a nut. No? More for me, then.',
-        'The wind up here can push you around. Lean into it!',
-        'My grandma once walked across the whole canopy in one day.'
+        'Never seen anything walk up here without wings. How do you even stay on the clouds? Pure stubbornness?',
+        'Look at you—terribly bald! Where are your pinfeathers? Did you lose a fight with a molting season?',
+        'Care for a fresh earthworm? Still kicking! Wait—why is your face turning green?',
+        'Five of our flock got blown into the storm! Their feathers are soaked—help us bring them home!',
+        'Don\'t trust the puffy ledges too long. They look solid right up until they remember they\'re mist.'
       ]
     },
     dungeon: {
@@ -76,12 +77,11 @@
       head: 'hood', held: 'lantern',
       names: ['MOLLOCK', 'DREE', 'SKITCH', 'VANNA', 'OBB'],
       lines: [
-        'Shh! The walls have ears. Big, stony ears.',
-        'We keep the lanterns lit so travellers don\'t get lost.',
-        'Spikes come out of the floor here. Listen for the click!',
-        'We\'ve lived underground so long, the sun gives us sneezes.',
-        'The deeper you go, the meaner the monsters get.',
-        'Need light? Follow the glow. Always follow the glow.'
+        'Gob save the Queen! Long live the fuzzy regime!',
+        'Lower your voice, two-legs! Everything down here echoes, and our ears are bigger than your head!',
+        'Our velvety, magnificent Queen was kidnapped! Do you know how awkward a bat colony gets without dramatic leadership?!',
+        'The brute holding her calls himself Malario. Laugh at the name if you want—he still bites like a bear trap.',
+        'Hug the yellow lamps if you like your kneecaps. The floor ends wherever the darkness starts.'
       ]
     },
     desert: {
@@ -89,12 +89,11 @@
       head: 'wrap', held: 'staff',
       names: ['ZAHRI', 'KESSO', 'AMUNE', 'TIRAZ', 'NABU'],
       lines: [
-        'Greetings, traveller! Drink water, always drink water.',
-        'When the sandstorm comes, hold on tight or it blows you away!',
-        'The dunes move at night. Yesterday this was a hill.',
-        'We read the stars to find our way across the sands.',
-        'Scorpions are grumpy in the afternoon. Visit them in the morning.',
-        'There is treasure under the sand. There is also a lot of sand.'
+        'Greetings, smooth-skin. You\'re about four minutes from becoming dried jerky.',
+        'Welcome to Abbabis! Advice from a local: stop breathing through your teeth.',
+        'Our caravans got scattered by the wind! Bring back 8 spice bags before the dunes swallow them!',
+        'Without spice, food is just... red. Sad, flavorless red. You couldn\'t possibly imagine how bleak that is.',
+        'Keep those boots moving! Stand still on soft sand and it\'ll eat you ankles-first.'
       ]
     },
     ice: {
@@ -102,12 +101,11 @@
       head: 'furHood', held: 'spear',
       names: ['NUKKA', 'SILKI', 'BRRIN', 'AYLA', 'TUVO'],
       lines: [
-        'Brrr! Oh, sorry, that\'s just how we say hello.',
-        'The ground is slippery here. Don\'t run too fast or you\'ll slide!',
-        'We build our houses from snow. They\'re cosier than you\'d think.',
-        'Icicles fall when you least expect them. Look up!',
-        'My nose has been frozen since I was born. I like it.',
-        'Hot soup? We don\'t know what that is. Sounds scary.'
+        'Whoa, furless! Your face is dripping! Want us to pack a snowball in there?',
+        'Only two arms? How do you carry groceries, swing a sword, and refresh the market charts?!',
+        'Our entire retirement fund—15 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!',
+        'Yesterday we were going to the moon, today our savings are sitting on an icicle. Classic dip.',
+        'Careful on the blue ice! Once you start sliding, your dignity stops way before you do.'
       ]
     },
     volcano: {
@@ -115,12 +113,11 @@
       head: 'horns', held: 'staff',
       names: ['PYRO', 'KALDA', 'SCORCH', 'IGNA', 'VULKO'],
       lines: [
-        'Nice and warm today! Only a little bit of lava raining down.',
-        'When the mountain rumbles, fiery rocks fall from the sky. Keep moving!',
-        'Don\'t touch the orange floor. Trust me on this.',
-        'We cook our breakfast on the rocks. Toast in two seconds!',
-        'The fire spirits are angry. Something big woke them up.',
-        'Our hair is on fire. No, really. It\'s fine, it\'s always like that.'
+        'Welcome to the Core! Sign here on the dotted line—don\'t read the small print, it\'s mostly fire clauses!',
+        'Our volcano, Glob, is furious because we missed our Tuesday sales target. See those falling rocks? That\'s middle management.',
+        'Please! Get 8 of our folks to sign their life insurance policies! Nobody signs unless lava is literally licking their shoes!',
+        'Mind the soot! Sign here, initial twice, and jump before the magma reaches your kneecaps!',
+        'Tell Blob we\'re hitting Q4 numbers! Wait—did we name him Glob or Blob? Whatever, duck!'
       ]
     },
     moon: {
@@ -128,12 +125,10 @@
       head: 'antennae', held: 'none',
       names: ['SELA', 'QUOR', 'MIMZ', 'ORBIT', 'NUVA'],
       lines: [
-        'Hello, Earth child! You look heavy. Try jumping!',
-        'Less gravity here: you\'ll float a little when you jump.',
-        'We came from the dark side. It\'s not scary, just dark.',
-        'The craters are where giant space rocks went splat.',
-        'Earth looks so small from up here. Is it really full of trees?',
-        'We eat moon cheese. It\'s actually just rocks. Very crunchy.'
+        'Whoa! A double-cyclops! Two eyes right next to each other! Is it painful?',
+        'Follow the white rabbit, two-eyes. Don\'t ask why a moon has a rabbit—it\'s the only creature here with keys to the sky garden.',
+        'The asteroid machine went haywire! It\'s pelting our craters with space gravel!',
+        'Jump gently, visitor. Up here, gravity is more of a vague rumor.'
       ]
     },
     fae: {
@@ -141,12 +136,10 @@
       head: 'tiara', held: 'wand',
       names: ['TWYLA', 'PEB', 'LUMI', 'FENNIK', 'ROSALEE'],
       lines: [
-        'Ooh, a visitor! Do you want to be turned into a frog? Just kidding!',
-        'The flowers here sing at dawn. Very off-key.',
-        'Mushroom rings are doors. Don\'t step inside unless you mean it!',
-        'We sprinkle glitter on everything. You\'re sparkly now too.',
-        'Never tell a fae your real name. Oops, too late!',
-        'The magic here is wild. Expect the unexpected!'
+        'Everything is glorious in the Garden! Isn\'t breathing just the best?!',
+        'Life is pure magic here, darling, except... Queen Dealer locked away the entire supply of pixie dust!',
+        'She\'s zooming ahead right now! Chase her down, scoop up whatever she drops, and share the sparkle!',
+        'Watch out for her wand! One zap scrambles your lefts and rights like a bad hangover!'
       ]
     },
     crystal: {
@@ -154,12 +147,11 @@
       head: 'crystals', held: 'staff',
       names: ['QUARTZ', 'BERYL', 'OPALA', 'JASP', 'TOPAZI'],
       lines: [
-        'Welcome to the shining caves! Mind your reflection.',
-        'We grow crystals on our heads. It takes a hundred years.',
-        'If you hear chiming, the cave is talking. It likes you!',
-        'Some crystals are sharp. Some are sharper. Be careful.',
-        'Every glow you see is a memory stored in stone.',
-        'We polish the walls every morning. That\'s why they sparkle.'
+        'Gasp! Look at this poor maimed creature—only two arms and two eyes! Who did this to you?!',
+        'Our home was once called The Mine. We serve the Crystal Queen—four arms, three luminous eyes, utterly breathtaking.',
+        'A colossal Big Rat dragged our Queen into the depths! Our zappers bounced right off its fur!',
+        'Follow the glowing red kiss marks she left on the ledges! Hurry before the trail goes cold!',
+        'Listen to the chime! When the note peaks, the crystal platforms shatter right beneath your boots!'
       ]
     },
     atlantis: {
@@ -167,12 +159,10 @@
       head: 'fins', held: 'spear',
       names: ['MARINO', 'CORALIE', 'BLUB', 'NERIS', 'KELPTON'],
       lines: [
-        'Blub blub! Sorry, I mean: hello, air-breather!',
-        'Our city sank long ago, but we liked it better down here.',
-        'The currents can carry you away. Swim smart!',
-        'Jellyfish are pretty. Do not hug jellyfish.',
-        'The old temples hold secrets older than the sea.',
-        'We ride sea turtles to school. It takes a while.'
+        'You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don\'t mention it.',
+        'No gills, no scales... honestly, how do land-dwellers survive a light drizzle?',
+        'Protect that glass! Every hit cracks the bowl—three cracks and you\'re breathing ocean!',
+        'Trash is raining from the upper currents! Catch at least 10 pieces before they burst open across our streets!'
       ]
     },
     neon: {
@@ -180,12 +170,10 @@
       head: 'mohawk', held: 'none',
       names: ['ZAPP', 'NEO', 'VOLTA', 'PIXIE', 'GLITCH'],
       lines: [
-        'Yo! Welcome to the city that never sleeps!',
-        'The signs here buzz and flicker. Some of them bite.',
-        'Ride the lights, dodge the drones, keep it moving!',
-        'We paint ourselves with glow paint. Very fashionable.',
-        'Power outages are scary. Everything goes dark and quiet.',
-        'Watch out for the security bots. They have no sense of humour.'
+        'Easy, analog traveler! Do not hurt our precious glitch cats—they keep the city\'s frequency aligned.',
+        'We\'re a peace-loving cyber-commune. Make love, not war, friend. Well—except that giant neon wyrm at the end of the avenue, wreck that guy.',
+        'Heads up: half these platforms aren\'t actually solid. They\'re just your optic nerve improvising.',
+        'Whoa, your pupils are bigger than hubcaps. Just breathe through the wobble!'
       ]
     },
     clockwork: {
@@ -193,12 +181,10 @@
       head: 'goggles', held: 'wrench',
       names: ['TICKWELL', 'GEARA', 'SPROCKET', 'BOLTIA', 'WINDLE'],
       lines: [
-        'Tick tock! You are exactly on time.',
-        'Everything here runs on gears. Even the breakfast.',
-        'The moving platforms follow a rhythm. Count the ticks!',
-        'I built my own arm. Want to see? Never mind, it\'s stuck.',
-        'If something squeaks, give it oil. Or run.',
-        'The great clock is grumpy today. Someone overwound it.'
+        'Lean into the wind, flesh-arm! The Great Wind Engine is jammed at max RPM!',
+        'This metal grit carves right through our brass plating—and don\'t ask what it does to eyeballs!',
+        'Everything tastes like licking an old spoon! Shut off the giant fan up ahead before we\'re all ground into confetti!',
+        'Whoa—is that a wooden hilt on your sword? Keep it away from the gears!'
       ]
     },
     mechKeep: {
@@ -206,12 +192,10 @@
       head: 'helmet', held: 'shield',
       names: ['RIVET', 'ANVIL', 'STEELA', 'BOLTOR', 'CHROMA'],
       lines: [
-        'HALT! Oh, you are a friend. Proceed, small knight.',
-        'This keep was built by robots for robots. We just live here.',
-        'Lasers sweep the halls. Time your moves!',
-        'We polish our armour every day. Shiny means healthy.',
-        'The master machine has gone rogue. Please fix it. Gently.',
-        'Beep boop. That means good luck in our language.'
+        'SCAN COMPLETE: SQUISHY ORGANIC DETECTED. THREAT LEVEL: MILDLY CONFUSED. PROCEED.',
+        'WE BUILT AUTOMATED ROBO-BIRDS TO PATROL THE KEEP. UNFORTUNATELY, SOMEONE DOWNLOADED MAGPIE.EXE INTO THEIR BRAINS.',
+        'NOW THE BIRDS SWOOP DOWN AND MUG US FOR SPARE PARTS. RECOVER 15 COMPONENTS, PLEASE.',
+        'IF A BIRD SNATCHES SOMETHING FROM YOUR POCKETS, SMACK IT BEFORE IT FLIES OFF SCREEN! DO NOT LET IT ESCAPE WITH OUR KNEECAPS!'
       ]
     },
     rift: {
@@ -219,12 +203,11 @@
       head: 'hood', held: 'orb',
       names: ['XYLLA', 'NOTH', 'ESKAR', 'VEYRA', 'UMBO'],
       lines: [
-        'You walked through the tear in the world? Brave. Or lost.',
-        'Up and down mean less here. Stay sharp.',
-        'The rift whispers. Don\'t listen to what it says about your hair.',
-        'We see a little bit of every world from here.',
-        'Things fall out of the cracks sometimes. Mostly socks.',
-        'Find the heart of the rift and the world will mend.'
+        '...we dug up a strange metal ore... the moment we pointed our examination laser at it, big and tiny rifts tore open everywhere...',
+        '...the rifts sucked people right off the street... and dropped them straight inside solid earth and stone...',
+        '...whole planets vanished through the big tears... dumped inside their own suns...',
+        '...and the metal ore itself disappeared into the rift... gone without a trace...',
+        '...wait—that humming at your belt... that\'s our vanished ore... how did you end up with it?!'
       ]
     },
     station: {
@@ -232,12 +215,11 @@
       head: 'spaceHelmet', held: 'none',
       names: ['COMMS', 'JUNO', 'VECTOR', 'STELLA', 'DOCKER'],
       lines: [
-        'Welcome aboard! Please don\'t press any red buttons.',
-        'We were born up here. We\'ve never seen rain!',
-        'The airlocks open on their own. Hold on to something!',
-        'Space food comes in tubes. Today\'s flavour: mystery.',
-        'Something has been knocking on the hull from outside...',
-        'Look out the window! That blue dot is your home.'
+        'Psst! Hero! Please gather and delete the 15 security tapes scattered across this deck!',
+        'The Archmage records everything on this station! Even the bathroom hallways!',
+        'Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! In slow motion, with commentary!',
+        'Duck out of the spotlights! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!',
+        'Oh, and station oxygen runs out in five minutes. Good luck!'
       ]
     },
     mothership: {
@@ -245,12 +227,11 @@
       head: 'bigHead', held: 'none',
       names: ['ZORP', 'BLEEN', 'KLAATA', 'MUUX', 'TEEBO'],
       lines: [
-        'Greetings, Earthling. We come in peace. Mostly.',
-        'The big ship is not our boss. We just clean it.',
-        'Do not touch the eggs! They are not breakfast.',
-        'We learned your language from cartoons. Is that right, buddy?',
-        'Our three eyes are for seeing past, present and lunch.',
-        'The commander is very angry. Please be careful.'
+        'Code seven! Whispering-sector specimen just kicked the probe off Exam Table 4! Who forgot to double the anesthesia?!',
+        'Hey, don\'t glare at us—we\'re unpaid interns! The Hive Queen makes us log the poking!',
+        'Mind the green tractor beams! Auto-retrieval still thinks you\'re supposed to be lying down!',
+        'Smash 6 probe beacons along the deck! Scramble the ship\'s vitals grid so we can all pretend you escaped!',
+        'Look at him—two nostrils and zero antennae. Like an angry, hairless space-pug.'
       ]
     },
     noir: {
@@ -258,12 +239,10 @@
       head: 'fedora', held: 'none',
       names: ['MUGSY', 'VELMA', 'SAM', 'DOLLY', 'LEFTY'],
       lines: [
-        'Rainy night, kid. Every night is a rainy night here.',
-        'Everything lost its colour long ago. We\'re looking for who stole it.',
-        'Keep your eyes peeled and your shoes dry.',
-        'I\'ve got a hunch something big is waiting down that alley.',
-        'Trust nobody. Except me. And maybe Dolly.',
-        'If you find any colour out there, bring it back, would ya?'
+        'HELP! THE PIE BANDIT KING HAS ABSCONDED WITH ALL EIGHT OF OUR FINEST CREAM PIES!',
+        'MIND THE FLICKER! WHEN THE PROJECTOR BLINKS BLACK, WATCH YOUR BOOTS!',
+        'CEASE SPEAKING IN FULL COLOR! IT IS TERRIBLY VULGAR!',
+        'CURSES! MY DERBY HAT HAS BLOWN AWAY AT TWELVE FRAMES PER SECOND!'
       ]
     },
     rainbow: {
@@ -271,12 +250,10 @@
       head: 'rainbowHair', held: 'wand',
       names: ['RED', 'INDIGO', 'SUNNY', 'VIOLA', 'TEALIE'],
       lines: [
-        'Hello hello hello! Isn\'t everything so COLOURFUL?',
-        'We slide down rainbows to get to work. Wheee!',
-        'The rainbow spiders are not nice. Not nice at all!',
-        'Every colour has a feeling. Mine is yellow. That means happy!',
-        'Clouds here taste like cotton candy. Try one!',
-        'At the end of the rainbow there\'s no gold. Just a big monster.'
+        'Careful where you stomp, heavy-foot! Every color of silk spins a different kind of misery!',
+        'Red webs burn, blue webs freeze, yellow webs bounce, and the white ones won\'t let go unless you hack yourself loose!',
+        'The Prism Widow stole one gleaming strand from each of the seven colors! Gather all 7 before the sky goes grey!',
+        'Quit squirming—she\'s only got eight eyes. That\'s barely five more than the Crystal Queen!'
       ]
     },
     kitchen: {
@@ -284,12 +261,10 @@
       head: 'chefHat', held: 'spoon',
       names: ['CRUMB', 'PEPPA', 'SAGE', 'MUFFIN', 'DUMPLO'],
       lines: [
-        'Welcome to the kitchen, tiny chef! Wash your hands!',
-        'We are very, very small. Everything here is giant.',
-        'The stove is hot! Jump over the flames.',
-        'I fell in the soup once. Tasted great, though.',
-        'The cupboard monsters come out when the lights are off.',
-        'If you find a crumb, bring it home. That\'s dinner for a week!'
+        'Duck! When the Giant reaches for the spatula, hit the tiles or get flipped like a pancake!',
+        'Stay off the glowing red stove coils! We lost Uncle Brioche to medium-high heat last Tuesday!',
+        'Please, tall-little-stranger! Gather 10 golden pantry crumbs before the Giant sweeps the counter! One good muffin feeds our village for a month!',
+        'The Great Hot Pepper is furious by the spice rack! Watch out for his sneezes!'
       ]
     },
     rising: {
@@ -297,12 +272,10 @@
       head: 'rainHat', held: 'lantern',
       names: ['BRINE', 'MISTY', 'GULLY', 'RAYNA', 'SPLASH'],
       lines: [
-        'Hurry! The water keeps rising and it never stops!',
-        'Climb, climb, climb! Higher is safer.',
-        'We used to live down there. Now we live up here.',
-        'Fish are knocking on our windows. Rude.',
-        'Don\'t stop to look around. The water won\'t wait for you.',
-        'Make it to the top and maybe we\'ll all stay dry.'
+        'Grab your hat—and your ankles! The Gravity Thief snapped the horizon again!',
+        'When the air hums violet, gravity flips! Duck under a solid overhang before it turns, unless you\'d like to fall into outer space!',
+        'Tether 6 gravity anchors before our whole neighborhood floats into orbit! My cousin\'s porch is already circling a cloud!',
+        'Don\'t sneeze while upside down. Terrible manners.'
       ]
     },
     candy: {
@@ -310,12 +283,10 @@
       head: 'candyHat', held: 'lollipop',
       names: ['TAFFY', 'GUMDROP', 'CHOCO', 'SPRINKLE', 'NOUGAT'],
       lines: [
-        'Hiii! Want a candy? Everything is candy! Even me. Don\'t eat me.',
-        'The ground is sticky. Jump high to get unstuck!',
-        'Gummy bears look cute but they bite. Small bites, but still.',
-        'Our houses are made of gingerbread. Mice love us.',
-        'Don\'t eat too much or you\'ll be too heavy to jump!',
-        'The candy king lost his marbles. And his gumballs.'
+        'Sweet greetings, sugar-free traveler! Watch the caramel puddles—they\'ll glue your boots down so hard you can\'t jump!',
+        'Those peppermint ledges taste amazing, right up until they melt out from under your heels!',
+        'Find 10 sour-lemon drops, please! Everything here is so aggressively sweet we\'ve all forgotten what normal food tastes like!',
+        'Don\'t let the Giant Teddy\'s button eyes fool you! He hugs at three thousand pounds per square inch!'
       ]
     },
     concert: {
@@ -323,12 +294,10 @@
       head: 'spikyHair', held: 'guitar',
       names: ['RIFF', 'ROXY', 'DRUMMO', 'TREBLE', 'AMPY'],
       lines: [
-        'Rock on, little dude! The show\'s about to start!',
-        'Feel the beat! The floor shakes when the bass drops.',
-        'Dodge the music notes. They hit harder than you think!',
-        'We\'ve been practising for a hundred years. Almost ready.',
-        'The headliner is an octopus. Eight arms, eight guitars!',
-        'Too loud? There\'s no such thing as too loud!'
+        'WELCOME TO THE MAIN STAGE, LITTLE DUDE! FEEL THE BASS IN YOUR RIBS!',
+        'JUMP ON THE BEAT! ONE-TWO-THREE-HOP! WATCH THE BASS DROP OR IT\'LL LAUNCH YOU INTO THE CHEAP SEATS!',
+        'THE TENTACLE KING FLUNG 8 GOLDEN GUITAR PICKS INTO THE RIGGING! SNAG \'EM BEFORE THE ROADIES DO!',
+        'THIS IS THE FINAL ENCORE OF THE VOID, HERO! SHRED IT TO PIECES!'
       ]
     }
   };
@@ -1253,11 +1222,16 @@
      * @param {function(number, number): number} [options.depthShiftAt] see MessageSigns
      * @param {function(boolean): void} [options.onTalking] called as a pop-up opens (true) and closes (false)
      */
-    constructor({ scene, camera, canvas, terrain, level, depthShiftAt = null, onTalking = () => {} }) {
+    constructor({ scene, camera, canvas, terrain, level, depthShiftAt = null, onTalking = () => {}, onTalk = () => {}, onFreed = () => {}, particles = null, effects = null }) {
       this.scene = scene;
       this.camera = camera;
       this.canvas = canvas;
       this.onTalking = onTalking;
+      /** Called with a native as it has its say (a quest may be waiting for it), and as one is freed from the earth. */
+      this.onTalk = onTalk;
+      this.onFreed = onFreed;
+      this.particles = particles;
+      this.effects = effects;
       this.time = 0;
       this.talkingTo = null;
       this.world = level.id;
@@ -1303,15 +1277,56 @@
       // What they say: their own lines if the level editor gave them some, else their people's sayings
       const lines = Natives.linesFor(spot, world);
       const hasOwnLines = (Array.isArray(spot.lines) && spot.lines.length > 0) || Boolean(String(spot.says || '').trim());
-      return {
-        x, top, z, name, tribe, lines, look, frames, mesh, bubble,
+      const native = {
+        x, top, z, name, tribe, lines, look, frames, mesh, bubble, spot,
         frame: 'idle',
         facing: random() < 0.5 ? -1 : 1,
         phase: random() * Math.PI * 2,
         blinkTimer: 1 + random() * 3,
         lineIndex: hasOwnLines ? 0 : Math.floor(random() * lines.length),
-        hasTalked: false
+        hasTalked: false,
+        isTrapped: false
       };
+      // Trapped inside a block of earth (the Quantum Rift): the sword breaks them out
+      if (spot.trapped) {
+        native.isTrapped = true;
+        native.trapHits = TRAP_HITS;
+        native.earthSprite = native.earthSprite || createSprite(Forest.QuestArt.canvas('earth'));
+        native.earth = createSpriteMesh(native.earthSprite, PIXEL_SCALE * 1.5);
+        native.earth.position.set(x, top + (16 * PIXEL_SCALE * 1.5) / 2 - 0.02, z + 0.005);
+        this.scene.add(native.earth);
+      }
+      return native;
+    }
+
+    /**
+     * The sword: earth around a trapped native cracks, and after a few hits breaks open.
+     * @returns {number} how many blocks were hit
+     */
+    hitInArea(area) {
+      let hits = 0;
+      this.natives.forEach(native => {
+        if (!native.isTrapped) return;
+        const overlaps = Math.abs(native.x - area.centerX) < area.halfWidth + 0.55
+          && Math.abs(native.top + 0.6 - area.centerY) < area.halfHeight + 0.6;
+        if (!overlaps) return;
+        hits++;
+        native.trapHits--;
+        if (this.particles) this.particles.burst(native.x, native.top + 0.7, 10, '#7a5232', 1.2, 0.45);
+        native.earth.position.x = native.x + (Math.random() - 0.5) * 0.12;
+        if (native.trapHits > 0) {
+          if (Forest.SoundEffects.creatureHit) Forest.SoundEffects.creatureHit();
+          native.earth.material.color.setScalar(0.6 + 0.4 * (native.trapHits / TRAP_HITS));
+          return;
+        }
+        native.isTrapped = false;
+        if (this.effects) this.effects.shatterCanvas(native.earthSprite.canvas, native.x, native.top + 0.6, PIXEL_SCALE * 1.5);
+        if (Forest.SoundEffects.crateBreak) Forest.SoundEffects.crateBreak();
+        removeMesh(this.scene, native.earth, { disposeGeometry: true });
+        native.earth = null;
+        this.onFreed(native);
+      });
+      return hits;
     }
 
     get isTalking() {
@@ -1380,6 +1395,8 @@
         const dx = native.x - player.x;
         const inFront = dx * player.facing > -BEHIND_REACH;
         const level = Math.abs(native.top - player.y) < 1.2;
+        // One stuck in the earth can't talk: the swing breaks the earth instead (see hitInArea)
+        if (native.isTrapped) return;
         if (inFront && level && Math.abs(dx) < SWING_REACH && Math.abs(dx) < bestDistance) {
           best = native;
           bestDistance = Math.abs(dx);
@@ -1398,7 +1415,7 @@
       if (this.talkingTo) return true;
       if (event.target !== this.canvas) return false;
       const native = this.nativeAt(event.clientX, event.clientY);
-      if (!native) return false;
+      if (!native || native.isTrapped) return false;
       this.open(native);
       return true;
     }
@@ -1431,6 +1448,7 @@
       const d = ensureDialog();
       this.talkingTo = native;
       native.hasTalked = true;
+      this.onTalk(native);
       const context = d.portrait.getContext('2d');
       context.clearRect(0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
       context.drawImage(native.frames.idle.canvas, 0, 0);
@@ -1496,6 +1514,8 @@
       this.natives.forEach(native => {
         removeMesh(this.scene, native.mesh, { disposeGeometry: true });
         removeMesh(this.scene, native.bubble, { disposeGeometry: true });
+        if (native.earth) removeMesh(this.scene, native.earth, { disposeGeometry: true });
+        if (native.earthSprite) native.earthSprite.texture.dispose();
         Object.values(native.frames).forEach(sprite => sprite.texture.dispose());
       });
       this.bubbleSprite.texture.dispose();

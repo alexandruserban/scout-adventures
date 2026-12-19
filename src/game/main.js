@@ -258,6 +258,8 @@
         if (isPaused) return;
         // A swing right next to a native talks to them instead (see Forest.Natives)
         if (natives && natives.handleSwing(player)) return;
+        // With a cold he may sneeze instead (see Forest.HeroLook)
+        if (heroLook.trySneeze(player)) return;
         player.startAttack();
       },
       restart: restartGame,
@@ -343,11 +345,40 @@
   const floatingText = new Forest.FloatingText(stage.scene);
 
   const player = new Forest.Player(world, {
-    onHealthChanged: refreshHealth,
+    onHealthChanged: hp => {
+      // Hurt: underwater, his air bowl cracks (see Forest.Impediments)
+      if (impediments && hp < lastKnownHp) impediments.onPlayerHurt(player);
+      lastKnownHp = hp;
+      refreshHealth();
+    },
     onDefeated: showGameOver,
     onSlamLanded: hitEnemiesInArea,
-    onEntangled: () => floatingText.spawn('STUCK!', player.x, player.y + player.height + 0.4, '#f4f0ff')
+    onEntangled: () => floatingText.spawn('STUCK!', player.x, player.y + player.height + 0.4, '#f4f0ff'),
+    onStuckInPlace: () => floatingText.spawn('STUCK!', player.x, player.y + player.height + 0.4, '#ffb347')
   });
+
+  // ==========================================
+  // The story told while playing: speech bubbles, quests, impediments and how the boy looks
+  // ==========================================
+  /** Speech bubbles over whoever talks (see Forest.SpeechBubbles). */
+  const speech = new Forest.SpeechBubbles({ camera: stage.camera, canvas: stage.renderer.domElement });
+  /** The boy's look in this level: skin, cold, helmet, kisses (see Forest.HeroLook). */
+  const heroLook = new Forest.HeroLook({
+    scene: stage.scene, sprites: world.sprites.boy, particles,
+    say: (text, x, y, color) => floatingText.spawn(text, x, y, color)
+  });
+  /** The level's quest (see Forest.Quests) and impediments (see Forest.Impediments). */
+  let quests = null;
+  let impediments = null;
+  /** His health as last seen (to notice him being hurt). */
+  let lastKnownHp = 0;
+  /** Story moments already played in this level (each speech once), and the last native a quest counted. */
+  let storyMoments = {};
+  let lastQuestNative = null;
+  /** Bonus for a level's quest done by the time its boss falls: this many points times the level number. */
+  const QUEST_BONUS_POINTS = 300;
+  /** Walking against the left edge at the start: he says so again after this many seconds. */
+  const GO_BACK_REPEAT_SECONDS = 8;
 
   // ==========================================
   // Run state
@@ -523,6 +554,7 @@
     bossWeakness.clear();
     hud.hideBossBar();
     hud.hideBossTitle();
+    if (speech) speech.stop();
   }
 
   /** Lay out the hearts waiting in the level: all of its heart spots on Easy, fewer on harder settings (spread evenly). */
@@ -574,7 +606,7 @@
       hatch: hatchAlien
     }, level.eggs);
     if (messageSigns) messageSigns.dispose();
-    messageSigns = new Forest.MessageSigns(stage.scene, level.signs || [], {
+    messageSigns = new Forest.MessageSigns(stage.scene, [...domeSignFor(level), ...(level.signs || [])], {
       world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     });
     if (natives) natives.dispose();
@@ -582,13 +614,40 @@
       scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
       terrain: world.terrain, level: isTraining ? { ...level, id: 'training' } : level,
       depthShiftAt: (x, top) => scenery.depthShiftAt(x, top),
-      onTalking: talking => Forest.Game.setPaused(talking, 'native')
+      onTalking: talking => Forest.Game.setPaused(talking, 'native'),
+      // A native the quest needs has been talked to, or freed from the earth
+      onTalk: reachQuestNative,
+      onFreed: native => {
+        floatingText.spawn('FREED!', native.x, native.top + 2, '#9aff9a');
+        reachQuestNative(native);
+      },
+      particles, effects
     });
     if (puzzles) puzzles.dispose();
     puzzles = new Forest.Puzzles({
       scene: stage.scene, particles, terrain: world.terrain, world: level.id,
       depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     }, level);
+    // The story's side of the level: its quest, its impediments and the boy's look in it
+    speech.stop();
+    lastQuestNative = null;
+    storyMoments = {};
+    world.levelPhysics.baseGravityScale = world.levelPhysics.gravityScale;
+    if (quests) quests.dispose();
+    quests = new Forest.Quests({
+      scene: stage.scene, particles, effects, terrain: world.terrain, level: isTraining ? { ...level, quest: null } : level, natives,
+      onProgress: refreshScore,
+      onDone: onQuestDone
+    });
+    if (impediments) impediments.dispose();
+    impediments = new Forest.Impediments({
+      level: isTraining ? { ...level, impediments: [], lamps: [] } : level,
+      scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
+      world, particles, effects, player,
+      say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
+      spawnGhost, steal: stealFromBoy, giveBack: giveBackToBoy
+    });
+    heroLook.apply(isTraining ? null : level.look);
     background.setTheme(level.theme);
     stage.setGrade(level.theme);
     stage.scene.background = new THREE.Color(background.topColor);
@@ -620,7 +679,162 @@
     player.setBounds(leftEdge === 0 ? 0 : leftEdge + 0.4, level.arena.end);
     cameraController.setBounds(leftEdge, level.arena.end);
     cameraController.snapTo(player);
+    lastKnownHp = player.hp;
     refreshHealth();
+  }
+
+  // ==========================================
+  // The story while playing
+  // ==========================================
+  /**
+   * The sign with the dome's name at the far left of every level (a campaign level can turn it
+   * off in the level editor: domeSign false).
+   */
+  function domeSignFor(levelData) {
+    if (isTraining || levelData.domeSign === false || !levelData.name) return [];
+    const ground = (levelData.ground || []).slice().sort((a, b) => a[0] - b[0]);
+    const first = ground.find(segment => segment[1] - segment[0] > 2.5) || ground[0];
+    if (!first) return [];
+    return [{ x: first[0] + 1.4, height: first[2] || 0, text: levelData.name, effect: 'still' }];
+  }
+
+  /** The level's lines for a story moment (written in the level editor), as a list. */
+  function speechLinesFor(key) {
+    const all = level && level.speech;
+    const value = all ? all[key] : null;
+    const list = Array.isArray(value) ? value : value ? [value] : [];
+    return list.map(text => String(text || '').trim()).filter(Boolean);
+  }
+
+  const heroAnchor = () => ({ x: player.x, y: player.y + player.height + 0.2 });
+
+  /** A native's head, for a speech bubble over it. */
+  const nativeAnchor = native => () => ({ x: native.x, y: native.top + 1.75 });
+
+  /**
+   * One line of a story moment as a speech bubble: "Name: text" is said by that native (or, if no
+   * native has that name, by the native the quest counted last, else the nearest one); a line
+   * with no name (or "Scott:") is the boy's. *(How it's said)* in it isn't shown.
+   */
+  function bubbleLine(raw, defaultAnchor) {
+    let text = raw;
+    let anchor = defaultAnchor;
+    const match = raw.match(/^([^:*()]{1,30}?)\s*(\([^)]*\))?\s*:\s*(.+)$/);
+    if (match && !/^scott$/i.test(match[1].trim())) {
+      const name = match[1].trim().toUpperCase();
+      const people = natives ? natives.natives : [];
+      const named = people.find(native => native.name.toUpperCase() === name || name.includes(native.name.toUpperCase()));
+      const nearest = people.slice().sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
+      const speaker = named || lastQuestNative || nearest;
+      const runner = quests && quests.runnerSpot();
+      if (speaker) anchor = nativeAnchor(speaker);
+      else if (runner) anchor = () => quests.runnerSpot() || heroAnchor();
+      text = match[3];
+    } else if (match) {
+      text = match[3];
+    }
+    text = text.replace(/\*?\([^)]*\)\*?/g, ' ').replace(/[*_]/g, '').replace(/^["“]|["”]$/g, '').replace(/\s+/g, ' ').trim();
+    return { text, anchor };
+  }
+
+  /** Play a story moment's lines (once per level unless `again`); `from` is who says the unnamed lines. */
+  function playStoryMoment(key, { from = heroAnchor, delay = 0, again = false } = {}) {
+    if (isTraining || (storyMoments[key] && !again)) return 0;
+    const lines = speechLinesFor(key);
+    if (!lines.length) return 0;
+    storyMoments[key] = true;
+    const bubbles = lines.map(raw => bubbleLine(raw, from)).filter(line => line.text);
+    if (bubbles.length && delay) bubbles[0].delay = delay;
+    if (key === 'portal') bubbles.forEach(line => { line.style = 'echo'; });
+    speech.play(bubbles);
+    return bubbles.reduce((total, line) => total + Forest.SpeechBubbles.secondsFor(line.text), delay);
+  }
+
+  /** Walking into the left edge at the start: "I can't go back." */
+  function checkGoingBack(deltaSeconds) {
+    storyMoments.goBackTimer = Math.max(0, (storyMoments.goBackTimer || 0) - deltaSeconds);
+    if (storyMoments.goBackTimer > 0 || player.isDefeated || arenaState !== ArenaState.CLOSED) return;
+    if (player.x > player.minX + 0.3 || input.horizontalDirection() >= 0) return;
+    if (!speechLinesFor('goBack').length) return;
+    storyMoments.goBackTimer = GO_BACK_REPEAT_SECONDS;
+    playStoryMoment('goBack', { again: true });
+  }
+
+  /** A native the quest needs was talked to or freed. */
+  function reachQuestNative(native) {
+    if (!quests) return;
+    const before = quests.got;
+    quests.onNativeReached(native);
+    if (quests.got > before) lastQuestNative = native;
+  }
+
+  /** The quest is done: its line, and the impediments and looks that wait for it. */
+  function onQuestDone() {
+    if (revisit || isTraining) return;
+    floatingText.spawn('QUEST COMPLETE!', player.x, player.y + player.height + 0.9, '#ffd84a');
+    hud.showToast('⭐ QUEST COMPLETE', `${quests.describe()}: bonus points when the guardian falls!`, 4);
+    impediments.onQuestDone();
+    heroLook.onQuestDone();
+    playStoryMoment('questDone', { delay: 0.4 });
+    refreshScore();
+  }
+
+  /** Caught in a camera's spotlight: a copy of one of the world's creatures drops in near him. */
+  function spawnGhost(x) {
+    const theme = Levels.themes.find(entry => entry.id === level.id);
+    const kind = theme && theme.natives && theme.natives.kinds ? theme.natives.kinds[0] : null;
+    if (!kind || !Forest.SkyCreatures[kind]) return;
+    const count = enemies.length;
+    spawnLevelEnemy({ kind, x: Forest.MathUtils.clamp(x, player.minX + 1, level.arena.start - 1), allowLedges: false });
+    // A ghost doesn't count towards (or against) the "every monster" bonus
+    enemies.slice(count).forEach(enemy => { enemy.isLevelMonster = false; });
+  }
+
+  /** A robot bird mugs him: a quest thing he collected, or else a coin. @returns {string|null} what it took */
+  function stealFromBoy() {
+    if (revisit) return null;
+    const quest = quests && quests.quest;
+    if (quest && quest.kind === 'collect' && quests.got > 0 && !quests.isDone) {
+      quests.got--;
+      refreshScore();
+      const art = Forest.QuestArt.ITEMS[quest.item];
+      return art ? art.name.toLowerCase() : 'part';
+    }
+    if (levelCoins > 0) {
+      levelCoins--;
+      levelCoinsPicked--;
+      coinsCollected--;
+      refreshScore();
+      return 'coin';
+    }
+    return null;
+  }
+
+  function giveBackToBoy(loot) {
+    if (loot === 'coin') {
+      levelCoins++;
+      levelCoinsPicked++;
+      coinsCollected++;
+    } else if (quests) {
+      quests.count(1);
+    }
+    refreshScore();
+  }
+
+  /** The story's pieces, every frame: quest, impediments, the boy's look, speech bubbles. */
+  function updateStory(deltaSeconds) {
+    const inArena = revisit ? player.x >= level.arena.start : arenaState !== ArenaState.CLOSED;
+    if (quests) quests.update(deltaSeconds, player, { inArena });
+    if (impediments && !isTraining) {
+      impediments.update(deltaSeconds, player, { inArena });
+      if (impediments.controlsWind) {
+        ambientLeaves.setWind(world.levelPhysics.windSpeed);
+        background.setWind(world.levelPhysics.windSpeed);
+      }
+    }
+    heroLook.update(deltaSeconds, player, { bowlCracks: impediments ? impediments.bowlCracks : 0 });
+    speech.update(deltaSeconds);
+    if (!isTraining) checkGoingBack(deltaSeconds);
   }
 
   /**
@@ -689,6 +903,8 @@
       onReady: () => {
         // Straight into the boss fight: its own title shows instead
         if (toBoss) return;
+        // His first words in the dome (set in the level editor)
+        if (!course) playStoryMoment('arrival', { delay: 0.8 });
         Sfx.waveStart();
         hud.showBanner({
           title: `LEVEL ${level.number}: ${level.name}`,
@@ -1115,6 +1331,8 @@
     enemy.canDropOffLedges = !(enemy.surface && enemy.surface.move) && Math.random() < dropChance;
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
+    // Which kind it was placed as (a "harm none" quest asks after one kind)
+    enemy.spawnKind = entry.kind;
     addEnemy(enemy);
   }
 
@@ -1182,6 +1400,7 @@
   function enterArena() {
     const { arena } = level;
     if (!bossFightStart) bossFightStart = { points, coins: coinsCollected, maxHp: player.maxHp };
+    playStoryMoment('arena', { delay: 0.3 });
     arenaState = ArenaState.INTRO;
     introTimer = BOSS_INTRO_SECONDS;
     player.setBounds(arena.start + 0.5, arena.end - 0.3);
@@ -1426,6 +1645,7 @@
     hud.hideBossBar();
     Forest.Music.setBossFight(false); // back to the world's own music
     bossFallSpot = { x: enemy.x, y: enemy.centerY };
+    playStoryMoment('bossDefeated', { delay: 1 });
     // With their leader gone, the sidekicks blow up too
     enemies.forEach(other => {
       if (other.isBossCompanion && other.isHittable) other.defeat();
@@ -1464,6 +1684,10 @@
     nextLevelTimer = PORTAL_ENTER_SECONDS;
     player.isInPortal = true;
     Sfx.levelCleared();
+    // Something said from inside the portal ("It's dark in here...") holds the map back until it's said
+    const portalSpot = portal ? { x: portal.x, y: portal.centerY + portal.height / 2 + 0.2 } : heroAnchor();
+    const seconds = playStoryMoment('portal', { from: () => portalSpot, delay: 0.4 });
+    if (seconds) nextLevelTimer = Math.max(PORTAL_ENTER_SECONDS, seconds + 0.3);
   }
 
   /** The boss is beaten: fanfare, bonus points and an extra heart, then the coins are cashed in. */
@@ -1474,11 +1698,15 @@
     Forest.Stats.add('levelsCleared');
     const bonus = LEVEL_CLEAR_POINTS * level.number;
     points += bonus;
+    // The level's quest, done by now: extra points
+    const questBonus = !revisit && quests && quests.isComplete
+      ? Math.round(QUEST_BONUS_POINTS * level.number * Difficulty.current.pointsMultiplier) : 0;
+    points += questBonus;
     player.raiseMaxHp(1, Difficulty.current.maxHearts);
     const isLast = levelIndex === runOrder.length - 1;
     hud.showBanner({
       title: `${level.name} CLEARED!`,
-      subtitle: `+${bonus} POINTS &middot; FULLY HEALED! ${isLast ? 'The world is saved...' : 'Now to count your coins...'}`,
+      subtitle: `+${bonus} POINTS${questBonus ? ` &middot; ⭐ QUEST +${questBonus}` : ''} &middot; FULLY HEALED! ${isLast ? 'The world is saved...' : 'Now to count your coins...'}`,
       variant: 'cleared',
       seconds: COIN_TALLY_DELAY_SECONDS
     });
@@ -1575,14 +1803,32 @@
     return { story: Forest.Story.levelEnd({ position: index, total: runOrder.length, worldId: level.id, bossName, custom }), voice: null };
   }
 
+  /** Play a cutscene script (see Forest.Cutscene) over the paused game, then carry on; none: straight on. */
+  function playCutscene(script, then) {
+    if (!Array.isArray(script) || !script.some(line => String(line || '').trim())) {
+      then();
+      return;
+    }
+    Forest.Game.setPaused(true, 'cutscene');
+    Forest.Cutscene.play(script, {
+      heroCanvas: world.sprites.boy.idle[0].canvas,
+      onDone: () => {
+        Forest.Game.setPaused(false, 'cutscene');
+        then();
+      }
+    });
+  }
+
   /**
    * Through the portal: the level's own end page if it has one, then the map of the void to choose
    * the next dome (after the last level, the victory screen instead).
    */
   function showLevelEndStory() {
     arenaState = ArenaState.STORY;
+    speech.stop();
     if (isTestLevel || isCampaignTest) {
-      finishTestLevel();
+      // A play test from the level editor shows the level's cutscene too
+      playCutscene(isCampaignTest ? level.cutscene : null, finishTestLevel);
       return;
     }
     if (revisit) {
@@ -1590,7 +1836,8 @@
       return;
     }
     const isLast = levelIndex === runOrder.length - 1;
-    const next = isLast ? advanceToNextLevel : showWorldMap;
+    // A cutscene after this dome (set in the level editor) plays once its end page is read
+    const next = () => playCutscene(level.cutscene, isLast ? advanceToNextLevel : showWorldMap);
     const end = ownLevelEnd(levelIndex);
     if (!end) {
       next();
@@ -1823,6 +2070,9 @@
   function updateHazards(deltaSeconds) {
     levelTime += deltaSeconds;
     const inArena = revisit ? player.x >= level.arena.start : arenaState !== ArenaState.CLOSED;
+    // The level's impediments may take over the wind, or calm the world's own hazard (level editor)
+    if (impediments && impediments.controlsWind && level.hazard === 'wind') return;
+    if (impediments && impediments.stopsWorldBombs && level.hazard === 'lavaBombs') return;
     if (level.hazard === 'wind') {
       // -1..1: which way it blows and how hard, easing through a calm each time it turns round
       const swing = windDirection * Math.sin((levelTime / WIND_GUST_PERIOD) * Math.PI * 2);
@@ -1937,6 +2187,8 @@
     if (isTraining) return;
     Forest.Stats.add('monstersDefeated');
     if (enemy.isLevelMonster) levelMonstersDefeated++;
+    // A "harm none" quest minds which creatures fall
+    if (quests) quests.onEnemyDefeated(enemy);
     Scrapbook.recordDefeat(enemy);
   }
 
@@ -2001,7 +2253,10 @@
       hud.showScore(`${level.icon} LEVEL ${level.number} &middot; DRY RUN (NOTHING COUNTS)`);
       return;
     }
-    hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}`);
+    // The level's quest, if it has one: its counter, and what it asks on the detail line
+    const quest = quests && quests.hasQuest ? ` &middot; ${quests.progressText()}` : '';
+    hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}${quest}`,
+      quests && quests.hasQuest ? `QUEST: ${quests.describe()}` : '');
   }
 
   /** End of a training session, won (everything defeated) or lost (the boy fell). */
@@ -2101,6 +2356,9 @@
 
     if (alienEggs && alienEggs.smashInArea(hitArea) > 0) hitStop.trigger(0.05);
     if (puzzles && puzzles.hitInArea(hitArea, player) > 0) hitStop.trigger(0.04);
+    if (quests && quests.hitInArea(hitArea) > 0) hitStop.trigger(0.04);
+    if (impediments && impediments.hitInArea(hitArea) > 0) hitStop.trigger(0.05);
+    if (natives && natives.hitInArea(hitArea) > 0) hitStop.trigger(0.04);
 
     if (world.projectiles.destroyInArea(hitArea) > 0) {
       hitStop.trigger(0.05);
@@ -2267,6 +2525,7 @@
     alienEggs.update(gameDeltaSeconds, player);
     messageSigns.update(gameDeltaSeconds, player);
     natives.update(gameDeltaSeconds, player);
+    updateStory(gameDeltaSeconds);
     puzzles.update(gameDeltaSeconds, player, enemies);
     checkPitFall();
     checkStickyWebs();

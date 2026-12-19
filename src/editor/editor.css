@@ -146,3 +146,12 @@ main {
 /* A native's sayings: a full-width box, one line per row */
 .native-lines-label { color: #9fb3c8; margin: 8px 0 4px; }
 .native-lines { width: 100%; box-sizing: border-box; font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.5; resize: vertical; }
+
+/* The quest, impediments, look and speech panel */
+#quest-section .story-label { display: block; color: #9fb3c8; margin: 10px 0 3px; font-weight: 600; }
+#quest-section .story-text { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; line-height: 1.35; }
+#quest-section .story-text::placeholder { color: #5f7080; }
+#quest-section .hint { color: #7f93a8; font-size: 11px; margin: 2px 0 6px; }
+#quest-section .impediment { border-bottom: 1px dashed #2c3846; padding: 1px 0; }
+#quest-section .impediment .field span { font-size: 12px; }
+#quest-section input[type="color"] { width: 48px; height: 26px; padding: 1px 2px; }

@@ -35,6 +35,9 @@
       <button data-tool="door" title="Add a gate: it opens while every switch linked to it is on (pick them in the panel)">🚪 Gate</button>
       <button data-tool="block" title="Add a crate the boy can push">📦 Crate</button>
       <button data-tool="native" title="Add a native: one of the world's own people, to click on and talk to (click, click, click... for as many as you like)">🧑 Native</button>
+      <button data-tool="quest" title="Add a quest item: something the level's quest asks for (pick the quest in the side panel)">⭐ Quest</button>
+      <select id="quest-item" title="Which quest item"></select>
+      <button data-tool="lamp" title="Add a lamp: it lights up a dark dome (the Darkness impediment)">💡 Lamp</button>
     </div>
     <div class="group">
       <label title="Snap positions to this step">Snap <select id="snap">
@@ -94,6 +97,10 @@
         </div>
         <div class="hint">Leave a box empty for the usual story (shown greyed). A page with a recording (🔊: <code>src/levels/level-N/start.md</code> + <code>start.mp3</code>, or <code>end.*</code>) shows that text instead; edit the .md and run <code>tools/storyVoice.py</code>. A blank line starts a new paragraph. <code>{hero}</code>, <code>{boss}</code> and <code>{total}</code> are filled in.</div>
       </section>
+      <section id="quest-section">
+        <h2>Quest, impediments, look and speech</h2>
+        <div id="quest-panel"></div>
+      </section>
       <section class="help">
         <h2>How to</h2>
         <p><b>Drag</b> things to move them; drag the <b>ends</b> of ground, ledges and spikes to resize, Tick <b>thick</b> on a ledge to make it look like the ground (with trees and flowers); thick ledges can move too.
@@ -110,6 +117,7 @@
         <p><b>Puzzles:</b> <b>🔘 Switch</b> adds a lever (the sword throws it) or a floor button (pressed by the boy or a crate); <b>🚪 Gate</b> adds a gate that is a wall until <i>every</i> switch linked to it is on; <b>📦 Crate</b> adds a crate the boy pushes by walking into it. Pick colours in the panel. A new gate is linked to every switch of its colour; tick boxes in a switch's or gate's panel to link any switches to any gates instead (one lever can open several gates, one gate can need several levers). A dotted line joins each switch to its gates; a switch's <b>timer</b> makes it switch off again after that many seconds. A crate lost down a pit, or smashed with the sword, comes back to where it started.</p>
         <p><b>🧑 Native</b> adds one of the world's own people (it stands on the ledge or ground below); click again and again for as many as you like, or copy and paste them. In the game the boy can click or tap one to hear what it says. Give one a <b>name</b>, another world's <b>people</b>, its looks, and edit <b>what it says</b> in the panel (one line per row: its people's usual sayings to start with; a 💬 by its name means it has its own). A level starts with the usual 3-5 near its start; delete them all and it has none.</p>
         <p>Monsters go anywhere: drag them freely (or <b>arrows</b>). In the game each drops from the sky onto the first ledge or ground below its spot, shown by a dotted line (a moving ledge carries it along); <b>dropOffChance %</b> is how likely it is to step off the end of that ledge onto a lower one (never into a hole). Traps and eggs stand on the ledge or ground they're put on: drag one anywhere and let go, and it drops onto the ledge or ground below (<b>↑ / ↓</b> hop it between them); hearts and the start go anywhere.</p>
+        <p><b>Story:</b> pick the level's <b>quest</b> in the side panel (collect, rescue, strike, catch, harm none or chase); finishing it before the guardian falls pays bonus points. <b>⭐ Quest</b> puts its items (the dropdown picks a picture, or the quest's own); tick <b>quest native</b> or <b>trapped in earth</b> on a native for a rescue. Tick <b>impediments</b> (each with its settings; some stop when the quest is done), <b>💡 Lamp</b> lights a dark dome, and ledges can be <b>fake</b>, <b>glitch</b> or <b>shatter</b>; ground can be <b>sticky</b>. Set <b>Scott's look</b> (skin, runny nose and sneezes, helmet, kiss marks), the <b>speech bubbles</b> for each story moment, and a <b>cutscene</b> after the level. Every dome shows its name on a sign at its far left unless unticked.</p>
         <p><b>Save</b> writes the game's levels straight into <code>src/campaign/campaignLevels.js</code>. Open the editor with <code>tools/editor.cmd</code> (double-click it): it starts the little save server too. Unsaved edits are kept in the browser.</p>
       </section>
     </aside>
@@ -135,8 +143,11 @@
   <script src="src/game/levels.js"></script>
   <script src="src/monsters/abilityCatalog.js"></script>
   <script src="src/art/signArt.js"></script>
+  <script src="src/art/questArt.js"></script>
   <script src="src/art/puzzleArt.js"></script>
   <script src="src/game/natives.js"></script>
+  <script src="src/game/quests.js"></script>
+  <script src="src/game/impediments.js"></script>
   <script src="src/game/story.js"></script>
   <script src="src/audio/storyVoices.js"></script>
   <script src="src/campaign/campaignFormat.js"></script>

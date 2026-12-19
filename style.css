@@ -1773,3 +1773,226 @@ body.screen-noir .film-overlay {
 .native-bubble.pop { animation: pop-in 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
 
 #native-dialog .overlay-buttons { justify-content: center; }
+
+/* ==========================================
+   The story while playing (see speechBubbles.js, impediments.js, quests.js, cutscene.js)
+   ========================================== */
+
+/* A speech bubble over whoever is talking; its tail points at them (--tail: its offset from the middle) */
+.speech-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 26;
+  max-width: min(320px, 70vw);
+  padding: 8px 10px;
+  background: #fffdf2;
+  color: #1d1a2a;
+  border: 3px solid #1d1a2a;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  font-family: 'Press Start 2P', monospace, sans-serif;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px)) scale(0.85);
+  transform-origin: 50% 100%;
+  transition: opacity 0.15s, transform 0.15s;
+  --tail: 0px;
+}
+
+.speech-bubble.show {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 14px)) scale(1);
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--tail));
+  bottom: -11px;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-top: 8px solid #1d1a2a;
+  border-bottom: 0;
+}
+
+/* A voice from inside the portal: ghostly, no tail */
+.speech-bubble.echo {
+  background: rgba(40, 18, 70, 0.85);
+  color: #e6d4ff;
+  border-color: #b48cff;
+  font-style: italic;
+  animation: speech-echo 1.2s ease-in-out infinite alternate;
+}
+
+.speech-bubble.echo::after { display: none; }
+
+.speech-bubble.title {
+  background: #1d1a2a;
+  color: #ffe36e;
+  border-color: #ffe36e;
+}
+
+.speech-bubble.title::after { border-top-color: #ffe36e; }
+
+@keyframes speech-echo {
+  from { box-shadow: 0 0 6px #b48cff; }
+  to { box-shadow: 0 0 18px #b48cff; }
+}
+
+/* Darkness and other full-screen layers over the level (under the HUD, never taking taps) */
+.impediment-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* The Clockwork Citadel's metal grit, blowing past */
+.impediment-grit {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    radial-gradient(circle, rgba(190, 170, 140, 0.9) 0 1px, transparent 1.5px) 0 0 / 23px 17px,
+    radial-gradient(circle, rgba(120, 110, 100, 0.8) 0 1px, transparent 1.5px) 9px 5px / 31px 29px;
+  animation: grit-blow 0.6s linear infinite;
+}
+
+@keyframes grit-blow {
+  from { background-position: 0 0, 9px 5px; }
+  to { background-position: -230px 17px, -301px 34px; }
+}
+
+/* Heat and air meters, under the hearts */
+.impediment-meters {
+  position: fixed;
+  top: 64px;
+  left: 12px;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-family: 'Press Start 2P', monospace, sans-serif;
+  font-size: 9px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.impediment-meters .meter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 140px;
+}
+
+.impediment-meters .meter b {
+  display: block;
+  height: 8px;
+  max-width: 110px;
+  border: 2px solid #000;
+  transition: width 0.2s;
+}
+
+.impediment-meters .meter i {
+  font-style: normal;
+  margin-left: 4px;
+}
+
+/* The Neon Dream's hallucinations: colours drift and the picture sways (--wobble: how much) */
+body.hallucinating #game-container canvas {
+  filter: hue-rotate(calc(var(--wobble-phase, 0) * 70deg)) saturate(1.4);
+  transform: skewX(calc(var(--wobble-phase, 0) * 1.5deg)) scale(1.02);
+}
+
+/* A time skip in the Quantum Rift: a sharp glitchy flash (once; the class stays until the next skip) */
+body.time-skip #game-container canvas {
+  animation: time-skip-flash 0.45s steps(3) 1;
+}
+
+@keyframes time-skip-flash {
+  0% { filter: invert(1) hue-rotate(180deg) contrast(1.4); transform: translateX(6px); }
+  50% { filter: hue-rotate(90deg) contrast(1.3); transform: translateX(-4px); }
+  100% { filter: none; transform: none; }
+}
+
+/* The Pixie Queen's zap: wild colours */
+body.pixie-zap #game-container canvas {
+  filter: saturate(3) hue-rotate(120deg) contrast(1.2);
+}
+
+/* A cutscene (the FAT-V's message after the Silent Moon): a small pixel picture, a line at a time */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  font-family: 'Press Start 2P', monospace, sans-serif;
+  color: #fff;
+  user-select: none;
+}
+
+.cutscene canvas {
+  width: min(92vw, 120vh);
+  aspect-ratio: 240 / 150;
+  max-height: 62vh;
+  image-rendering: pixelated;
+}
+
+.cutscene-bubble {
+  max-width: min(640px, 90vw);
+  min-height: 3.2em;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cutscene-bubble.show { opacity: 1; }
+.cutscene-bubble.voice { color: #ff6a6a; background: rgba(60, 0, 0, 0.6); }
+.cutscene-bubble.hero { color: #fffdf2; background: rgba(20, 30, 70, 0.7); }
+.cutscene-bubble.direction { color: #aaa; border-style: dashed; font-style: italic; }
+
+.cutscene-skip {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 10px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+
+.cutscene-hint {
+  position: absolute;
+  bottom: 14px;
+  font-size: 9px;
+  color: #888;
+  animation: speech-echo-text 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes speech-echo-text {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}

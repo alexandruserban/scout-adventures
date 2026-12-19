@@ -1,0 +1,793 @@
+/**
+ * What makes a dome harder: its impediments, picked per level in the level editor, each with a
+ * setting or two:
+ *
+ *   "impediments": [{ "kind": "darkness", "radius": 3.2 }, { "kind": "airTimer", "seconds": 300 }]
+ *
+ * They come on top of the world's own rules (the desert's sandstorm, the ice, the moon's gravity).
+ * One marked `untilQuest` stops once the level's quest is done (the Silent Moon's asteroid machine,
+ * the Clockwork Citadel's wind machine). None of them follow the boy into the boss arena, except
+ * darkness (dimmer there) and the cracked bowl's air.
+ *
+ * See KINDS for every kind and its settings (the level editor builds its panel from it).
+ */
+(function (Forest) {
+  const { PIXEL_SCALE, GROUND_Y } = Forest.Config;
+  const { createSprite, createSpriteMesh, removeMesh } = Forest.Graphics;
+  const { randomBetween, clamp } = Forest.MathUtils;
+  const Sfx = Forest.SoundEffects;
+
+  /**
+   * Every impediment: its name in the editor, its settings ([default, step, what it means]) and
+   * whether it can stop with the quest.
+   */
+  const KINDS = {
+    gusts: { label: 'Gusts of wind', settings: { strength: [1, 0.1, 'how hard they push'], interval: [5, 0.5, 'seconds between gusts'] } },
+    headwind: { label: 'Headwind + grit storm', settings: { strength: [1, 0.1, 'how hard it pushes back'] } },
+    darkness: { label: 'Darkness (lamps light it up)', settings: { radius: [3.2, 0.1, 'light around Scott'] } },
+    heat: { label: 'Heat (stand in the shade of ledges)', settings: { seconds: [14, 1, 'seconds in the sun until he slows'] } },
+    sinkingSand: { label: 'Sinking sand (keep moving)', settings: { seconds: [2.5, 0.1, 'seconds standing still until he sinks'] } },
+    ice: { label: 'Slippery floors', settings: {} },
+    lowGravity: { label: 'Low gravity', settings: { gravity: [0.55, 0.05, 'share of normal gravity'] } },
+    fireballs: { label: 'Fireball rain', settings: { interval: [2.6, 0.1, 'seconds between fireballs'] } },
+    asteroids: { label: 'Asteroid rain', settings: { interval: [2.2, 0.1, 'seconds between asteroids'] } },
+    underwater: { label: 'Underwater + cracking air bowl', settings: { cracks: [3, 1, 'hits until it leaks'], seconds: [45, 5, 'air once it leaks'] } },
+    airTimer: { label: 'Air runs out', settings: { seconds: [300, 10, 'seconds of air'], heartEvery: [60, 5, 'then a heart lost every N seconds'] } },
+    hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'] } },
+    glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'] } },
+    resonance: { label: 'Shattering ledges on the beat (tick "shatter")', settings: { period: [4, 0.1, 'seconds per beat'] } },
+    reversed: { label: 'Reversed controls now and then', settings: { interval: [18, 1, 'seconds between'], seconds: [5, 0.5, 'seconds reversed'] } },
+    thieves: { label: 'Thieving robot birds', settings: { interval: [14, 1, 'seconds between thieves'] } },
+    spotlights: { label: 'Camera spotlights (ghost copies attack)', settings: { interval: [10, 1, 'seconds between sweeps'] } },
+    silentFilm: { label: 'Silent film (no sound, flicker)', settings: { interval: [6, 0.5, 'seconds between flickers'] } },
+    spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
+    caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
+    bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
+    calm: { label: 'No world hazard (turn off its own wind / bombs)', settings: {} }
+  };
+
+  /** Kinds that can stop once the quest is done (a tick in the editor). */
+  const STOPPABLE = ['gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
+
+  /** An impediment with every setting filled in. */
+  function withDefaults(entry) {
+    const kind = KINDS[entry.kind];
+    const full = { ...entry };
+    Object.entries(kind.settings).forEach(([key, [fallback]]) => {
+      if (!Number.isFinite(full[key])) full[key] = fallback;
+    });
+    return full;
+  }
+
+  /** Where a point of the level is on the screen (CSS pixels), through the game's camera. */
+  function toScreen(camera, canvas, point) {
+    const rect = canvas.getBoundingClientRect();
+    const width = camera.right - camera.left;
+    const height = camera.top - camera.bottom;
+    return {
+      x: rect.left + ((point.x - (camera.position.x + camera.left)) / width) * rect.width,
+      y: rect.top + (((camera.position.y + camera.top) - point.y) / height) * rect.height,
+      unit: rect.width / width
+    };
+  }
+
+  class Impediments {
+    /**
+     * @param {object} c everything they need
+     * @param {object} c.level the level (its impediments, lamps, arena, id)
+     * @param {THREE.Scene} c.scene
+     * @param {THREE.OrthographicCamera} c.camera
+     * @param {HTMLCanvasElement} c.canvas
+     * @param {object} c.world the game world (terrain, levelPhysics, projectiles)
+     * @param {object} c.particles
+     * @param {object} c.effects
+     * @param {function(string, number, number, string=)} c.say floating text
+     * @param {function(number)} c.spawnGhost a ghost copy of the boy's foes drops in near x
+     * @param {function(): (string|null)} c.steal a robot bird takes something; returns what (or null)
+     * @param {function(string)} c.giveBack and he gets it back
+     */
+    constructor(c) {
+      this.c = c;
+      this.level = c.level;
+      this.list = (Array.isArray(c.level.impediments) ? c.level.impediments : [])
+        .filter(entry => entry && KINDS[entry.kind])
+        .map(withDefaults);
+      this.time = 0;
+      this.questDone = false;
+      this.shove = 0;
+      this.state = {};
+      this.meshes = [];
+      this.lamps = [];
+      this.makeLamps();
+      this.list.forEach(entry => this.start(entry));
+    }
+
+    has(kind) {
+      return this.list.some(entry => entry.kind === kind && this.isOn(entry));
+    }
+
+    get(kind) {
+      return this.list.find(entry => entry.kind === kind);
+    }
+
+    /** Still going (one that stops with the quest stops once it's done). */
+    isOn(entry) {
+      return !(entry.untilQuest && this.questDone);
+    }
+
+    /** The level's own wind and falling bombs are replaced by these. */
+    get controlsWind() {
+      return this.has('gusts') || this.has('headwind') || Boolean(this.get('calm'));
+    }
+
+    get stopsWorldBombs() {
+      return Boolean(this.get('calm'));
+    }
+
+    /** The quest is done: impediments that wait for it stop. */
+    onQuestDone() {
+      this.questDone = true;
+      this.list.forEach(entry => {
+        if (!entry.untilQuest) return;
+        this.stop(entry);
+        this.c.say('IT STOPPED!', this.c.player.x, this.c.player.y + 2.2, '#9ad0ff');
+      });
+    }
+
+    // ==========================================
+    // Start and stop
+    // ==========================================
+    start(entry) {
+      const { world, canvas } = this.c;
+      const s = this.state;
+      switch (entry.kind) {
+        case 'darkness':
+          s.dark = this.makeOverlayCanvas('impediment-dark');
+          break;
+        case 'headwind':
+          s.grit = this.makeGrit();
+          break;
+        case 'heat':
+          s.heat = 0;
+          break;
+        case 'sinkingSand':
+          s.sinkSeconds = 0;
+          break;
+        case 'underwater':
+          s.cracks = 0;
+          s.leaking = false;
+          s.air = entry.seconds;
+          s.bubbleTimer = 0;
+          break;
+        case 'airTimer':
+          s.air = entry.seconds;
+          s.heartTimer = entry.heartEvery;
+          break;
+        case 'hallucination':
+          document.body.classList.add('hallucinating');
+          document.body.style.setProperty('--wobble', String(entry.strength));
+          break;
+        case 'glitch':
+          world.terrain.setFlicker('glitch', entry.period);
+          s.trail = [];
+          s.skipTimer = entry.skip;
+          break;
+        case 'resonance':
+          world.terrain.setFlicker('shatter', entry.period);
+          break;
+        case 'silentFilm':
+          if (Forest.Music && Forest.Music.setQuiet) Forest.Music.setQuiet('silentFilm', true);
+          s.flickerTimer = entry.interval;
+          s.flicker = this.makeOverlayCanvas('impediment-flicker');
+          break;
+        case 'thieves':
+          s.thiefTimer = entry.interval / 2;
+          s.thieves = [];
+          break;
+        case 'spotlights':
+          s.spotTimer = entry.interval / 2;
+          s.spots = [];
+          break;
+        case 'spatula':
+          s.spatulaTimer = entry.interval;
+          s.spatulas = [];
+          break;
+        case 'bassDrop':
+          s.bassTimer = entry.interval;
+          break;
+        case 'reversed':
+          s.reverseTimer = entry.interval;
+          break;
+        case 'fireballs':
+        case 'asteroids':
+          s[`${entry.kind}Timer`] = entry.interval;
+          break;
+        default:
+          break;
+      }
+      void canvas;
+    }
+
+    stop(entry) {
+      const s = this.state;
+      switch (entry.kind) {
+        case 'darkness':
+          if (s.dark) s.dark.element.remove();
+          s.dark = null;
+          break;
+        case 'headwind':
+          if (s.grit) s.grit.remove();
+          s.grit = null;
+          break;
+        case 'hallucination':
+          document.body.classList.remove('hallucinating');
+          break;
+        case 'glitch':
+        case 'resonance':
+          this.c.world.terrain.setFlicker(null);
+          break;
+        case 'silentFilm':
+          if (Forest.Music && Forest.Music.setQuiet) Forest.Music.setQuiet('silentFilm', false);
+          if (s.flicker) s.flicker.element.remove();
+          s.flicker = null;
+          break;
+        case 'thieves':
+          (s.thieves || []).forEach(thief => this.dropMesh(thief.mesh));
+          s.thieves = [];
+          break;
+        case 'spotlights':
+          (s.spots || []).forEach(spot => { this.dropMesh(spot.mesh); this.dropMesh(spot.beam); });
+          s.spots = [];
+          break;
+        case 'spatula':
+          (s.spatulas || []).forEach(spatula => this.dropMesh(spatula.mesh));
+          s.spatulas = [];
+          break;
+        default:
+          break;
+      }
+    }
+
+    makeOverlayCanvas(className) {
+      const element = document.createElement('canvas');
+      element.className = `impediment-overlay ${className}`;
+      document.body.append(element);
+      return { element, context: element.getContext('2d') };
+    }
+
+    makeGrit() {
+      const element = document.createElement('div');
+      element.className = 'impediment-grit';
+      document.body.append(element);
+      return element;
+    }
+
+    /** The lamps of a dark dome (placed in the level editor), standing where they were put. */
+    makeLamps() {
+      const lamps = Array.isArray(this.level.lamps) ? this.level.lamps : [];
+      if (!lamps.length) return;
+      this.lampSprite = createSprite(Forest.QuestArt.canvas('lamp'));
+      lamps.forEach(spot => {
+        if (!Number.isFinite(spot.x)) return;
+        const y = GROUND_Y + (Number.isFinite(spot.y) ? spot.y : 0);
+        const mesh = createSpriteMesh(this.lampSprite, PIXEL_SCALE * 1.3);
+        mesh.position.set(spot.x, y + (this.lampSprite.height * PIXEL_SCALE * 1.3) / 2, 0.19);
+        this.c.scene.add(mesh);
+        this.lamps.push({ x: spot.x, y: y + this.lampSprite.height * PIXEL_SCALE * 1.1, mesh });
+      });
+    }
+
+    addMesh(canvasKey, scale, z = 0.4) {
+      const sprite = createSprite(Forest.QuestArt.canvas(canvasKey));
+      const mesh = createSpriteMesh(sprite, PIXEL_SCALE * scale);
+      mesh.position.z = z;
+      mesh.userData.sprite = sprite;
+      this.c.scene.add(mesh);
+      return mesh;
+    }
+
+    dropMesh(mesh) {
+      if (!mesh) return;
+      removeMesh(this.c.scene, mesh, { disposeGeometry: true });
+      if (mesh.userData.sprite) mesh.userData.sprite.texture.dispose();
+    }
+
+    // ==========================================
+    // Every frame
+    // ==========================================
+    /**
+     * @param {number} deltaSeconds
+     * @param {object} player
+     * @param {{inArena:boolean, paused?:boolean}} where
+     */
+    update(deltaSeconds, player, { inArena = false } = {}) {
+      this.time += deltaSeconds;
+      const { world } = this.c;
+      const physics = world.levelPhysics;
+      const active = !player.isDefeated && !player.isInPortal;
+      // Rules that last: gravity, ice, how fast he can go
+      physics.speedScale = 1;
+      if (this.has('lowGravity')) physics.gravityScale = Math.min(physics.baseGravityScale ?? 1, this.get('lowGravity').gravity);
+      if (this.has('ice')) physics.slippery = true;
+      if (this.has('underwater')) {
+        physics.gravityScale = (physics.baseGravityScale ?? 1) * 0.6;
+        physics.speedScale *= 0.75;
+      }
+      this.list.forEach(entry => {
+        if (!this.isOn(entry)) return;
+        const handler = this[`update_${entry.kind}`];
+        if (handler) handler.call(this, entry, deltaSeconds, player, { inArena, active });
+      });
+      // A shove (gust, bass drop) carries him along, dying away
+      if (this.shove && active) {
+        player.x += this.shove * deltaSeconds;
+        this.shove *= Math.pow(0.08, deltaSeconds);
+        if (Math.abs(this.shove) < 0.05) this.shove = 0;
+      }
+      this.updateMeters(player);
+    }
+
+    update_gusts(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      const physics = this.c.world.levelPhysics;
+      s.gustDirection = s.gustDirection || (Math.random() < 0.5 ? -1 : 1);
+      const cycle = (this.time % entry.interval) / entry.interval;
+      // A gust builds and dies away in the middle of every interval
+      const strength = inArena || !active ? 0 : Math.max(0, Math.sin(cycle * Math.PI * 2)) ** 2;
+      if (cycle < 0.02) s.gustDirection = Math.random() < 0.5 ? -1 : 1;
+      physics.windSpeed = s.gustDirection * strength * 3.2 * entry.strength;
+      if (player.isGrounded) player.x += physics.windSpeed * 0.35 * deltaSeconds;
+      if (strength > 0.6 && Math.random() < deltaSeconds * 10) {
+        this.c.particles.burst(player.x - s.gustDirection * 3, player.y + randomBetween(0.3, 2.5), 1, '#e8f4ff', 1.2, 0.5);
+      }
+    }
+
+    update_headwind(entry, deltaSeconds, player, { inArena, active }) {
+      const physics = this.c.world.levelPhysics;
+      const blowing = !inArena && active;
+      physics.windSpeed = blowing ? -2.4 * entry.strength : 0;
+      // Walking into it is slow going; walking with it is quick
+      if (blowing) player.x -= (player.velocityX > 0.2 ? 1.5 : 0.6) * entry.strength * deltaSeconds;
+      if (this.state.grit) this.state.grit.style.opacity = blowing ? String(Math.min(0.85, 0.55 * entry.strength)) : '0';
+    }
+
+    update_darkness(entry, deltaSeconds, player, { inArena }) {
+      const dark = this.state.dark;
+      if (!dark) return;
+      const { camera, canvas } = this.c;
+      const { element, context } = dark;
+      if (element.width !== window.innerWidth || element.height !== window.innerHeight) {
+        element.width = window.innerWidth;
+        element.height = window.innerHeight;
+      }
+      context.globalCompositeOperation = 'source-over';
+      context.clearRect(0, 0, element.width, element.height);
+      context.fillStyle = `rgba(4, 3, 10, ${inArena ? 0.55 : 0.93})`;
+      context.fillRect(0, 0, element.width, element.height);
+      context.globalCompositeOperation = 'destination-out';
+      const light = (point, radius, flicker = 0) => {
+        const spot = toScreen(camera, canvas, point);
+        const r = radius * spot.unit * (1 + flicker);
+        const gradient = context.createRadialGradient(spot.x, spot.y, r * 0.15, spot.x, spot.y, r);
+        gradient.addColorStop(0, 'rgba(0,0,0,1)');
+        gradient.addColorStop(0.6, 'rgba(0,0,0,0.8)');
+        gradient.addColorStop(1, 'rgba(0,0,0,0)');
+        context.fillStyle = gradient;
+        context.beginPath();
+        context.arc(spot.x, spot.y, r, 0, Math.PI * 2);
+        context.fill();
+      };
+      light({ x: player.x, y: player.y + player.height * 0.6 }, entry.radius);
+      this.lamps.forEach(lamp => light(lamp, 3, Math.sin(this.time * 9 + lamp.x) * 0.04));
+      // A warm glow over the lamps
+      context.globalCompositeOperation = 'source-over';
+      this.lamps.forEach(lamp => {
+        const spot = toScreen(camera, canvas, lamp);
+        const r = 2.2 * spot.unit;
+        const gradient = context.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, r);
+        gradient.addColorStop(0, 'rgba(255, 216, 74, 0.22)');
+        gradient.addColorStop(1, 'rgba(255, 216, 74, 0)');
+        context.fillStyle = gradient;
+        context.fillRect(spot.x - r, spot.y - r, r * 2, r * 2);
+      });
+    }
+
+    /** Out in the sun the heat builds up; in the shade of a ledge it cools off. Too hot: he slows down. */
+    update_heat(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      if (!active || inArena) {
+        s.heat = Math.max(0, s.heat - deltaSeconds / 3);
+        return;
+      }
+      const shaded = this.c.world.terrain.platforms.some(platform => !platform.isGone
+        && player.x > platform.left - 0.1 && player.x < platform.right + 0.1
+        && platform.top > player.y + 1.4 && platform.top < player.y + 7);
+      s.heat = clamp(s.heat + (shaded ? -deltaSeconds / 2.5 : deltaSeconds / entry.seconds), 0, 1);
+      if (s.heat >= 1) {
+        this.c.world.levelPhysics.speedScale *= 0.55;
+        if (Math.random() < deltaSeconds * 4) this.c.particles.burst(player.x, player.y + player.height, 1, '#ffb347', 0.4, 0.6);
+        if (!s.warned) {
+          s.warned = true;
+          this.c.say('TOO HOT! FIND SHADE!', player.x, player.y + 2.2, '#ffb347');
+        }
+      } else if (s.heat < 0.6) {
+        s.warned = false;
+      }
+    }
+
+    /** Standing still on soft ground: he sinks, then loses a heart and scrambles out. */
+    update_sinkingSand(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      const surface = player.groundSurface;
+      const still = active && !inArena && player.isGrounded && surface && surface.isGround && Math.abs(player.velocityX) < 0.4;
+      if (!still) {
+        s.sinkSeconds = Math.max(0, s.sinkSeconds - deltaSeconds * 2);
+        return;
+      }
+      s.sinkSeconds += deltaSeconds;
+      if (Math.random() < deltaSeconds * 12) this.c.particles.burst(player.x + randomBetween(-0.3, 0.3), player.y + 0.05, 1, '#e3c16f', 0.5, 0.4);
+      if (s.sinkSeconds > entry.seconds * 0.5 && !s.sinkWarned) {
+        s.sinkWarned = true;
+        this.c.say('SINKING!', player.x, player.y + 2, '#e3c16f');
+      }
+      if (s.sinkSeconds >= entry.seconds) {
+        s.sinkSeconds = 0;
+        s.sinkWarned = false;
+        player.takeDamage(1, player.x - player.facing);
+        this.c.particles.burst(player.x, player.y, 18, '#e3c16f', 1.4, 0.6);
+      }
+    }
+
+    update_fireballs(entry, deltaSeconds, player, where) {
+      this.rain(entry, deltaSeconds, player, where, 'fireballsTimer', {});
+    }
+
+    update_asteroids(entry, deltaSeconds, player, where) {
+      this.rain(entry, deltaSeconds, player, where, 'asteroidsTimer', { trail: ['#d8d0c8', '#9a948c', '#6a645c'], tint: 0xb0a898 });
+    }
+
+    /** Fireballs or asteroids raining down near him, with a mark where each one lands. */
+    rain(entry, deltaSeconds, player, { inArena, active }, timerKey, style) {
+      if (!active || inArena) return;
+      this.state[timerKey] -= deltaSeconds;
+      if (this.state[timerKey] > 0) return;
+      this.state[timerKey] = entry.interval * randomBetween(0.7, 1.3) * Forest.Difficulty.current.spawnIntervalScale;
+      const headingX = player.x + player.velocityX * 1.5;
+      const targetX = Math.random() < 0.35 ? headingX + randomBetween(-1, 1) : player.x + randomBetween(-4, 8);
+      const { camera } = this.c;
+      this.c.world.projectiles.launchFireball(targetX + randomBetween(-3, 3), camera.position.y + camera.top + 1, targetX, GROUND_Y + 0.3,
+        1.5, 1, { marker: '#ff3b3b', ...style });
+      Sfx.skyWhistle();
+    }
+
+    /** Underwater: slow and floaty, with bubbles; the bowl cracks with every hit and then leaks. */
+    update_underwater(entry, deltaSeconds, player, { active }) {
+      const s = this.state;
+      s.bubbleTimer -= deltaSeconds;
+      if (s.bubbleTimer <= 0 && active) {
+        s.bubbleTimer = randomBetween(0.3, 0.9);
+        this.c.particles.burst(player.x + player.facing * 0.2, player.y + player.height * 0.95, 1, '#bfeaff', 0.3, 1.2);
+      }
+      if (!s.leaking) return;
+      this.loseAir(entry, deltaSeconds, player, { heartEvery: 20 });
+    }
+
+    update_airTimer(entry, deltaSeconds, player, { inArena, active }) {
+      // Reaching the boss in time is what counts: the clock stops in the arena
+      if (inArena || !active) return;
+      this.loseAir(entry, deltaSeconds, player, entry);
+    }
+
+    loseAir(entry, deltaSeconds, player, { heartEvery }) {
+      const s = this.state;
+      if (s.air > 0) {
+        s.air = Math.max(0, s.air - deltaSeconds);
+        if (s.air === 0) {
+          s.heartTimer = heartEvery;
+          this.c.say('OUT OF AIR!', player.x, player.y + 2.2, '#9ad0ff');
+          player.takeDamage(1, player.x - player.facing);
+        }
+        return;
+      }
+      s.heartTimer = (s.heartTimer ?? heartEvery) - deltaSeconds;
+      if (s.heartTimer <= 0) {
+        s.heartTimer = heartEvery;
+        player.takeDamage(1, player.x - player.facing);
+      }
+    }
+
+    /** He was hurt: underwater, his bowl cracks (and leaks after enough cracks). */
+    onPlayerHurt(player) {
+      const entry = this.get('underwater');
+      if (!entry || this.state.leaking) return;
+      this.state.cracks++;
+      this.c.say(`CRACK! (${this.state.cracks}/${entry.cracks})`, player.x, player.y + 2.2, '#bfeaff');
+      if (this.state.cracks >= entry.cracks) {
+        this.state.leaking = true;
+        this.c.say('THE BOWL IS LEAKING!', player.x, player.y + 2.6, '#ff5a5a');
+      }
+    }
+
+    /** How cracked the air bowl is (0 to 1), for how it's drawn. */
+    get bowlCracks() {
+      const entry = this.get('underwater');
+      return entry ? Math.min(1, this.state.cracks / Math.max(1, entry.cracks)) : 0;
+    }
+
+    update_hallucination(entry) {
+      document.body.style.setProperty('--wobble-phase', String(Math.sin(this.time * 1.3) * entry.strength));
+    }
+
+    /** Every now and then he's snapped back to where he was a couple of seconds ago. */
+    update_glitch(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      if (!entry.skip || !active || inArena) return;
+      s.trail.push({ time: this.time, x: player.x, y: player.y, grounded: player.isGrounded });
+      while (s.trail.length && s.trail[0].time < this.time - 3) s.trail.shift();
+      s.skipTimer -= deltaSeconds;
+      if (s.skipTimer > 0) return;
+      s.skipTimer = entry.skip * randomBetween(0.8, 1.2);
+      const back = s.trail.find(point => point.grounded && this.time - point.time >= 2 && this.time - point.time <= 3);
+      if (!back) return;
+      this.c.particles.burst(player.x, player.y + 0.7, 16, '#b38bff', 1.3, 0.5);
+      player.x = back.x;
+      player.y = back.y;
+      player.velocityX = 0;
+      player.velocityY = 0;
+      this.c.particles.burst(player.x, player.y + 0.7, 16, '#6af0ff', 1.3, 0.5);
+      this.c.say('...WAIT, AGAIN?', player.x, player.y + 2.2, '#b38bff');
+      document.body.classList.remove('time-skip');
+      void document.body.offsetWidth;
+      document.body.classList.add('time-skip');
+      s.trail = [];
+    }
+
+    update_reversed(entry, deltaSeconds, player, { inArena, active }) {
+      if (!active || inArena) return;
+      this.state.reverseTimer -= deltaSeconds;
+      if (this.state.reverseTimer > 0) return;
+      this.state.reverseTimer = entry.interval;
+      player.makeDizzy(entry.seconds);
+      this.c.say('LEFT IS RIGHT!', player.x, player.y + 2.2, '#ff7ad9');
+    }
+
+    /** Robot birds dive at him and fly off with something; hit one before it's gone to get it back. */
+    update_thieves(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      if (active && !inArena) {
+        s.thiefTimer -= deltaSeconds;
+        if (s.thiefTimer <= 0) {
+          s.thiefTimer = entry.interval * randomBetween(0.8, 1.2);
+          const { camera } = this.c;
+          const mesh = this.addMesh('robobird', 1.3, 0.45);
+          const fromX = camera.position.x + camera.right + 1;
+          const fromY = camera.position.y + camera.top - 1;
+          mesh.position.set(fromX, fromY, 0.45);
+          s.thieves.push({ mesh, x: fromX, y: fromY, phase: 'dive', loot: null, age: 0 });
+          Sfx.swoopScreech();
+        }
+      }
+      for (let i = s.thieves.length - 1; i >= 0; i--) {
+        const thief = s.thieves[i];
+        thief.age += deltaSeconds;
+        if (thief.phase === 'dive') {
+          const targetX = player.x;
+          const targetY = player.y + player.height * 0.6;
+          const dx = targetX - thief.x;
+          const dy = targetY - thief.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          const speed = 9;
+          thief.x += (dx / distance) * speed * deltaSeconds;
+          thief.y += (dy / distance) * speed * deltaSeconds;
+          if (distance < 0.6 && active) {
+            thief.loot = this.c.steal();
+            thief.phase = 'flee';
+            this.c.say(thief.loot ? `STOLEN: ${thief.loot.toUpperCase()}!` : 'NOTHING TO STEAL!', player.x, player.y + 2.2, '#ff5a5a');
+            Sfx.wingFlutter();
+          } else if (thief.age > 4) {
+            thief.phase = 'flee';
+          }
+        } else {
+          thief.x += 4 * deltaSeconds;
+          thief.y += 3.5 * deltaSeconds;
+        }
+        thief.mesh.position.set(thief.x, thief.y, 0.45);
+        thief.mesh.scale.x = thief.phase === 'flee' ? -1 : 1;
+        if (thief.phase === 'flee' && thief.y > this.c.camera.position.y + this.c.camera.top + 2) {
+          this.dropMesh(thief.mesh);
+          s.thieves.splice(i, 1);
+        }
+      }
+    }
+
+    /** The sword: a robot bird struck gives back what it took. @returns {number} how many were hit */
+    hitInArea(area) {
+      const thieves = this.state.thieves || [];
+      let hits = 0;
+      for (let i = thieves.length - 1; i >= 0; i--) {
+        const thief = thieves[i];
+        if (Math.abs(thief.x - area.centerX) > area.halfWidth + 0.4 || Math.abs(thief.y - area.centerY) > area.halfHeight + 0.4) continue;
+        hits++;
+        this.c.particles.burst(thief.x, thief.y, 16, '#c8d2e0', 1.4, 0.5);
+        this.c.effects.shatterCanvas(Forest.QuestArt.canvas('robobird'), thief.x, thief.y, PIXEL_SCALE * 1.3);
+        Sfx.crateBreak();
+        if (thief.loot) {
+          this.c.giveBack(thief.loot);
+          this.c.say(`GOT IT BACK!`, thief.x, thief.y + 0.8, '#9aff9a');
+        }
+        this.dropMesh(thief.mesh);
+        thieves.splice(i, 1);
+      }
+      return hits;
+    }
+
+    /** Spotlights sweep the deck; caught in one, a ghost copy of a foe drops in to fight him. */
+    update_spotlights(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      const { camera } = this.c;
+      if (active && !inArena) {
+        s.spotTimer -= deltaSeconds;
+        if (s.spotTimer <= 0) {
+          s.spotTimer = entry.interval * randomBetween(0.8, 1.2);
+          const direction = Math.random() < 0.5 ? -1 : 1;
+          const mesh = this.addMesh('camera', 1.4, 0.46);
+          const beam = this.makeBeamMesh();
+          const x = player.x + direction * -4;
+          s.spots.push({ mesh, beam, x, direction, age: 0, caught: false, topY: camera.position.y + camera.top - 0.8 });
+          Sfx.timerTick();
+        }
+      }
+      for (let i = s.spots.length - 1; i >= 0; i--) {
+        const spot = s.spots[i];
+        spot.age += deltaSeconds;
+        spot.x += spot.direction * 2.6 * deltaSeconds;
+        const floorY = player.y;
+        spot.mesh.position.set(spot.x, spot.topY, 0.46);
+        spot.mesh.scale.x = spot.direction;
+        const height = spot.topY - floorY;
+        spot.beam.position.set(spot.x, floorY + height / 2, 0.44);
+        spot.beam.scale.set(1.6, Math.max(0.5, height), 1);
+        spot.beam.material.opacity = 0.18 + Math.sin(this.time * 20) * 0.04;
+        if (!spot.caught && active && Math.abs(player.x - spot.x) < 0.8) {
+          spot.caught = true;
+          spot.beam.material.color.setHex(0xff3b3b);
+          this.c.say('REPLAY!', player.x, player.y + 2.2, '#ff3b3b');
+          this.c.spawnGhost(player.x + spot.direction * 3);
+          Sfx.newSpecies();
+        }
+        if (spot.age > 6) {
+          this.dropMesh(spot.mesh);
+          this.dropMesh(spot.beam);
+          s.spots.splice(i, 1);
+        }
+      }
+    }
+
+    makeBeamMesh() {
+      const geometry = new THREE.PlaneGeometry(1, 1);
+      const material = new THREE.MeshBasicMaterial({ color: 0xfff6b0, transparent: true, opacity: 0.2, depthWrite: false });
+      const mesh = new THREE.Mesh(geometry, material);
+      this.c.scene.add(mesh);
+      return mesh;
+    }
+
+    /** The old film blinks to black now and then. */
+    update_silentFilm(entry, deltaSeconds) {
+      const s = this.state;
+      s.flickerTimer -= deltaSeconds;
+      if (!s.flicker) return;
+      const { element, context } = s.flicker;
+      if (element.width !== window.innerWidth || element.height !== window.innerHeight) {
+        element.width = window.innerWidth;
+        element.height = window.innerHeight;
+      }
+      context.clearRect(0, 0, element.width, element.height);
+      if (s.flickerTimer <= 0) {
+        s.flickerTimer = entry.interval * randomBetween(0.7, 1.3);
+        s.blackout = 0.35;
+      }
+      if (s.blackout > 0) {
+        s.blackout -= deltaSeconds;
+        context.fillStyle = 'rgba(0,0,0,0.92)';
+        context.fillRect(0, 0, element.width, element.height);
+      }
+    }
+
+    /** A giant spatula sweeps along just above the floor: jump it! */
+    update_spatula(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      const { camera } = this.c;
+      if (active && !inArena) {
+        s.spatulaTimer -= deltaSeconds;
+        if (s.spatulaTimer <= 0) {
+          s.spatulaTimer = entry.interval * randomBetween(0.8, 1.2);
+          const mesh = this.addMesh('spatula', 3, 0.47);
+          const x = camera.position.x + camera.right + 4;
+          const y = player.isGrounded ? player.y + 0.35 : this.c.world.terrain.groundTopAt(player.x) + 0.35;
+          mesh.position.set(x, Number.isFinite(y) ? y : player.y + 0.35, 0.47);
+          s.spatulas.push({ mesh, x, y: mesh.position.y, warn: 0.9, hit: false });
+          this.c.say('SPATULA! JUMP!', player.x, player.y + 2.4, '#ffd84a');
+          Sfx.trapWhoosh();
+        }
+      }
+      for (let i = s.spatulas.length - 1; i >= 0; i--) {
+        const spatula = s.spatulas[i];
+        if (spatula.warn > 0) {
+          spatula.warn -= deltaSeconds;
+          continue;
+        }
+        spatula.x -= 14 * deltaSeconds;
+        spatula.mesh.position.x = spatula.x;
+        const halfLength = (31 * PIXEL_SCALE * 3) / 2;
+        if (!spatula.hit && active && Math.abs(player.x - spatula.x) < halfLength && player.y < spatula.y + 0.25) {
+          spatula.hit = true;
+          player.takeDamage(1, spatula.x + halfLength);
+        }
+        if (spatula.x < camera.position.x + camera.left - 6) {
+          this.dropMesh(spatula.mesh);
+          s.spatulas.splice(i, 1);
+        }
+      }
+    }
+
+    /** The bass drops: a shockwave throws him backwards (unless he's in the air). */
+    update_bassDrop(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      if (!active || inArena) return;
+      s.bassTimer -= deltaSeconds;
+      if (s.bassTimer <= 1.2 && !s.bassWarned) {
+        s.bassWarned = true;
+        this.c.say('BASS DROP INCOMING!', player.x, player.y + 2.4, '#ff7ad9');
+      }
+      if (s.bassTimer > 0) return;
+      s.bassTimer = entry.interval * randomBetween(0.85, 1.15);
+      s.bassWarned = false;
+      this.c.effects.spawnRing({ color: '#ff7ad9', x: player.x, y: player.y + 0.4, fromScale: 0.5, toScale: 9, lifetime: 0.5 });
+      Sfx.slamImpact();
+      if (player.isGrounded) this.shove = -player.facing * 9;
+    }
+
+    // ==========================================
+    // The meters on screen (heat, air)
+    // ==========================================
+    updateMeters(player) {
+      const s = this.state;
+      const rows = [];
+      if (this.get('heat') && s.heat > 0.02) rows.push({ label: '🔥', value: s.heat, color: s.heat >= 1 ? '#ff4a2a' : '#ffb347' });
+      const air = this.get('airTimer') || (this.get('underwater') && s.leaking ? this.get('underwater') : null);
+      if (air) rows.push({ label: '🫧', value: s.air / air.seconds, color: s.air > air.seconds * 0.25 ? '#9ad0ff' : '#ff5a5a', text: `${Math.ceil(s.air)}s` });
+      if (!rows.length) {
+        if (this.meterElement) this.meterElement.hidden = true;
+        return;
+      }
+      if (!this.meterElement) {
+        this.meterElement = document.createElement('div');
+        this.meterElement.className = 'impediment-meters';
+        document.body.append(this.meterElement);
+      }
+      this.meterElement.hidden = false;
+      const html = rows.map(row => `<div class="meter"><span>${row.label}</span><b style="width:${Math.round(clamp(row.value, 0, 1) * 100)}%;background:${row.color}"></b>${row.text ? `<i>${row.text}</i>` : ''}</div>`).join('');
+      if (html !== this.lastMeters) {
+        this.lastMeters = html;
+        this.meterElement.innerHTML = html;
+      }
+      void player;
+    }
+
+    dispose() {
+      this.list.forEach(entry => this.stop(entry));
+      this.lamps.forEach(lamp => removeMesh(this.c.scene, lamp.mesh, { disposeGeometry: true }));
+      if (this.lampSprite) this.lampSprite.texture.dispose();
+      this.lamps = [];
+      if (this.meterElement) this.meterElement.remove();
+      document.body.classList.remove('hallucinating', 'time-skip');
+      const physics = this.c.world.levelPhysics;
+      if (physics) physics.speedScale = 1;
+    }
+  }
+
+  Impediments.KINDS = KINDS;
+  Impediments.STOPPABLE = STOPPABLE;
+  Impediments.toScreen = toScreen;
+  Forest.Impediments = Impediments;
+})(window.Forest);

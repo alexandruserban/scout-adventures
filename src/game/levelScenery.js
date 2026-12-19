@@ -333,6 +333,9 @@
         if (surface.crumbleState === 'shaking') {
           x += Math.sin(seconds * 70) * CRUMBLE_SHAKE;
           y -= seconds * 0.1;
+        } else if (surface.crumbleState === 'blink') {
+          // A glitching ledge: a faint flicker where it was
+          opacity = Math.floor(seconds * 18) % 2 ? 0.28 : 0.08;
         } else if (surface.crumbleState === 'fallen') {
           y -= 0.05 + 0.5 * CRUMBLE_FALL_GRAVITY * seconds * seconds;
           opacity = Math.max(0, 1 - seconds / CRUMBLE_FADE_SECONDS);
@@ -424,7 +427,7 @@
       this.shiftedSurfaces.push({ left: x, right: x + width, top: y, shift: this.depthShift + (this.stackShift || 0) });
       if (bouncy && surface && !surface.isCrumbly) this.bouncyMeshes.push({ mesh, surface, offsetY, restY: mesh.position.y, heightUnits });
       // (a moving ledge that also crumbles crumbles wherever it has got to)
-      if (surface && surface.isCrumbly) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y, offsetY });
+      if (surface && (surface.isCrumbly || surface.flicker)) this.crumblingMeshes.push({ mesh, surface, restX: mesh.position.x, restY: mesh.position.y, offsetY });
       else if (surface && surface.move) this.movingMeshes.push({ mesh, surface, offsetY });
     }
 

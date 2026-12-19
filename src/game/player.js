@@ -277,6 +277,13 @@
         return;
       }
 
+      // Stuck in caramel: no jumping off sticky ground
+      if (this.isGrounded && this.groundSurface && this.groundSurface.isSticky) {
+        this.particles.burst(this.x, this.y + 0.1, 6, '#c8741e', 0.6, 0.4);
+        this.setSquash(1.15, 0.85);
+        if (this.events.onStuckInPlace) this.events.onStuckInPlace();
+        return;
+      }
       if (this.isGrounded || this.coyoteSeconds > 0) {
         this.jumpFromGround();
       } else if (this.jumpsRemaining > 0) {
@@ -485,6 +492,9 @@
       const xBeforeMove = this.x;
       this.updateState(deltaSeconds);
       this.updateStuck(deltaSeconds, xBeforeMove);
+      // Some domes slow him down (the heat, the water): only part of this frame's sideways move happens
+      const speedScale = this.physics.speedScale;
+      if (speedScale && speedScale !== 1 && !this.isDefeated) this.x = xBeforeMove + (this.x - xBeforeMove) * speedScale;
 
       this.x = clamp(this.x, this.minX, this.maxX);
       this.stopAtWalls(xAtStart);

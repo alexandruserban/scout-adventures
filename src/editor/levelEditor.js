@@ -57,6 +57,7 @@
   const levelSelect = document.getElementById('level-select');
   const enemyKindSelect = document.getElementById('enemy-kind');
   const trapKindSelect = document.getElementById('trap-kind');
+  const questItemSelect = document.getElementById('quest-item');
   const snapSelect = document.getElementById('snap');
   const propertiesElement = document.getElementById('properties');
   const levelTitle = document.getElementById('level-title');
@@ -244,7 +245,8 @@
   const LISTS = {
     ground: 'ground', platform: 'platforms', coin: 'coins', heart: 'heartSpots',
     enemy: 'enemies', spike: 'traps', special: 'specialTraps', egg: 'eggs', sign: 'signs',
-    switch: 'switches', door: 'doors', block: 'blocks', native: 'natives'
+    switch: 'switches', door: 'doors', block: 'blocks', native: 'natives',
+    quest: 'questItems', lamp: 'lamps'
   };
   /** The piece types that stack (a later one covers an older one, see Levels.stackOrder), by their list. */
   const STACK_TYPES = { signs: 'sign', platforms: 'platform', switches: 'switch', doors: 'door' };
@@ -260,11 +262,12 @@
   }
 
   /** Pieces that stand on the ledge or ground under them (dropped onto it when let go of). */
-  const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block', 'native'];
+  const STANDS = ['special', 'egg', 'sign', 'switch', 'door', 'block', 'native', 'lamp'];
   const NAMES = {
     ground: 'Ground', platform: 'Ledge', coin: 'Coin', heart: 'Heart', enemy: 'Monster', spike: 'Spikes',
     special: 'Trap', egg: 'Alien egg', sign: 'Message board', native: 'Native',
-    switch: 'Switch', door: 'Gate', block: 'Crate', arena: 'Boss arena', start: 'Start'
+    switch: 'Switch', door: 'Gate', block: 'Crate', arena: 'Boss arena', start: 'Start',
+    quest: 'Quest item', lamp: 'Lamp'
   };
 
   function listOf(type) {
@@ -463,6 +466,8 @@
         return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
       case 'native': return { left: item.x - 0.4, right: item.x + 0.4, bottom: trapTop(item), top: trapTop(item) + 1.45 };
+      case 'quest': return { left: item.x - 0.35, right: item.x + 0.35, bottom: item.y - 0.35, top: item.y + 0.35 };
+      case 'lamp': return { left: item.x - 0.3, right: item.x + 0.3, bottom: trapTop(item), top: trapTop(item) + 1.1 };
       case 'sign': {
         const size = signSize(item);
         return { left: item.x - size.width / 2, right: item.x + size.width / 2, bottom: trapTop(item), top: trapTop(item) + size.height };
@@ -479,7 +484,7 @@
   /** What's under a world point: the small things always in front first, then the stack from the front. */
   function hitTest(x, y) {
     const inside = box => box && x >= box.left && x <= box.right && y >= box.bottom && y <= box.top;
-    const order = ['coin', 'heart', 'switch', 'enemy', 'native', 'egg', 'block', 'special', 'spike'];
+    const order = ['coin', 'quest', 'heart', 'lamp', 'switch', 'enemy', 'native', 'egg', 'block', 'special', 'spike'];
     for (const type of order) {
       const list = listOf(type);
       for (let i = list.length - 1; i >= 0; i--) {
@@ -634,7 +639,10 @@
         return;
       }
       rect(left, Math.min(0, h) - EARTH_DEPTH, right, h, '#5a3a22');
-      rect(left, h - 0.18, right, h, '#4fa354');
+      // Sticky (caramel) ground: no jumping off it (see Forest.Impediments caramel)
+      const sticky = Boolean(segment[3] && segment[3].sticky);
+      rect(left, h - 0.18, right, h, sticky ? '#d99a3a' : '#4fa354');
+      if (sticky) text('STICKY', (left + right) / 2, h + 0.2, '#ffcf8a', 'center', 10);
     });
   }
 
@@ -684,6 +692,9 @@
     if (platform.crumble) fill = '#d8884a';
     if (platform.bouncy) fill = BOUNCE_COLORS[(platform.bounce || 1) - 1] || BOUNCE_COLORS[0];
     drawLedgeBody(platform, platform.x, platform.y, fill);
+    // Story ledges: fake (a hallucination), glitching or shattering on the beat (see Forest.Impediments)
+    const story = ['fake', 'glitch', 'shatter'].filter(key => platform[key]);
+    if (story.length) text(story.join(' + ').toUpperCase(), platform.x + platform.width / 2, platform.y + 0.35, '#ff9af0', 'center', 10);
     if (platform.bouncy && platform.bounce > 1) text(`x${platform.bounce}`, platform.x + platform.width / 2, platform.y + 0.15, fill, 'center', Math.max(9, state.zoom * 0.4));
     if (platform.move) {
       const { dx = 0, dy = 0, rise } = platform.move;
@@ -741,6 +752,24 @@
       context.fill();
     });
     (lv.natives || []).forEach((native, index) => drawNative(native, index));
+    // The story's pieces: lamps for dark domes, and the quest's items (see Forest.Quests)
+    context.imageSmoothingEnabled = false;
+    (lv.lamps || []).forEach(lamp => {
+      const top = trapTop(lamp);
+      drawDropLine(lamp.x, top);
+      const picture = Forest.QuestArt.canvas('lamp');
+      const unit = (state.zoom / 16) * 1.3;
+      context.drawImage(picture, toScreenX(lamp.x) - (picture.width * unit) / 2, toScreenY(top) - picture.height * unit, picture.width * unit, picture.height * unit);
+    });
+    const quest = lv.quest || {};
+    (lv.questItems || []).forEach(spot => {
+      const key = spot.item || quest.item || (quest.kind === 'rescue' ? 'kiss' : 'spice');
+      const picture = Forest.QuestArt.canvas(key);
+      const h = 0.6 * state.zoom;
+      const w = (picture.width / picture.height) * h;
+      context.drawImage(picture, toScreenX(spot.x) - w / 2, toScreenY(spot.y) - h / 2, w, h);
+      if (!lv.quest) text('no quest!', spot.x, spot.y + 0.5, '#ff5a5a', 'center', 10);
+    });
     const isMet = monsterMet();
     (lv.enemies || []).forEach(enemy => {
       const top = enemyTop(enemy);
@@ -1009,11 +1038,20 @@
           else delete options.walkThrough;
           if (Object.keys(options).length) item[3] = options;
           else item.length = 3;
+        })),
+        // Caramel: the boy can't jump while standing on it (the Candy Factory)
+        field('sticky', checkbox(Boolean(item[3] && item[3].sticky), checked => {
+          item[2] = item[2] || 0;
+          const options = { ...(item[3] || {}) };
+          if (checked) options.sticky = true;
+          else delete options.sticky;
+          if (Object.keys(options).length) item[3] = options;
+          else item.length = 3;
         }))
       );
       const hint = document.createElement('div');
       hint.className = 'hint';
-      hint.textContent = 'Walk through: only the top is solid; you can go in through its sides.';
+      hint.textContent = 'Walk through: only the top is solid; you can go in through its sides. Sticky: no jumping while standing on it.';
       propertiesElement.append(hint);
     } else if (type === 'start') {
       propertiesElement.append(
@@ -1054,10 +1092,14 @@
         propertiesElement.append(field('trap', select));
       }
       if (type === 'sign') propertiesElement.append(...signFields(item));
-      if (type === 'native') propertiesElement.append(...nativeFields(item, state.selection.index));
+      if (type === 'native') propertiesElement.append(...nativeFields(item, state.selection.index), ...nativeQuestFields(item));
+      if (type === 'quest') propertiesElement.append(...questItemFields(item));
+      if (type === 'lamp') propertiesElement.append(hintElement('Lights up a dark dome (the Darkness impediment): the boy sees around it.'));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'native' && ['name', 'says', 'lines', 'tribe', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
+        if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
+        if (type === 'quest' && key === 'item') return;
+        if (type === 'platform' && ['fake', 'glitch', 'shatter'].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
         if (['switch', 'door', 'block'].includes(type) && key !== 'x' && key !== 'y') return;
         if (type === 'special' && key === 'kind') return;
@@ -1138,6 +1180,14 @@
         ['bouncy', 'crumble'].filter(key => item[key] === undefined && !item.island).forEach(key => {
           propertiesElement.append(field(key, checkbox(false, checked => { item[key] = checked; })));
         });
+        // The story's ledges (see Forest.Impediments): fake ones the boy falls through, ones that
+        // glitch in and out, ones that shatter on the beat
+        [['fake', 'fake (falls through)'], ['glitch', 'glitch (blinks out)'], ['shatter', 'shatter (on the beat)']].forEach(([key, label]) => {
+          propertiesElement.append(field(label, checkbox(item[key], checked => {
+            if (checked) item[key] = true;
+            else delete item[key];
+          })));
+        });
         if (!item.move) {
           const button = document.createElement('button');
           button.textContent = 'Make it move';
@@ -1151,7 +1201,7 @@
         }
       }
     }
-    if (LISTS[type]) propertiesElement.append(...depthFields(type, item, state.selection.index));
+    if (LISTS[type] && type !== 'quest' && type !== 'lamp') propertiesElement.append(...depthFields(type, item, state.selection.index));
     if (stacksType(type) && !(type === 'switch' && item.kind === 'button') && !(type === 'platform' && item.island && theme().theme === 'treetops')) {
       propertiesElement.append(stackButtons([state.selection]));
     }
@@ -1404,6 +1454,7 @@
     refreshClipboardButtons();
     refreshLevelPanel();
     refreshStoryPanel();
+    refreshQuestPanel();
     refreshProperties();
     refreshStatus();
     draw();
@@ -1524,6 +1575,268 @@
     context.drawImage(picture, toScreenX(native.x) - w / 2, toScreenY(top) - h + unit, w, h);
     const label = native.name ? String(native.name).toUpperCase() : Forest.Natives.nameOf(native.tribe || level().world, index);
     text((native.says || (Array.isArray(native.lines) && native.lines.length)) ? `${label} 💬` : label, native.x, top + 1.75, '#ffe9a8', 'center', 10);
+    // Part of the quest (⭐), and trapped in earth until the sword frees it
+    if (native.trapped) rect(native.x - 0.45, top, native.x + 0.45, top + 1.2, 'rgba(110, 72, 40, 0.55)', '#a77a52');
+    if (native.quest) text(native.trapped ? '⭐ TRAPPED' : '⭐ QUEST', native.x, top + 2.1, '#ffd84a', 'center', 10);
+  }
+
+  function hintElement(textContent) {
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = textContent;
+    return hint;
+  }
+
+  /** A native's part in the quest: one to find (or free from the earth it's trapped in). */
+  function nativeQuestFields(item) {
+    const toggle = (key, label) => field(label, checkbox(item[key], checked => {
+      if (checked) item[key] = true;
+      else delete item[key];
+    }));
+    return [
+      toggle('quest', '⭐ quest native'),
+      toggle('trapped', 'trapped in earth'),
+      hintElement('Quest native: counts for a Rescue quest when the boy reaches it. Trapped: stuck in a block of earth until the sword breaks it (3 hits).')
+    ];
+  }
+
+  /** The picture of the quest item a dropdown offers ("the quest's" first). */
+  function fillQuestItems(select, value, { usualLabel = "the quest's" } = {}) {
+    select.innerHTML = '';
+    select.add(new Option(usualLabel, ''));
+    Object.entries(Forest.QuestArt.ITEMS).forEach(([key, art]) => select.add(new Option(`${art.name} (${art.use})`, key)));
+    select.value = value && Forest.QuestArt.ITEMS[value] ? value : '';
+  }
+
+  /** A quest item's panel: which picture it has (the quest's unless set). */
+  function questItemFields(item) {
+    const select = document.createElement('select');
+    fillQuestItems(select, item.item);
+    select.addEventListener('change', () => edit(() => {
+      if (select.value) item.item = select.value;
+      else delete item.item;
+    }));
+    const quest = level().quest;
+    return [
+      field('picture', select),
+      hintElement(quest
+        ? `Part of this level's ${quest.kind} quest (set in the Quest panel below).`
+        : 'This level has no quest yet: pick one in the Quest panel below, or it does nothing.')
+    ];
+  }
+
+  // ==========================================
+  // The level's quest, impediments, the boy's look and what's said (see Forest.Quests,
+  // Forest.Impediments, Forest.HeroLook, Forest.SpeechBubbles, Forest.Cutscene)
+  // ==========================================
+  const questPanel = document.getElementById('quest-panel');
+  const QUEST_KINDS = {
+    collect: 'Collect: pick up the quest items',
+    rescue: 'Rescue: reach every ⭐ quest native',
+    hit: 'Strike: hit the quest items with the sword',
+    catch: 'Catch: falling pieces before they land',
+    pacifist: 'Harm none: never defeat one creature kind',
+    chase: 'Chase: follow the Pixie Queen, pick up her drops'
+  };
+  /** The story moments that get speech bubbles, in the order they come. */
+  const SPEECH_MOMENTS = [
+    ['arrival', 'Arriving (start of the level)'],
+    ['goBack', 'Trying to walk back out (left edge)'],
+    ['questDone', 'Quest done'],
+    ['arena', 'Entering the boss arena'],
+    ['bossDefeated', 'Boss defeated'],
+    ['portal', 'From inside the portal (an echo)']
+  ];
+
+  function panelLabel(textContent) {
+    const label = document.createElement('div');
+    label.className = 'story-label';
+    label.textContent = textContent;
+    return label;
+  }
+
+  /** A text box of lines, one per row, kept in level()[key] (or level()[key][sub]); empty removes it. */
+  function linesBox(lines, rows, placeholder, onLines) {
+    const box = document.createElement('textarea');
+    box.className = 'story-text';
+    box.rows = rows;
+    box.placeholder = placeholder;
+    box.value = (Array.isArray(lines) ? lines : lines ? [lines] : []).join('\n');
+    box.addEventListener('change', () => {
+      const list = box.value.split('\n').map(line => line.trim()).filter(Boolean);
+      edit(() => onLines(list));
+    });
+    return box;
+  }
+
+  function refreshQuestPanel() {
+    if (!questPanel || !level()) return;
+    // Don't rebuild under the typing hand
+    if (questPanel.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+    questPanel.innerHTML = '';
+    const lv = level();
+
+    // --- The quest
+    questPanel.append(panelLabel('Quest (bonus points when the guardian falls, if done)'));
+    const kind = document.createElement('select');
+    kind.add(new Option('none', ''));
+    Object.entries(QUEST_KINDS).forEach(([id, label]) => kind.add(new Option(label, id)));
+    kind.value = lv.quest ? lv.quest.kind : '';
+    kind.addEventListener('change', () => edit(() => {
+      if (!kind.value) delete lv.quest;
+      else lv.quest = { ...(lv.quest || {}), kind: kind.value };
+      // Harm none needs a creature: the world's own to start with
+      if (lv.quest && lv.quest.kind === 'pacifist' && !lv.quest.creature) lv.quest.creature = enemyKinds()[0];
+    }));
+    questPanel.append(field('kind', kind));
+    if (lv.quest) {
+      const quest = lv.quest;
+      const setOrDrop = (key, value) => {
+        if (value === '' || value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value))) delete quest[key];
+        else quest[key] = value;
+      };
+      if (quest.kind !== 'pacifist') {
+        const item = document.createElement('select');
+        fillQuestItems(item, quest.item, { usualLabel: quest.kind === 'rescue' ? 'kiss trail (default)' : 'spice bag (default)' });
+        item.addEventListener('change', () => edit(() => setOrDrop('item', item.value)));
+        questPanel.append(field('item', item));
+      }
+      const countInput = document.createElement('input');
+      countInput.type = 'number';
+      countInput.step = '1';
+      countInput.min = '1';
+      countInput.value = Number.isFinite(quest.count) ? String(quest.count) : '';
+      countInput.placeholder = 'all';
+      countInput.addEventListener('change', () => edit(() => setOrDrop('count', countInput.value === '' ? '' : Math.max(1, Math.round(Number(countInput.value))))));
+      if (quest.kind !== 'pacifist') questPanel.append(field('how many', countInput));
+      if (quest.kind === 'catch') {
+        questPanel.append(field('pieces falling', numberInput(quest.total ?? 20, value => setOrDrop('total', Math.max(1, Math.round(value))), 1)));
+      }
+      if (quest.kind === 'pacifist') {
+        const creature = document.createElement('select');
+        enemyKinds().forEach(id => creature.add(new Option(id, id)));
+        if (quest.creature && !enemyKinds().includes(quest.creature)) creature.add(new Option(quest.creature, quest.creature), 0);
+        creature.value = quest.creature || enemyKinds()[0];
+        creature.addEventListener('change', () => edit(() => { quest.creature = creature.value; }));
+        questPanel.append(field('creature', creature));
+      }
+      if (quest.kind === 'chase') {
+        questPanel.append(field('zap every (s)', numberInput(quest.zap ?? 8, value => setOrDrop('zap', Math.max(2, value)), 0.5)));
+      }
+      const title = document.createElement('input');
+      title.type = 'text';
+      title.value = quest.title || '';
+      title.placeholder = 'auto (e.g. "Collect 8 spice bags")';
+      title.addEventListener('change', () => edit(() => setOrDrop('title', title.value.trim())));
+      questPanel.append(field('called', title));
+      const items = (lv.questItems || []).length;
+      const people = (lv.natives || []).filter(native => native.quest).length;
+      const notes = {
+        collect: `${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool).`,
+        hit: `${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool) to strike with the sword.`,
+        rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); quest items are a trail.`,
+        catch: 'Pieces fall ahead of the boy one after another.',
+        pacifist: 'Done as long as no creature of that kind is defeated (it fails on the first one).',
+        chase: `She drops the ${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool) as she runs past them, and vanishes before the arena.`
+      };
+      questPanel.append(hintElement(notes[quest.kind] || ''));
+    }
+
+    // --- Impediments
+    questPanel.append(panelLabel('Impediments'));
+    const list = Array.isArray(lv.impediments) ? lv.impediments : [];
+    const KINDS = Forest.Impediments.KINDS;
+    Object.entries(KINDS).forEach(([id, kindInfo]) => {
+      const entry = list.find(other => other.kind === id);
+      const box = document.createElement('div');
+      box.className = 'impediment';
+      box.append(field(kindInfo.label, checkbox(entry, checked => {
+        if (!Array.isArray(lv.impediments)) lv.impediments = [];
+        if (checked) lv.impediments.push({ kind: id });
+        else lv.impediments = lv.impediments.filter(other => other.kind !== id);
+        if (!lv.impediments.length) delete lv.impediments;
+      })));
+      if (entry) {
+        Object.entries(kindInfo.settings).forEach(([key, [fallback, step, meaning]]) => {
+          box.append(field(`· ${meaning}`, numberInput(entry[key] ?? fallback, value => {
+            if (value === fallback) delete entry[key];
+            else entry[key] = value;
+          }, step)));
+        });
+        if (Forest.Impediments.STOPPABLE.includes(id)) {
+          box.append(field('· stops when the quest is done', checkbox(entry.untilQuest, checked => {
+            if (checked) entry.untilQuest = true;
+            else delete entry.untilQuest;
+          })));
+        }
+      }
+      questPanel.append(box);
+    });
+    const lamps = (lv.lamps || []).length;
+    if (list.some(entry => entry.kind === 'darkness')) questPanel.append(hintElement(`${lamps} lamp${lamps === 1 ? '' : 's'} placed (💡 Lamp tool).`));
+
+    // --- How the boy looks
+    questPanel.append(panelLabel("Scott's look"));
+    const look = lv.look || {};
+    const setLook = (key, value) => {
+      const next = { ...(lv.look || {}) };
+      if (value === undefined || value === null || value === false || value === '') delete next[key];
+      else next[key] = value;
+      if (Object.keys(next).length) lv.look = next;
+      else delete lv.look;
+    };
+    const skinRow = document.createElement('div');
+    skinRow.className = 'depth-row';
+    const skin = document.createElement('input');
+    skin.type = 'color';
+    skin.value = look.skin || '#fcd5b5';
+    skin.addEventListener('change', () => edit(() => setLook('skin', skin.value)));
+    const ownSkin = document.createElement('button');
+    ownSkin.textContent = look.skin ? 'usual ⟲' : 'usual';
+    ownSkin.disabled = !look.skin;
+    ownSkin.addEventListener('click', () => edit(() => setLook('skin', null)));
+    skinRow.append(skin, ownSkin);
+    questPanel.append(field('skin', skinRow));
+    questPanel.append(field('runny nose', checkbox(look.cold, checked => setLook('cold', checked))));
+    if (look.cold) {
+      questPanel.append(field('· sneeze chance %', numberInput(look.sneeze ?? 20, value => setLook('sneeze', value === 20 ? null : Math.max(0, Math.min(100, Math.round(value)))), 5)));
+    }
+    const helmet = document.createElement('select');
+    [['', 'none'], ['space', 'space fishbowl'], ['bubble', 'air bowl (cracks under water)']].forEach(([id, label]) => helmet.add(new Option(label, id)));
+    helmet.value = look.helmet || '';
+    helmet.addEventListener('change', () => edit(() => setLook('helmet', helmet.value)));
+    questPanel.append(field('helmet', helmet));
+    const kisses = document.createElement('select');
+    [['', 'none'], ['true', 'all level'], ['quest', 'once the quest is done']].forEach(([id, label]) => kisses.add(new Option(label, id)));
+    kisses.value = look.kisses === true ? 'true' : look.kisses || '';
+    kisses.addEventListener('change', () => edit(() => setLook('kisses', kisses.value === 'true' ? true : kisses.value)));
+    questPanel.append(field('kiss marks', kisses));
+
+    // --- Speech bubbles
+    questPanel.append(panelLabel('Speech bubbles (one per row)'));
+    questPanel.append(hintElement('A plain row is Scott. "Name: words" is said by the native of that name (or the one he last met). Notes in (brackets) are left out.'));
+    SPEECH_MOMENTS.forEach(([key, label]) => {
+      questPanel.append(panelLabel(label));
+      questPanel.append(linesBox((lv.speech || {})[key], 2, key === 'portal' ? 'e.g. Glad to be out of here.' : 'Nothing said', lines => {
+        const speech = { ...(lv.speech || {}) };
+        if (lines.length) speech[key] = lines;
+        else delete speech[key];
+        if (Object.keys(speech).length) lv.speech = speech;
+        else delete lv.speech;
+      }));
+    });
+
+    // --- A cutscene after the level, and the dome's name sign
+    questPanel.append(panelLabel('Cutscene after the level (one line per row)'));
+    questPanel.append(linesBox(lv.cutscene, 4, 'e.g.\nFAT-V (booming): Who dares...\nScott: Me.\n[Scott raises the sword]', lines => {
+      if (lines.length) lv.cutscene = lines;
+      else delete lv.cutscene;
+    }));
+    questPanel.append(hintElement('"Name (manner): words" or "[what happens]". [..raises the sword..] scans it red; [swoosh] / [flash] flashes white.'));
+    questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
+      if (checked) delete lv.domeSign;
+      else lv.domeSign = false;
+    })));
   }
 
   /** The panel's fields for a native: its name, words of its own and which world's people it is. */
@@ -1738,7 +2051,7 @@
       item.x = atPointer ? snap(x - item.width / 2) : item.x + item.width + 1;
       item.y = standingTopBelow(item.x + item.width / 2, atPointer ? y : trapTop(clipboard.item, clipboard.item.x + item.width / 2) + 0.3);
       delete item.height;
-    } else if (type === 'coin') {
+    } else if (type === 'coin' || type === 'quest') {
       item.x = atPointer ? snap(x) : item.x + 0.7;
       if (atPointer) item.y = snap(y);
     } else if (type === 'heart') {
@@ -1815,7 +2128,7 @@
         moveArena(dx);
       } else {
         item.x += dx;
-        if (['platform', 'coin', 'heart'].includes(type)) item.y += dy;
+        if (['platform', 'coin', 'heart', 'quest'].includes(type)) item.y += dy;
         // A trap or egg hops to the next surface up or down, or stays on its own as it slides along
         if (type === 'special' && trapHangs(item)) {
           item.y = snap(trapTop(item) + dy);
@@ -1860,6 +2173,11 @@
     else if (tool === 'switch') item = { x: snap(x), y: standingTopBelow(x, y), kind: 'lever', color: state.puzzleColor || 'red' };
     else if (tool === 'door') item = { x: snap(x), y: standingTopBelow(x, y), color: state.puzzleColor || 'red' };
     else if (tool === 'block') item = { x: snap(x), y: standingTopBelow(x, y) };
+    else if (tool === 'lamp') item = { x: snap(x), y: standingTopBelow(x, y) };
+    else if (tool === 'quest') {
+      item = { x: snap(x), y: snap(y) };
+      if (questItemSelect.value) item.item = questItemSelect.value;
+    }
     if (!item) return;
     const type = tool;
     edit(() => {
@@ -2021,6 +2339,7 @@
       }
       case 'platform':
       case 'coin':
+      case 'quest':
         item.x = snap(original.x + dx);
         item.y = snap(original.y + dy);
         break;
@@ -2039,6 +2358,7 @@
       case 'sign':
       case 'switch':
       case 'door':
+      case 'lamp':
       case 'block': {
         // It follows the pointer freely; let go and it drops onto the ledge (or ground) below (see dropTrap)
         item.x = snap(original.x + dx);
@@ -2502,6 +2822,7 @@
   document.querySelectorAll('#tools [data-tool]').forEach(button => button.addEventListener('click', () => setTool(button.dataset.tool)));
   enemyKindSelect.addEventListener('change', () => setTool('enemy'));
   trapKindSelect.addEventListener('change', () => setTool('special'));
+  fillQuestItems(questItemSelect, '', { usualLabel: "the quest's item" });
   levelSelect.addEventListener('change', () => goToLevel(Number(levelSelect.value)));
   document.getElementById('btn-prev-level').addEventListener('click', () => goToLevel(state.index - 1));
   document.getElementById('btn-next-level').addEventListener('click', () => goToLevel(state.index + 1));

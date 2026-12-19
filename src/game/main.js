@@ -571,6 +571,12 @@
   function buildLevel(levelData, { hp, maxHp }) {
     clearWorld();
     level = levelData;
+    // The boss arena is at least one screen wide, so the boy can walk right up to the edge of the
+    // locked view (levels are laid out with 22 units of arena and 8 more of ground past it)
+    if (level.boss && level.arena && level.arena.end - level.arena.start < stage.viewWidthUnits) {
+      // (the level is frozen, so this is a copy with the wider arena)
+      level = Object.freeze({ ...level, arena: { ...level.arena, end: level.arena.start + stage.viewWidthUnits } });
+    }
     Forest.Music.setLevel(level.theme); // each world has its own soundtrack
     world.terrain = new Forest.Terrain(level);
     world.terrain.onCrumble = ledge => {
@@ -2245,18 +2251,20 @@
   function refreshScore() {
     if (isTraining) {
       hud.showScore(`🎯 TRAINING: ${waves.remainingFoes} LEFT`);
+      hud.showQuest('');
       return;
     }
     // Coins and monsters out of the level's total (for the perfect-level bonuses), on the main
     // line so they show even on narrow screens (which hide the detail line)
     if (revisit) {
       hud.showScore(`${level.icon} LEVEL ${level.number} &middot; DRY RUN (NOTHING COUNTS)`);
+      hud.showQuest('');
       return;
     }
-    // The level's quest, if it has one: its counter, and what it asks on the detail line
-    const quest = quests && quests.hasQuest ? ` &middot; ${quests.progressText()}` : '';
-    hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}${quest}`,
-      quests && quests.hasQuest ? `QUEST: ${quests.describe()}` : '');
+    hud.showScore(`${level.icon} LEVEL ${level.number} &middot; 🪙 ${levelCoinsPicked}/${level.coins.length} &middot; ⚔ ${levelMonstersDefeated}/${level.enemies.length}`);
+    // The level's quest, if it has one, on its own line below (on the stats line it pushed the
+    // points off the screen on phones)
+    hud.showQuest(quests && quests.hasQuest ? `⭐ ${quests.describe().toUpperCase()} &middot; ${quests.progressText()}` : '');
   }
 
   /** End of a training session, won (everything defeated) or lost (the boy fell). */

@@ -70,6 +70,17 @@
       this.scoreElement.parentElement.style.display = html ? '' : 'none';
     }
 
+    /** The level's quest on its own line under the stats ('' hides it). Cheap to call every frame. */
+    showQuest(html) {
+      if (html === this.lastQuestHtml) return;
+      this.lastQuestHtml = html;
+      const element = document.getElementById('hud-quest');
+      if (!element) return;
+      element.innerHTML = html;
+      element.parentElement.style.display = html ? '' : 'none';
+      document.body.classList.toggle('has-quest', Boolean(html));
+    }
+
     /**
      * Big announcement in the middle of the screen that fades out by itself.
      * @param {object} banner

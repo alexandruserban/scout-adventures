@@ -107,13 +107,26 @@ body.screen-noir .film-overlay {
   left: calc(8px + env(safe-area-inset-left, 0px));
   right: calc(8px + env(safe-area-inset-right, 0px));
   display: flex;
+  flex-direction: column;
   flex-wrap: nowrap;
-  justify-content: space-between;
   align-items: stretch;
   gap: 8px;
   white-space: nowrap;
   pointer-events: none;
   z-index: 20;
+}
+
+/* The quest gets its own line under the stats, only as wide as its text (cut short with … if need be) */
+.hud-card.hud-quest {
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.hud-quest .hud-score {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hud-left {
@@ -1995,4 +2008,12 @@ body.pixie-zap #game-container canvas {
 @keyframes speech-echo-text {
   from { opacity: 0.4; }
   to { opacity: 1; }
+}
+
+/* With the quest line showing under the HUD, the boss bar and the impediment meters move down below it */
+body.has-quest .impediment-meters { top: calc(88px + env(safe-area-inset-top, 0px)); }
+body.has-quest #boss-bar { top: calc(88px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 960px) {
+  body.has-quest .impediment-meters { top: calc(62px + env(safe-area-inset-top, 0px)); }
+  body.has-quest #boss-bar { top: calc(62px + env(safe-area-inset-top, 0px)); }
 }

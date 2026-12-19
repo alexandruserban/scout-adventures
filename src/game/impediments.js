@@ -336,7 +336,11 @@
       const strength = inArena || !active ? 0 : Math.max(0, Math.sin(cycle * Math.PI * 2)) ** 2;
       if (cycle < 0.02) s.gustDirection = Math.random() < 0.5 ? -1 : 1;
       physics.windSpeed = s.gustDirection * strength * 3.2 * entry.strength;
-      if (player.isGrounded) player.x += physics.windSpeed * 0.35 * deltaSeconds;
+      // On the ground a gust only slows him when he walks into it: it never moves him while he stands
+      // still (that looked like a stuck button). In the air it carries him (see Player, windSpeed).
+      if (player.isGrounded && player.velocityX * physics.windSpeed < 0 && Math.abs(player.velocityX) > 0.2) {
+        player.x += physics.windSpeed * 0.35 * deltaSeconds;
+      }
       if (strength > 0.6 && Math.random() < deltaSeconds * 10) {
         this.c.particles.burst(player.x - s.gustDirection * 3, player.y + randomBetween(0.3, 2.5), 1, '#e8f4ff', 1.2, 0.5);
       }
@@ -347,7 +351,8 @@
       const blowing = !inArena && active;
       physics.windSpeed = blowing ? -2.4 * entry.strength : 0;
       // Walking into it is slow going; walking with it is quick
-      if (blowing) player.x -= (player.velocityX > 0.2 ? 1.5 : 0.6) * entry.strength * deltaSeconds;
+      // (only while he walks into it: standing still he stays put, so it never looks like a stuck button)
+      if (blowing && player.velocityX > 0.2) player.x -= 1.5 * entry.strength * deltaSeconds;
       if (this.state.grit) this.state.grit.style.opacity = blowing ? String(Math.min(0.85, 0.55 * entry.strength)) : '0';
     }
 

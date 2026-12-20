@@ -193,6 +193,31 @@
       });
     }
 
+    /**
+     * Clumps knocked off something (dirt off an earth block): a few square chunks thrown up and,
+     * most of them, towards `direction` (1 right, -1 left, 0 either way), falling and bouncing
+     * like the rest of the debris.
+     */
+    spray(x, y, { count = 8, colors = ['#7a5232'], size = 0.1, power = 1, direction = 0, spreadX = 0.5, spreadY = 0.5 } = {}) {
+      for (let i = 0; i < count; i++) {
+        const chunkSize = size * randomBetween(0.6, 1.6);
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const mesh = new THREE.Mesh(this.debrisGeometry, new THREE.MeshBasicMaterial({ color, transparent: true }));
+        mesh.scale.set(chunkSize, chunkSize, 1);
+        mesh.position.set(x + (Math.random() - 0.5) * spreadX, y + (Math.random() - 0.5) * spreadY, DEBRIS_Z);
+        this.scene.add(mesh);
+        const side = direction || (Math.random() < 0.5 ? -1 : 1);
+        this.debris.push({
+          mesh,
+          size: chunkSize,
+          velocityX: (Math.random() < 0.8 ? side : -side) * randomBetween(1, 4.5) * power,
+          velocityY: randomBetween(3, 7.5) * power,
+          spinSpeed: (Math.random() - 0.5) * 24,
+          remainingLife: randomBetween(0.7, 1.4)
+        });
+      }
+    }
+
     update(deltaSeconds) {
       this.updateFadingSprites(deltaSeconds);
       this.updateDebris(deltaSeconds);

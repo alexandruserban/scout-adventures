@@ -6919,16 +6919,16 @@
           {"x":4.2,"y":0},
           {"x":5.637,"y":0},
           {"x":6.942,"y":0},
-          {"x":44.75,"y":0,"quest":true,"trapped":true},
-          {"x":117.75,"y":0,"quest":true,"trapped":true},
-          {"x":201,"y":0,"quest":true,"trapped":true},
-          {"x":277.25,"y":0,"quest":true,"trapped":true}
+          {"x":44.75,"y":0,"quest":true,"trapped":true,"name":"ZAHRI","tribe":"desert","lines":["Pfah! Dirt! In my mouth, in my ears, in my boots! I was crossing the dunes a moment ago. Then the sky ripped open, and everything went dark and crumbly.","Thank you, stranger. Where is this place? The sand here is purple, and it hums."]},
+          {"x":117.75,"y":0,"quest":true,"trapped":true,"name":"NUKKA","tribe":"ice","lines":["Warm dirt! Horrible, warm, crumbly dirt! I was ice-fishing, I swear. Then a crack opened in the air and swallowed me whole.","Is everything here so soft? I'd give anything for one good snowdrift."]},
+          {"x":201,"y":0,"quest":true,"trapped":true,"name":"VEYRA"},
+          {"x":277.25,"y":0,"quest":true,"trapped":true,"name":"CORALIE","tribe":"atlantis","lines":["Air?! Ugh, so dry. One second I was swimming home, the next I was packed in mud like a clam in a pie.","A tear opened in the water and pulled me through. You wouldn't happen to know where the nearest puddle is?"]}
         ],
         "switches": [],
         "blocks": [],
         "storyStart": ["My vision blurs at the edges, like the whole world was painted on wet glass. Stepping into this dome doesn't feel like arriving—it feels like a mistake. I am standing here, and not standing here, in the exact same breath.","And then I feel it at my hip. My sword is shaking. Not from fear—from recognition. The deeper I walk, the louder it hums, vibrating like a struck bell. It knows this place."],
         "storyEnd": ["So that's what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.","Honestly, I'm just relieved FAT-V's red scanner didn't vaporize the dark room with me inside it. One last dome on their list, and then someone finally owes me answers—and dinner."],
-        "speech": {"arrival":["Scott (staring down at his humming blade): Easy, girl... why are you singing? We haven't hit anything yet."],"questDone":["Scott (looking from the freed Voidwalkers to his blade): Wait—a laser made my sword's metal tear rifts everywhere?! And I've been swinging it around like a stick this whole time!"],"arena":["Scott (gripping his vibrating hilt): Whoa—you really recognize this place, don't you?"]},
+        "speech": {"arrival":["Scott (staring down at his humming blade): Easy, girl... why are you singing? We haven't hit anything yet."],"questDone":["Scott (looking from the freed prisoners to his blade): Wait—a laser made my sword's metal tear rifts everywhere?! And I've been swinging it around like a stick this whole time!"],"arena":["Scott (gripping his vibrating hilt): Whoa—you really recognize this place, don't you?"]},
         "impediments": [
           {"kind":"glitch"}
         ],

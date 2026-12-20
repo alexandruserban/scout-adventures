@@ -37,6 +37,24 @@
   const NEARBY_DISTANCE = 3;
   /** Sword hits it takes to break a trapped native out of the earth. */
   const TRAP_HITS = 3;
+  /** A hit earth block flickers white and shakes this long, switching every FLICKER_STEP seconds. */
+  const FLICKER_SECONDS = 0.32;
+  const FLICKER_STEP = 0.05;
+  /** The earth's colours, for the clumps that fly off it. */
+  const DIRT_COLORS = ['#7a5232', '#9a6a42', '#5a3a22', '#2a1a0e', '#3a8a3a'];
+
+  /** A white copy of a picture's shape: the earth's flicker when hit. */
+  function whiteShape(canvas) {
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const context = copy.getContext('2d');
+    context.drawImage(canvas, 0, 0);
+    context.globalCompositeOperation = 'source-in';
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, copy.width, copy.height);
+    return copy;
+  }
 
   /**
    * Each world's people. head: what they wear on their heads (see paintHead); held: what they
@@ -1295,6 +1313,14 @@
         native.earth = createSpriteMesh(native.earthSprite, PIXEL_SCALE * 1.5);
         native.earth.position.set(x, top + (16 * PIXEL_SCALE * 1.5) / 2 - 0.02, z + 0.005);
         this.scene.add(native.earth);
+        // Its white flicker when hit (see hitInArea, update)
+        native.earthFlashSprite = createSprite(whiteShape(native.earthSprite.canvas));
+        native.earthFlash = createSpriteMesh(native.earthFlashSprite, PIXEL_SCALE * 1.5);
+        native.earthFlash.position.copy(native.earth.position);
+        native.earthFlash.position.z = z + 0.006;
+        native.earthFlash.visible = false;
+        this.scene.add(native.earthFlash);
+        native.flickerTime = 0;
       }
       return native;
     }
@@ -1312,8 +1338,14 @@
         if (!overlaps) return;
         hits++;
         native.trapHits--;
+        // It flickers and shakes (see update), and clumps of dirt fly off, away from the blade
+        const away = native.x >= area.centerX ? 1 : -1;
+        native.flickerTime = FLICKER_SECONDS;
         if (this.particles) this.particles.burst(native.x, native.top + 0.7, 10, '#7a5232', 1.2, 0.45);
-        native.earth.position.x = native.x + (Math.random() - 0.5) * 0.12;
+        if (this.effects && this.effects.spray) {
+          this.effects.spray(native.x - away * 0.3, native.top + 0.9, { count: 9, colors: DIRT_COLORS, direction: away, spreadY: 1 });
+          this.effects.spray(native.x, native.top + 1.5, { count: 4, colors: DIRT_COLORS, power: 0.7 });
+        }
         if (native.trapHits > 0) {
           if (Forest.SoundEffects.creatureHit) Forest.SoundEffects.creatureHit();
           native.earth.material.color.setScalar(0.6 + 0.4 * (native.trapHits / TRAP_HITS));
@@ -1322,8 +1354,13 @@
         native.isTrapped = false;
         if (this.effects) this.effects.shatterCanvas(native.earthSprite.canvas, native.x, native.top + 0.6, PIXEL_SCALE * 1.5);
         if (Forest.SoundEffects.crateBreak) Forest.SoundEffects.crateBreak();
+        if (this.effects && this.effects.spray) {
+          this.effects.spray(native.x, native.top + 0.8, { count: 22, colors: DIRT_COLORS, power: 1.25, spreadX: 1, spreadY: 1.4 });
+        }
         removeMesh(this.scene, native.earth, { disposeGeometry: true });
+        removeMesh(this.scene, native.earthFlash, { disposeGeometry: true });
         native.earth = null;
+        native.earthFlash = null;
         this.onFreed(native);
       });
       return hits;
@@ -1355,6 +1392,14 @@
         native.mesh.scale.set(native.facing, stretch, 1);
         native.mesh.position.y = native.top + FEET_SINK + (SPRITE_HEIGHT * PIXEL_SCALE * stretch) / 2 + bob;
         native.bubble.visible = !native.hasTalked;
+        // A hit earth block: flickers white and shakes, then settles back
+        if (native.earth) {
+          native.flickerTime = Math.max(0, native.flickerTime - deltaSeconds);
+          const shaking = native.flickerTime / FLICKER_SECONDS;
+          native.earthFlash.visible = native.flickerTime > 0 && Math.floor(native.flickerTime / FLICKER_STEP) % 2 === 0;
+          native.earth.position.x = native.x + Math.sin(this.time * 90) * 0.09 * shaking;
+          native.earthFlash.position.x = native.earth.position.x;
+        }
         native.bubble.position.y = native.top + SPRITE_HEIGHT * PIXEL_SCALE + 0.25 + Math.sin(this.time * 3 + native.phase) * 0.06;
       });
     }
@@ -1515,7 +1560,9 @@
         removeMesh(this.scene, native.mesh, { disposeGeometry: true });
         removeMesh(this.scene, native.bubble, { disposeGeometry: true });
         if (native.earth) removeMesh(this.scene, native.earth, { disposeGeometry: true });
+        if (native.earthFlash) removeMesh(this.scene, native.earthFlash, { disposeGeometry: true });
         if (native.earthSprite) native.earthSprite.texture.dispose();
+        if (native.earthFlashSprite) native.earthFlashSprite.texture.dispose();
         Object.values(native.frames).forEach(sprite => sprite.texture.dispose());
       });
       this.bubbleSprite.texture.dispose();

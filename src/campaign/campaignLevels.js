@@ -466,7 +466,9 @@
           {"x":-1.4,"y":0,"name":"NIX","lines":["Go find food!","The mushrooms here grow angry when the moon is wrong. Watch your step!","Collect the shiny coins. I hear crows steal them otherwise.","Something big lives at the end of the path. Be brave!"]}
         ],
         "storyEnd": ["It felt like being grabbed by both ankles and stretched like a blade of grass between two giant fists. Somewhere in the dark, every bone in my spine filed a formal complaint. I would have called it \"spaghettified,\" except I still don't know what spaghetti is, and judging by how my knees feel, I never want to meet one."],
-        "speech": {"arrival":["Scott (turning back toward the shut gate): Great speech, Scott. Really moved the crowd. Right up until they locked the bolt."],"goBack":["Scott: Locked tight. Couldn't even slide a goodbye jello under the door?"],"bossDefeated":["Scott: Well, the giant lightning jelly didn't drop groceries... just a screaming hole torn through reality. Better than red gelatin, I guess."],"portal":["Scott (echoing): Hey—is this thing one-way?! Echo... echo... uh oh—"]}
+        "speech": {"arrival":["Scott (turning back toward the shut gate): Great speech, Scott. Really moved the crowd. Right up until they locked the bolt."],"goBack":["Scott: Locked tight. Couldn't even slide a goodbye jello under the door?"],"bossDefeated":["Scott: Well, the giant lightning jelly didn't drop groceries... just a screaming hole torn through reality. Better than red gelatin, I guess."],"portal":["Scott (echoing): Hey—is this thing one-way?! Echo... echo... uh oh—"]},
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "treetops",
@@ -7509,7 +7511,7 @@
         ],
         "specialTraps": [
           {"x":38.721,"height":0,"left":30.953,"right":41.628,"phase":0.713},
-          {"x":68.959,"height":0,"left":67.052,"right":75.515,"phase":0.733},
+          {"x":67.6,"left":67.052,"right":75.515,"phase":0.733,"y":20},
           {"x":89.393,"height":0,"left":80.301,"right":92.557,"phase":0.106},
           {"x":99.705,"height":0,"left":94.799,"right":102.509,"phase":0.142},
           {"x":135.201,"height":0,"left":133.456,"right":141.124,"phase":0.495},
@@ -7862,7 +7864,11 @@
         "playerStartX": 2,
         "natives": [],
         "storyEnd": ["The Hive Queen went down screeching, the red ship alarms are howling, and an exit portal just tore open across the bridge.","I did it. I escaped the medical table. I survived the experiment. Take a deep breath, Scott—real grass, blue skies, and home are waiting right on the other side..."],
-        "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]}
+        "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]},
+        "questItems": [],
+        "lamps": [],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "noir",
@@ -9595,7 +9601,9 @@
         "blocks": [],
         "storyStart": ["At this stage, waking up strapped to an alien medical table feels warm, logical, and nostalgic. Because before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation."],
         "storyEnd": ["Leaving a dome where gravity changes its mind every ten seconds makes you deeply suspicious of floors. I caught myself gripping the bottom of the portal with both hands just to be certain."],
-        "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]}
+        "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]},
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "candy",

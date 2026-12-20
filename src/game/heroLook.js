@@ -21,6 +21,8 @@
   const DEFAULT_SNEEZE_PERCENT = 20;
   /** A sneeze blows him back about one tile. */
   const SNEEZE_SHOVE_SPEED = 7;
+  /** He never sneezes more than this many swings in a row: the next one is a real attack. */
+  const MAX_SNEEZES_IN_A_ROW = 2;
   /** His own skin colours (light, shadow) as painted, swapped for the level's. */
   const OWN_SKIN = [PALETTE.s, PALETTE.S];
   const HELMETS = ['space', 'bubble'];
@@ -204,7 +206,11 @@
     trySneeze(player) {
       if (!this.look.cold || player.isDefeated || player.isIncapacitated || player.isAttacking) return false;
       const percent = Number.isFinite(this.look.sneeze) ? this.look.sneeze : DEFAULT_SNEEZE_PERCENT;
-      if (Math.random() * 100 >= percent) return false;
+      if (this.sneezesInARow >= MAX_SNEEZES_IN_A_ROW || Math.random() * 100 >= percent) {
+        this.sneezesInARow = 0;
+        return false;
+      }
+      this.sneezesInARow = (this.sneezesInARow || 0) + 1;
       this.shove = -player.facing * SNEEZE_SHOVE_SPEED;
       const noseX = player.x + player.facing * 0.35;
       const noseY = player.y + player.height * 0.66;

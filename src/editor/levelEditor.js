@@ -79,7 +79,7 @@
     tool: 'select',
     selection: null,
     zoom: 32,
-    camX: -2,
+    camX: -12, // the dome's name sign stands at the far left, behind the start
     camY: -3,
     undo: [],
     redo: [],
@@ -752,6 +752,13 @@
     (lv.platforms || []).forEach(platform => {
       if (platform.island && themeName === 'treetops') drawPlatform(platform);
     });
+    // The dome's name sign the game puts up at the start (turned off with "dome's name sign"):
+    // shown as it will be, at the back; it isn't moved or edited here
+    const dome = Levels.domeSign(lv, theme().name);
+    if (dome) {
+      drawSign(dome, dome.height);
+      text("dome's name (automatic)", dome.x, dome.height - 0.45, '#ffcf5a', 'center', 10);
+    }
     Levels.stackOrder(lv, themeName).forEach(({ list, piece }) => {
       if (list === 'signs') drawSignPiece(piece);
       else if (list === 'platforms') drawPlatform(piece);
@@ -1612,7 +1619,7 @@
     levelSelect.value = String(state.index);
     state.selection = null;
     if (!keepCamera) {
-      state.camX = -2;
+      state.camX = -12;
       state.camY = -EARTH_DEPTH;
     }
     fillEnemyKinds();

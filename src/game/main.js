@@ -701,11 +701,9 @@
    * off in the level editor: domeSign false).
    */
   function domeSignFor(levelData) {
-    if (isTraining || levelData.domeSign === false || !levelData.name) return [];
-    const ground = (levelData.ground || []).slice().sort((a, b) => a[0] - b[0]);
-    const first = ground.find(segment => segment[1] - segment[0] > 2.5) || ground[0];
-    if (!first) return [];
-    return [{ x: first[0] + 1.4, height: first[2] || 0, text: levelData.name, effect: 'still' }];
+    if (isTraining) return [];
+    const sign = Levels.domeSign(levelData, levelData.name);
+    return sign ? [sign] : [];
   }
 
   /** The level's lines for a story moment (written in the level editor), as a list. */

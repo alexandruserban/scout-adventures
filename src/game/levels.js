@@ -1747,8 +1747,25 @@
     return autoCoins(layout, jumpScaleOf(theme));
   }
 
+  /**
+   * The sign with the dome's name near the far left of a level: on the first stretch of ground
+   * wider than 2.5, 1.4 in from its left end. Null when the level turns it off (domeSign false) or
+   * has no name or ground. The game puts it up; the level editor shows it.
+   * @param {object} level a level or layout (its ground and domeSign)
+   * @param {string} name the dome's name
+   * @returns {{x:number, height:number, text:string, effect:string}|null}
+   */
+  function domeSign(level, name) {
+    if (!level || level.domeSign === false || !name) return null;
+    const ground = (level.ground || []).slice().sort((a, b) => a[0] - b[0]);
+    const first = ground.find(segment => segment[1] - segment[0] > 2.5) || ground[0];
+    if (!first) return null;
+    return { x: first[0] + 1.4, height: first[2] || 0, text: name, effect: 'still' };
+  }
+
   Forest.Levels = Object.freeze({
     themes: Object.freeze(THEMES),
+    domeSign,
     generate,
     createRun,
     trainingGround,

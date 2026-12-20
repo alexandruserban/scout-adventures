@@ -208,7 +208,7 @@
       ]
     },
     anchor: {
-      name: 'Gravity anchor', plural: 'Anchors tethered', icon: '⚓', use: 'hit',
+      name: 'Gravity anchor', plural: 'Anchors tethered', icon: '⚓', use: 'hit', touch: true,
       palette: { k: '#1a1030', v: '#9a5aff', l: '#d8b8ff', m: '#6a6a7a' },
       rows: [
         '...kvk...',

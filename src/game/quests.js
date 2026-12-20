@@ -286,16 +286,20 @@
         const overlaps = Math.abs(item.x - area.centerX) < area.halfWidth + half
           && Math.abs(item.y - area.centerY) < area.halfHeight + (item.sprite.height * PIXEL_SCALE) / 2;
         if (!overlaps) return;
-        item.taken = true;
         hits++;
-        // Switched off: it goes dark and stops bobbing
-        item.mesh.material.color.setRGB(0.4, 0.4, 0.45);
-        this.particles.burst(item.x, item.y, 16, '#ffeaa7', 1.4, 0.5);
-        this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
-        Sfx.leverFlip();
-        this.count();
+        this.strike(item);
       });
       return hits;
+    }
+
+    /** A quest item struck (or, for one marked `touch`, touched) is done: it goes dark and stops bobbing. */
+    strike(item) {
+      item.taken = true;
+      item.mesh.material.color.setRGB(0.4, 0.4, 0.45);
+      this.particles.burst(item.x, item.y, 16, '#ffeaa7', 1.4, 0.5);
+      this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
+      Sfx.leverFlip();
+      this.count();
     }
 
     // ==========================================
@@ -325,6 +329,10 @@
         if (item.taken || player.isDefeated) return;
         if (item.use === 'collect' && Math.abs(item.x - player.x) < PICKUP_REACH_X && Math.abs(item.y - bodyY) < PICKUP_REACH_Y) {
           this.take(item);
+        } else if (item.use === 'hit' && Art.ITEMS[item.key] && Art.ITEMS[item.key].touch
+          && Math.abs(item.x - player.x) < PICKUP_REACH_X && Math.abs(item.y - bodyY) < PICKUP_REACH_Y) {
+          // (Gravity anchors are tethered just by touching them, as well as by the sword)
+          this.strike(item);
         } else if (item.use === 'trail' && Math.abs(item.x - player.x) < TRAIL_REACH && Math.abs(item.y - bodyY) < TRAIL_REACH + 0.6) {
           item.taken = true;
           item.fade = 1;

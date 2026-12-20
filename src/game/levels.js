@@ -1114,7 +1114,7 @@
       trapHint: 'Quicksand slows you down, and pulls you under if you don\'t get out!',
       name: 'THE SCORCHING DUNES',
       icon: '🏜️',
-      flavor: 'Blazing sun and howling sandstorms. Watch the gusts when you jump!',
+      flavor: 'Blazing sun and endless dunes. Find some shade before the heat gets you!',
       theme: 'desert',
       hazard: 'wind',
       boss: { kind: 'thornback', signature: 'burrowSpikes', name: 'THE DUNE THORNBACK', flavor: 'A colossal beetle bursts from the sand! Jump its charge!', sizeScale: 1.95 }

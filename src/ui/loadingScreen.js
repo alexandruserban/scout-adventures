@@ -345,8 +345,10 @@
    * @param {number} [options.minSeconds] the screen stays up at least this long
    * @param {() => void} options.build does the (synchronous) work; runs once the screen is painted
    * @param {() => void} [options.onReady] called as the screen starts fading out
+   * @param {(error: Error) => void} [options.onFail] the build went wrong: the card says so and its
+   *   button calls this (back to the menu), instead of hanging on a level that isn't there
    */
-  function run({ minSeconds = 1.5, build, onReady, ...text }) {
+  function run({ minSeconds = 1.5, build, onReady, onFail, ...text }) {
     const token = ++loadToken;
     isBusy = true;
     setText(text);
@@ -362,7 +364,13 @@
     // Two frames, so the screen is on the glass before the build blocks the page
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (token !== loadToken) return;
-      build();
+      try {
+        build();
+      } catch (error) {
+        console.error('The level could not be built:', error);
+        showBuildError(error, onFail);
+        return;
+      }
       const remainingMs = Math.max(0, minSeconds * 1000 - (performance.now() - shownAt));
       setTimeout(() => {
         if (token !== loadToken) return;
@@ -371,6 +379,24 @@
         else finish();
       }, remainingMs);
     }));
+  }
+
+  /** The level couldn't be built: say why (so it can be reported) and offer the way back. */
+  function showBuildError(error, onFail) {
+    stopTyping();
+    stopNarration();
+    const message = (error && error.message) || String(error);
+    storyElement.replaceChildren(...[
+      'This level could not be loaded.',
+      `Error: ${message}`,
+      '(Please report this message.)'
+    ].map(line => Object.assign(document.createElement('p'), { textContent: line })));
+    storyElement.style.display = '';
+    showContinue('BACK TO MENU', () => {
+      isBusy = false;
+      hide();
+      if (onFail) onFail(error);
+    });
   }
 
   /**

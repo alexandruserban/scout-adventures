@@ -9,7 +9,7 @@
  *   beam, and closes again when one goes off (never onto anyone standing under it). A gate with
  *   a `switches` list (switch `id`s) is linked to exactly those switches, so one switch can work
  *   several gates and one gate can need several switches; a gate without one is linked to every
- *   switch of its colour.
+ *   switch of its colour that no other gate lists by id (Levels.switchOpensDoor).
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
  *   down, stop thrown things and fall off edges. One lost down a pit, or smashed with the sword
  *   (a way out when one gets stuck), comes back where it started.
@@ -194,8 +194,8 @@
       this.scene.add(beam);
       const door = {
         color, x: spot.x, floor, top,
-        /** The ids of the switches that open it (null: every switch of its colour). */
-        switchIds: Array.isArray(spot.switches) ? spot.switches : null, beamBottom, barsHeight, barsPixels,
+        /** Its colour and switch list, as Levels.switchOpensDoor reads them. */
+        link: { color, switches: Array.isArray(spot.switches) ? spot.switches : null }, beamBottom, barsHeight, barsPixels,
         /** How much of the bars is down (0 open, barsHeight closed). */
         shown: barsHeight,
         shownPixels: barsPixels,
@@ -542,9 +542,8 @@
 
     /** Every switch linked to this gate is on (and there is at least one). */
     isDoorOn(door) {
-      const own = door.switchIds
-        ? this.switches.filter(entry => entry.id != null && door.switchIds.includes(entry.id))
-        : this.switches.filter(entry => entry.color === door.color);
+      const links = this.doors.map(other => other.link);
+      const own = this.switches.filter(entry => Forest.Levels.switchOpensDoor(entry, door.link, links));
       return own.length > 0 && own.every(entry => entry.isOn);
     }
 

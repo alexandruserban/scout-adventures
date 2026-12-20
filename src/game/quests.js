@@ -108,6 +108,8 @@
       this.isDone = false;
       this.stars = [];
       this.runner = null;
+      // (Set before the no-quest return: dispose() goes through them all)
+      this.bags = [];
       if (!this.quest) return;
       const kind = this.quest.kind;
       // The level's quest items (a rescue's are a trail to follow)
@@ -117,7 +119,6 @@
         const key = Art.ITEMS[spot.item] ? spot.item : this.quest.item || (kind === 'rescue' ? 'kiss' : 'spice');
         this.items.push(this.makeItem(key, spot.x, GROUND_Y + spot.y, index));
       });
-      this.bags = [];
       if (kind === 'chase') this.runner = this.makeRunner();
       this.need = this.neededCount();
       if (kind === 'catch') {

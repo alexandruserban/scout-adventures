@@ -1763,9 +1763,25 @@
     return { x: first[0] + 1.4, height: first[2] || 0, text: name, effect: 'still' };
   }
 
+  /**
+   * Which switch opens which gate. A gate with a `switches` list (switch ids) is opened by exactly
+   * those switches (all of them on). One without goes by colour: every switch of its colour except
+   * those another gate lists by id (so a puzzle wired by id never holds a colour gate shut).
+   * The game and the level editor both go by this.
+   * @param {object} entry a switch
+   * @param {object} door a gate (its `switches` list, if any, and colour)
+   * @param {object[]} [doors] all the level's gates
+   */
+  function switchOpensDoor(entry, door, doors = []) {
+    if (Array.isArray(door.switches)) return entry.id != null && door.switches.includes(entry.id);
+    if (entry.color !== door.color) return false;
+    return entry.id == null || !doors.some(other => other !== door && Array.isArray(other.switches) && other.switches.includes(entry.id));
+  }
+
   Forest.Levels = Object.freeze({
     themes: Object.freeze(THEMES),
     domeSign,
+    switchOpensDoor,
     generate,
     createRun,
     trainingGround,

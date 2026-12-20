@@ -2578,10 +2578,9 @@
     context.drawImage(picture, toScreenX(x) - (widthPx * pixel) / 2, toScreenY(bottom) - heightPx * pixel, widthPx * pixel, heightPx * pixel);
   }
 
-  // Which switch opens which gate. A gate with a `switches` list (switch ids) is opened by exactly
-  // those switches (all of them on); one without, by every switch of its colour.
+  // Which switch opens which gate: the game's own rule (Levels.switchOpensDoor), against the level's gates.
   function switchOpensDoor(entry, door) {
-    return Array.isArray(door.switches) ? entry.id != null && door.switches.includes(entry.id) : entry.color === door.color;
+    return Forest.Levels.switchOpensDoor(entry, door, (level() && level().doors) || []);
   }
 
   function nextSwitchId(lv) {
@@ -2596,7 +2595,7 @@
 
   /** Link a switch to a gate, or unlink it (the gate stops going by colour and keeps a list). */
   function linkSwitch(lv, entry, door, isLinked) {
-    if (!Array.isArray(door.switches)) door.switches = (lv.switches || []).filter(other => other.color === door.color).map(other => switchIdOf(lv, other));
+    if (!Array.isArray(door.switches)) door.switches = (lv.switches || []).filter(other => Forest.Levels.switchOpensDoor(other, door, lv.doors || [])).map(other => switchIdOf(lv, other));
     const id = switchIdOf(lv, entry);
     door.switches = door.switches.filter(other => other !== id);
     if (isLinked) door.switches.push(id);

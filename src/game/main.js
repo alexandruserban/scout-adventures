@@ -997,6 +997,13 @@
       onReady: () => {
         Forest.Game.setPaused(false, 'loading');
         if (onReady) onReady();
+      },
+      // The level couldn't be built (the card shows why): back to the title screen, not stuck there
+      onFail: () => {
+        Forest.Game.setPaused(false, 'loading');
+        isTestLevel = false;
+        isCampaignTest = false;
+        Forest.Game.exitToTitle();
       }
     });
   }

@@ -61,6 +61,8 @@
   const FOOT_HALF_WIDTH = 0.22;
   /** Just after walking off a ledge, a jump still counts as jumping from the ground. */
   const COYOTE_SECONDS = 0.1;
+  /** He can jump off a tractor beam this long after it last held him. */
+  const BEAM_HOLD_SECONDS = 0.15;
   /**
    * Feet this far below a surface still land on it, so rounding (or a lift moving down under him)
    * never lets him slip through the floor.
@@ -221,6 +223,8 @@
       this.invulnerableSeconds = 0;
       /** Seconds left stuck in spider web, and the share of his normal sideways speed meanwhile. */
       this.stuckSeconds = 0;
+      /** Seconds he still counts as held in a tractor beam: he can jump (and double jump) off it, as off the ground. */
+      this.beamHoldSeconds = 0;
       this.stuckSpeedFactor = 1;
       /** Dizzy (a fae spore puff): left and right are swapped while this runs down. */
       this.dizzySeconds = 0;
@@ -284,7 +288,8 @@
         if (this.events.onStuckInPlace) this.events.onStuckInPlace();
         return;
       }
-      if (this.isGrounded || this.coyoteSeconds > 0) {
+      if (this.isGrounded || this.coyoteSeconds > 0 || this.beamHoldSeconds > 0) {
+        this.beamHoldSeconds = 0;
         this.jumpFromGround();
       } else if (this.jumpsRemaining > 0) {
         this.doubleJump();
@@ -326,6 +331,12 @@
       this.showAttackFrame(0);
       // The swoosh plays on the swing frame, not on the button press; now and then he shouts too
       if (Forest.HeroVoice) Forest.HeroVoice.onAttack();
+    }
+
+    /** Caught in a tractor beam: for a moment he can jump off it, then double jump, as from the ground. */
+    holdInBeam() {
+      if (this.isGrounded) return;
+      this.beamHoldSeconds = BEAM_HOLD_SECONDS;
     }
 
     jumpFromGround() {
@@ -483,6 +494,7 @@
       this.applyGravity(deltaSeconds);
       if (this.jumpBufferSeconds > 0) this.jumpBufferSeconds -= deltaSeconds;
       if (this.coyoteSeconds > 0) this.coyoteSeconds -= deltaSeconds;
+      if (this.beamHoldSeconds > 0) this.beamHoldSeconds -= deltaSeconds;
       this.jumpRiseSeconds += deltaSeconds;
       if (this.isJumpCutPending && this.jumpRiseSeconds >= MIN_JUMP_HOLD_SECONDS) this.cutJumpShort();
       this.resolveGround(previousY);

@@ -509,6 +509,8 @@
       } else {
         // The tractor beam floats him up; reaching the saucer gets him zapped and dropped
         player.velocityY = Math.max(player.velocityY, LIFT_SPEED);
+        // Held up there, he can jump (and double jump) off the beam
+        if (player.holdInBeam) player.holdInBeam();
         player.x += (this.x - player.x) * Math.min(1, deltaSeconds * 1.5);
         if (player.y + player.height > this.top + height - 0.2) {
           this.hurt(player);

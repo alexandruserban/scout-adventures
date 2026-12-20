@@ -1961,6 +1961,18 @@ body.pixie-zap #game-container canvas {
   opacity: 0.75;
 }
 
+/* The lab: one line at a time, centred under the table */
+.cutscene.lab .cutscene-bubble {
+  top: auto;
+  bottom: 30px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(80vw, 640px);
+  max-height: 30vh;
+  text-align: center;
+}
+
 .cutscene-bubble.voice { left: max(12px, 3vw); }
 .cutscene-bubble.hero { right: max(12px, 3vw); text-align: right; }
 

@@ -39,14 +39,16 @@
   const JUMP_SECONDS = 0.6;
   /** Where he lands, to the left of the table (the lab is drawn twice the size, about the table's foot). */
   const LAND_X_OFFSET = -44;
+  /** The lab is lifted this far up the picture, so its lines fit underneath the table. */
+  const LAB_LIFT = 32;
   /** The watchers' eyes in the dark (in the lab's own coordinates), one pair with a floating chart. */
   const LAB_EYES = [
     { x: 94, y: 112, size: 1, gap: 6, chart: { x: -7, y: -15 } },
     { x: 112, y: 132, size: 0.8, gap: 5 },
-    { x: 121, y: 92, size: 0.7, gap: 4 },
+    { x: 121, y: 100, size: 0.7, gap: 4 },
     { x: 204, y: 98, size: 0.9, gap: 5 },
     { x: 224, y: 118, size: 1.1, gap: 7 },
-    { x: 236, y: 88, size: 0.7, gap: 4 }
+    { x: 240, y: 110, size: 0.7, gap: 4 }
   ];
   const TABLE_TOP_Y = 128;
   const EYE_COLORS = ['#ff3b3b', '#3aff8a', '#ffd84a', '#6af0ff', '#c35aff', '#ff9a2a', '#ffffff', '#ff7ad9', '#9aff3a', '#4aa8ff', '#ffe14d'];
@@ -160,7 +162,8 @@
       this.scan = 0;
       this.flash = 0;
       this.root = document.createElement('div');
-      this.root.className = 'cutscene';
+      // (In the lab its lines go underneath the table)
+      this.root.className = this.setting === 'table' ? 'cutscene lab' : 'cutscene';
       this.canvas = document.createElement('canvas');
       this.canvas.width = WIDTH;
       this.canvas.height = HEIGHT;
@@ -370,10 +373,11 @@
       floor.addColorStop(0.5, 'rgba(14, 18, 22, 1)');
       floor.addColorStop(1, 'rgba(14, 18, 22, 0)');
       context.fillStyle = floor;
-      context.fillRect(0, FLOOR_Y, WIDTH, HEIGHT - FLOOR_Y);
+      context.fillRect(0, FLOOR_Y - LAB_LIFT, WIDTH, HEIGHT - FLOOR_Y + LAB_LIFT);
       // Closer in than the faction's scene: everything twice the size, around the table's foot
+      // (lifted up, leaving room for the lines below)
       context.save();
-      context.setTransform(2, 0, 0, 2, -CENTER_X, -FLOOR_Y);
+      context.setTransform(2, 0, 0, 2, -CENTER_X, -FLOOR_Y - LAB_LIFT);
       this.drawLabScene(context);
       context.restore();
     }

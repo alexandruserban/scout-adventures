@@ -1847,6 +1847,8 @@
     Forest.LoadingScreen.showStory({
       icon: interludeIcon(levelData),
       heading: 'INTERLUDE',
+      // (No gameplay tip on an interlude's card)
+      tip: false,
       title: levelData.cutsceneTitle || 'INTERLUDE',
       subtitle: levelData.cutsceneSubtitle || '',
       story: null,

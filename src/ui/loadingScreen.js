@@ -67,8 +67,8 @@
     return `TIP: ${TIPS[Math.floor(Math.random() * TIPS.length)]}`;
   }
 
-  /** Fill in the card. A story (paragraphs) takes the place of the subtitle and the tip. */
-  function setText({ icon = '', heading = '', title = '', subtitle = '', note = '', story = null, voice = null }) {
+  /** Fill in the card. A story (paragraphs) takes the place of the subtitle and the tip; `tip: false`: no tip. */
+  function setText({ icon = '', heading = '', title = '', subtitle = '', note = '', story = null, voice = null, tip = true }) {
     iconElement.textContent = icon;
     iconElement.style.display = icon ? '' : 'none';
     headingElement.textContent = heading;
@@ -98,8 +98,9 @@
       if (voice) startNarration(voice, story);
       startTyping(story);
     }
-    tipElement.textContent = hasStory ? '' : randomTip();
-    tipElement.style.display = hasStory ? 'none' : '';
+    const showsTip = tip && !hasStory;
+    tipElement.textContent = showsTip ? randomTip() : '';
+    tipElement.style.display = showsTip ? '' : 'none';
   }
 
   /** Type the story out letter by letter (see setText), scrolling along to keep the newest letters in view. */

@@ -2175,8 +2175,7 @@
         "storyEnd": ["If I never swallow another grain of sand as long as I live, it'll still be too soon. On the bright side, I outran quicksand, chopped down a giant thorny desert monster, and—catching my reflection in the portal—honestly? I got a really good tan."],
         "speech": {"arrival":["Scott: Pfft-ptuh! Ptuuh! Bob-damn sand! Why is the air crunchy?!"]},
         "impediments": [
-          {"kind":"heat"},
-          {"kind":"sinkingSand"}
+          {"kind":"heat"}
         ],
         "quest": {"kind":"collect","item":"spice","count":8,"title":"The lost spice"},
         "questItems": [

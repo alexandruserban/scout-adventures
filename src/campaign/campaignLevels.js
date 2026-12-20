@@ -592,7 +592,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"puffwing","x":12.284},
           {"kind":"nutling","x":27.9,"y":1},
           {"kind":"puffwing","x":45.887},
           {"kind":"mushroom","x":56.382},
@@ -1005,7 +1004,8 @@
           {"kind":"gusts"}
         ],
         "quest": {"kind":"rescue","count":5,"title":"Rescue the lost"},
-        "questItems": []
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "dungeon",
@@ -1140,7 +1140,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"bonerattler","x":12.605},
           {"kind":"mutant","x":23.5,"power":2,"y":0.1,"allowLedges":false},
           {"kind":"mutant","x":39.3,"power":2,"allowLedges":false,"y":0},
           {"kind":"bonerattler","x":44.988},
@@ -1527,7 +1526,7 @@
           {"x":300.667,"y":6.08}
         ],
         "arena": {"start":321.535,"end":343.535},
-        "playerStartX": -7,
+        "playerStartX": 6.1,
         "bossSize": 1.2,
         "playerStartY": 0.1,
         "natives": [
@@ -1596,7 +1595,9 @@
           {"x":325,"y":0},
           {"x":332,"y":0},
           {"x":339,"y":0}
-        ]
+        ],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "desert",
@@ -2130,7 +2131,10 @@
           {"x":224.807,"y":3.012},
           {"x":249.769,"y":5.941},
           {"x":284.972,"y":1.701}
-        ]
+        ],
+        "lamps": [],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "ice",
@@ -2266,7 +2270,6 @@
         "specialTraps": [],
         "eggs": [],
         "enemies": [
-          {"kind":"mutant","x":12.44,"power":3},
           {"kind":"penguin","x":20.938},
           {"kind":"penguin","x":28.744},
           {"kind":"jelly","x":35.082},
@@ -2730,7 +2733,9 @@
           {"x":269.782,"y":1.797},
           {"x":285.561,"y":1.797},
           {"x":311.545,"y":3.297}
-        ]
+        ],
+        "lamps": [],
+        "switches": []
       },
       {
         "world": "volcano",
@@ -3288,7 +3293,8 @@
           {"kind":"fireballs"}
         ],
         "quest": {"kind":"rescue","item":"contract","count":8,"title":"The quota: 8 contracts signed"},
-        "questItems": []
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "moon",
@@ -3741,9 +3747,7 @@
         ],
         "arena": {"start":312,"end":334},
         "playerStartX": 2,
-        "signs": [
-          {"x":5.8,"y":0,"text":"Follow the white 'abbit","effect":"still"}
-        ],
+        "signs": [],
         "natives": [
           {"x":4.2,"y":0},
           {"x":5.68,"y":0},
@@ -3765,7 +3769,8 @@
         "quest": {"kind":"hit","item":"machine","count":1,"title":"Stop the asteroid machine"},
         "questItems": [
           {"x":197.779,"y":20.5}
-        ]
+        ],
+        "lamps": []
       },
       {
         "world": "fae",
@@ -4225,7 +4230,8 @@
           {"x":252.086,"y":3.356},
           {"x":268.676,"y":6.982},
           {"x":298.557,"y":6.256}
-        ]
+        ],
+        "lamps": []
       },
       {
         "world": "crystal",
@@ -4709,7 +4715,8 @@
           {"x":173.705,"y":0.6},
           {"x":210.978,"y":2.522},
           {"x":254.317,"y":2.283}
-        ]
+        ],
+        "lamps": []
       },
       {
         "world": "atlantis",
@@ -4828,7 +4835,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"gloomwing","x":14.447},
           {"kind":"jetsquid","x":23.259,"allowLedges":false},
           {"kind":"jelly","x":29.016,"allowLedges":true},
           {"kind":"gloomwing","x":45.922},
@@ -5142,7 +5148,8 @@
           {"kind":"underwater"}
         ],
         "quest": {"kind":"catch","item":"garbage","count":10,"total":30,"title":"Catch the garbage"},
-        "questItems": []
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "neon",
@@ -5623,7 +5630,8 @@
           {"kind":"hallucination"}
         ],
         "quest": {"kind":"pacifist","creature":"glitchcat","title":"Make love, not war: spare the glitch cats"},
-        "questItems": []
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "clockwork",
@@ -5747,7 +5755,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"windupmouse","x":12.145},
           {"kind":"mutant","x":35.378,"power":7},
           {"kind":"jelly","x":41.401},
           {"kind":"mutant","x":59.551,"power":7,"allowLedges":true},
@@ -6075,7 +6082,10 @@
         "quest": {"kind":"hit","item":"fan","count":1,"title":"Stop the wind"},
         "questItems": [
           {"x":203.43,"y":0.9}
-        ]
+        ],
+        "lamps": [],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "mechKeep",
@@ -6493,7 +6503,8 @@
           {"x":262.382,"y":1.696},
           {"x":275.744,"y":3.196},
           {"x":286.176,"y":1.896}
-        ]
+        ],
+        "lamps": []
       },
       {
         "world": "rift",
@@ -6605,7 +6616,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"blinkwisp","x":12.363},
           {"kind":"mutant","x":34.767,"power":8},
           {"kind":"mutant","x":41.132,"power":8},
           {"kind":"mutant","x":55.838,"power":8},
@@ -6935,7 +6945,8 @@
           {"kind":"glitch"}
         ],
         "quest": {"kind":"rescue","title":"Break them out"},
-        "questItems": []
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "station",
@@ -7057,7 +7068,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"drone","x":12.555},
           {"kind":"mutant","x":25.943,"power":9},
           {"kind":"mutant","x":41.355,"power":9},
           {"kind":"mutant","x":47.684,"power":9},
@@ -7404,7 +7414,8 @@
           {"x":254.529,"y":1.773},
           {"x":270.407,"y":4.084},
           {"x":281.85,"y":1.573}
-        ]
+        ],
+        "lamps": []
       },
       {
         "world": "mothership",
@@ -7428,15 +7439,16 @@
           [182.332,196.423,1.185],
           [196.423,201.336,2.324],
           [201.336,212.921,1.185],
-          [218.621,233.202,1.185],
-          [236.244,241.517,1.185],
-          [248.197,256.433,1.185],
+          [218.621,229.7,1.185],
           [261.836,269.182,1.185],
           [270.891,283.914,1.185],
           [283.914,288.844,2.372],
           [288.844,293.913,1.185],
           [295.5,303.836,-1],
-          [305.968,345,0]
+          [305.968,345,0],
+          [237,238.3,3.4],
+          [244.9,246.2,5.9],
+          [251.6,252.9,0]
         ],
         "platforms": [
           {"x":42.74,"y":-0.4,"width":1.8,"essential":true,"move":{"dx":0,"dy":1.6,"period":2.845,"phase":0}},
@@ -7448,8 +7460,6 @@
           {"x":162.122,"y":1.185,"width":2.4,"essential":true,"move":{"dx":5.352,"dy":0,"period":4.473,"phase":0.622}},
           {"x":214.071,"y":1.885,"width":1.5,"essential":true,"crumble":true},
           {"x":215.971,"y":1.885,"width":1.5,"essential":true,"crumble":true},
-          {"x":242.844,"y":0.785,"width":1.8,"essential":true,"move":{"dx":0,"dy":1.6,"period":2.927,"phase":0}},
-          {"x":245.07,"y":0.785,"width":1.8,"essential":true,"move":{"dx":0,"dy":1.6,"period":2.927,"phase":0.5}},
           {"x":258.135,"y":2.408,"width":2,"essential":true},
           {"x":8.212,"y":1.685,"width":2.562},
           {"x":32.588,"y":1.5,"width":2.5},
@@ -7486,7 +7496,6 @@
           {"x":33.361,"y":6.647,"width":1.061,"essential":true,"heart":true},
           {"x":107.65,"y":0.6,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":110.35,"y":3.414}},
           {"x":208.634,"y":1.785,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":211.334,"y":6.515}},
-          {"x":253.508,"y":1.785,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":256.208,"y":6.003}},
           {"x":156.429,"y":1.785,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":159.129,"y":5.852}},
           {"x":20.204,"y":0.6,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":22.904,"y":5.447}},
           {"x":333.045,"y":1.396,"width":1.599,"essential":true,"arenaLedge":true},
@@ -7518,13 +7527,14 @@
           {"x":144.837,"height":1.185,"left":142.836,"right":149.443,"phase":0.837},
           {"x":188.462,"height":1.185,"left":182.332,"right":196.423,"phase":0.584},
           {"x":199.28,"height":2.324,"left":196.423,"right":201.336,"phase":0.147},
-          {"x":229.504,"height":1.185,"left":218.621,"right":233.202,"phase":0.924},
-          {"x":239.738,"height":1.185,"left":236.244,"right":241.517,"phase":0.75},
-          {"x":250.612,"height":1.185,"left":248.197,"right":256.433,"phase":0.672},
+          {"x":229,"left":218.621,"right":233.202,"phase":0.924,"y":16.4},
           {"x":278.388,"height":1.185,"left":270.891,"right":283.914,"phase":0.572},
           {"x":287.028,"height":2.372,"left":283.914,"right":288.844,"phase":0.827},
           {"x":297.684,"height":1.185,"left":295.616,"right":303.952,"phase":0.196},
-          {"x":31.2,"left":30.953,"right":41.628,"phase":0.713,"y":14.3}
+          {"x":31.2,"left":30.953,"right":41.628,"phase":0.713,"y":14.3},
+          {"x":245.6,"left":248.197,"right":256.433,"phase":0.672,"y":23.9},
+          {"x":237.6,"left":248.197,"right":256.433,"phase":0.672,"y":20},
+          {"x":252.2,"left":248.197,"right":256.433,"phase":0.672,"y":27.3}
         ],
         "eggs": [
           {"x":24.84,"height":0},
@@ -7543,7 +7553,6 @@
           {"x":301.718,"height":1.185}
         ],
         "enemies": [
-          {"kind":"crawler","x":14.03},
           {"kind":"crawler","x":20.582},
           {"kind":"crawler","x":36.713},
           {"kind":"crawler","x":52.527},
@@ -7566,7 +7575,6 @@
           {"kind":"crawler","x":206.669},
           {"kind":"crawler","x":215.766,"allowLedges":true},
           {"kind":"crawler","x":220.63,"allowLedges":true},
-          {"kind":"crawler","x":223.401,"allowLedges":false},
           {"kind":"crawler","x":263.937,"allowLedges":false},
           {"kind":"crawler","x":272.837},
           {"kind":"crawler","x":281.266},
@@ -7583,8 +7591,6 @@
           {"x":215.171,"y":2.485},
           {"x":216.371,"y":2.485},
           {"x":217.071,"y":2.485},
-          {"x":258.785,"y":3.008},
-          {"x":259.485,"y":3.008},
           {"x":8.793,"y":2.285},
           {"x":9.493,"y":2.285},
           {"x":10.193,"y":2.285},
@@ -7675,8 +7681,6 @@
           {"x":209.734,"y":3.085},
           {"x":210.434,"y":5.05},
           {"x":212.034,"y":7.715},
-          {"x":254.608,"y":3.085},
-          {"x":255.308,"y":4.794},
           {"x":256.908,"y":7.203},
           {"x":157.529,"y":3.085},
           {"x":158.229,"y":4.718},
@@ -7741,22 +7745,6 @@
           {"x":216.441,"y":4.481},
           {"x":217.781,"y":3.649},
           {"x":219.121,"y":1.985},
-          {"x":232.702,"y":1.985},
-          {"x":234.05,"y":3.642},
-          {"x":235.397,"y":3.642},
-          {"x":236.744,"y":1.985},
-          {"x":241.017,"y":1.985},
-          {"x":242.297,"y":3.429},
-          {"x":243.577,"y":4.296},
-          {"x":244.857,"y":4.585},
-          {"x":246.137,"y":4.296},
-          {"x":247.417,"y":3.429},
-          {"x":248.697,"y":1.985},
-          {"x":255.933,"y":1.985},
-          {"x":257.214,"y":3.649},
-          {"x":258.494,"y":4.481},
-          {"x":259.775,"y":4.481},
-          {"x":261.055,"y":3.649},
           {"x":262.336,"y":1.985},
           {"x":268.682,"y":1.985},
           {"x":270.036,"y":3.382},
@@ -7768,7 +7756,7 @@
           {"x":304.96,"y":3.49},
           {"x":306.468,"y":1.985},
           {"x":1.136,"y":0.6},
-          {"x":1.836,"y":0.6},
+          {"x":-0.1,"y":0.6},
           {"x":2.536,"y":0.6},
           {"x":3.236,"y":0.6},
           {"x":3.936,"y":0.6},
@@ -7803,17 +7791,9 @@
           {"x":206.428,"y":1.785},
           {"x":207.128,"y":1.785},
           {"x":207.828,"y":1.785},
-          {"x":223.512,"y":1.785},
-          {"x":224.212,"y":1.785},
           {"x":224.912,"y":1.785},
           {"x":225.612,"y":1.785},
           {"x":226.312,"y":1.785},
-          {"x":238.18,"y":1.785},
-          {"x":238.88,"y":1.785},
-          {"x":239.58,"y":1.785},
-          {"x":251.615,"y":1.785},
-          {"x":252.315,"y":1.785},
-          {"x":253.015,"y":1.785},
           {"x":264.809,"y":1.785},
           {"x":265.509,"y":1.785},
           {"x":266.209,"y":1.785},
@@ -7863,19 +7843,20 @@
           {"x":177.315,"y":2.254},
           {"x":210,"y":1.185},
           {"x":218.198,"y":6.515},
-          {"x":249.697,"y":1.185},
+          {"x":259,"y":2.3},
           {"x":259.772,"y":7.47},
           {"x":280,"y":1.185}
         ],
         "arena": {"start":315,"end":337},
-        "playerStartX": 2,
+        "playerStartX": 5.1,
         "natives": [],
         "storyEnd": ["The Hive Queen went down screeching, the red ship alarms are howling, and an exit portal just tore open across the bridge.","I did it. I escaped the medical table. I survived the experiment. Take a deep breath, Scott—real grass, blue skies, and home are waiting right on the other side..."],
         "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]},
         "questItems": [],
         "lamps": [],
         "switches": [],
-        "blocks": []
+        "blocks": [],
+        "playerStartY": 0.1
       },
       {
         "world": "noir",
@@ -8300,7 +8281,9 @@
         "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!","Scott (peering down the empty street): Hello? Anybody? ...Nobody. Not a single soul. Just me and the monsters."]},
         "impediments": [
           {"kind":"silentFilm"}
-        ]
+        ],
+        "questItems": [],
+        "lamps": []
       },
       {
         "world": "rainbow",
@@ -8417,7 +8400,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"mushroom","x":14.766},
           {"kind":"spider","x":22.88},
           {"kind":"spider","x":30.583},
           {"kind":"spider","x":45.802},
@@ -8752,7 +8734,11 @@
         "natives": [],
         "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After waking up on an alien operating table and brawling a silent-film pie thief, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
         "storyEnd": ["Half my sword is still wrapped in iridescent cobwebs, and I'm fairly certain that giant eight-legged spider cursed my bloodline as she popped. Two domes past what I thought was the ending, and the universe isn't slowing down—it's getting stranger on purpose."],
-        "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]}
+        "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]},
+        "questItems": [],
+        "lamps": [],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "kitchen",
@@ -8870,7 +8856,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"pepper","x":12.696},
           {"kind":"pepper","x":21.652},
           {"kind":"mutant","x":34.188,"power":10},
           {"kind":"mutant","x":58.176,"power":10},
@@ -9160,7 +9145,11 @@
         "speech": {"arrival":["Scott: Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing in this kitchen makes sense!"]},
         "impediments": [
           {"kind":"spatula"}
-        ]
+        ],
+        "questItems": [],
+        "lamps": [],
+        "switches": [],
+        "blocks": []
       },
       {
         "world": "rising",
@@ -9272,7 +9261,6 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"puffer","x":12.449},
           {"kind":"puffer","x":19.592},
           {"kind":"mutant","x":27.57,"power":10,"allowLedges":false},
           {"kind":"puffer","x":33.382,"allowLedges":true},

@@ -1672,7 +1672,12 @@
     const label = native.name ? String(native.name).toUpperCase() : Forest.Natives.nameOf(native.tribe || level().world, index);
     text((native.says || (Array.isArray(native.lines) && native.lines.length)) ? `${label} 💬` : label, native.x, top + 1.75, '#ffe9a8', 'center', 10);
     // Part of the quest (⭐), and trapped in earth until the sword frees it
-    if (native.trapped) rect(native.x - 0.45, top, native.x + 0.45, top + 1.2, 'rgba(110, 72, 40, 0.55)', '#a77a52');
+    // (the game's own block of earth, at its size: 1.5 times a sprite's pixels, over the native)
+    if (native.trapped) {
+      const earth = Forest.QuestArt.canvas('earth');
+      const pixel = state.zoom * PIXEL_SCALE * 1.5;
+      context.drawImage(earth, toScreenX(native.x) - (earth.width * pixel) / 2, toScreenY(top - 0.02) - earth.height * pixel, earth.width * pixel, earth.height * pixel);
+    }
     if (native.quest) text(native.trapped ? '⭐ TRAPPED' : '⭐ QUEST', native.x, top + 2.1, '#ffd84a', 'center', 10);
   }
 

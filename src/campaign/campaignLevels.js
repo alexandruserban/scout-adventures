@@ -1004,11 +1004,11 @@
           {"x":5.497,"y":0},
           {"x":6.681,"y":0},
           {"x":7.824,"y":0},
-          {"x":36,"y":1.008,"quest":true},
-          {"x":96.25,"y":1.008,"quest":true},
-          {"x":156.5,"y":1.008,"quest":true},
-          {"x":210.5,"y":1.095,"quest":true},
-          {"x":311,"y":1.095,"quest":true}
+          {"x":36,"y":1.008,"quest":true,"lines":["You came for me? Without wings? My feathers are so soaked I couldn't even flap. Thank you!","Point me at the roost and I'll hop the whole way. Hop! Me! How embarrassing."]},
+          {"x":96.25,"y":1.008,"quest":true,"lines":["I've been clinging to this cloud since the last gust. It keeps going see-through under my feet!","Saved by a bald one. Nobody at the roost will believe it. Can I say you had a few feathers?"]},
+          {"x":156.5,"y":1.008,"quest":true,"lines":["Is the storm still out there? Then I'm staying right behind you. Lead the way, featherless hero!","My mother is going to preen me until I squeak. Worth it."]},
+          {"x":210.5,"y":1.095,"quest":true,"lines":["I thought I'd be up here until I molted. Thank you, thank you, thank you!","Tell the flock I'm coming. And tell them I wasn't crying. It's just rain."]},
+          {"x":311,"y":1.095,"quest":true,"lines":["Oh! A face that isn't a thundercloud! Is it safe to come out now?","Go on, I'll find my own way home. I know these clouds. Mostly."]}
         ],
         "switches": [
           {"x":243.141,"y":1.095,"kind":"button","color":"blue","id":101},
@@ -1568,7 +1568,7 @@
           {"x":-3.367,"y":0},
           {"x":-2.285,"y":0},
           {"x":-0.846,"y":0},
-          {"x":317.3,"y":10.3,"quest":true,"name":"QUEEN"}
+          {"x":317.3,"y":10.3,"quest":true,"name":"QUEEN","lines":["Free at last! That brute Malario kept me up here in the dark without a single bat to fan me.","You have the thanks of the whole colony, two-legs. Now do keep your voice down on the way out."]}
         ],
         "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish lamp flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
         "storyEnd": ["Two domes down, four left on my map. Assuming the remaining four aren't just progressively worse basements. I pulled out my charcoal stub and inked their real names into the margins—if I'm going to die in The Void, at least my cartography will be museum-grade."],
@@ -4835,7 +4835,7 @@
           {"x":6.72,"y":0},
           {"x":7.982,"y":0},
           {"x":9.091,"y":0},
-          {"x":298.602,"y":0,"quest":true,"name":"QUEEN"}
+          {"x":298.602,"y":0,"quest":true,"name":"QUEEN","lines":["My champion! I knew someone would follow my little trail of kisses.","That dreadful Big Rat dragged me all the way down here. Two arms, two eyes... and still you found me!"]}
         ],
         "switches": [
           {"x":176.802,"y":0,"kind":"lever","color":"blue","id":101},
@@ -7161,7 +7161,7 @@
           {"x":6.942,"y":0},
           {"x":44.75,"y":0,"quest":true,"trapped":true,"name":"ZAHRI","tribe":"desert","lines":["Pfah! Dirt! In my mouth, in my ears, in my boots! I was crossing the dunes a moment ago. Then the sky ripped open, and everything went dark and crumbly.","Thank you, stranger. Where is this place? The sand here is purple, and it hums."]},
           {"x":117.75,"y":0,"quest":true,"trapped":true,"name":"NUKKA","tribe":"ice","lines":["Warm dirt! Horrible, warm, crumbly dirt! I was ice-fishing, I swear. Then a crack opened in the air and swallowed me whole.","Is everything here so soft? I'd give anything for one good snowdrift."]},
-          {"x":201,"y":0,"quest":true,"trapped":true,"name":"VEYRA"},
+          {"x":201,"y":0,"quest":true,"trapped":true,"name":"VEYRA","lines":["...free? The stone held me so long, I forgot which way was up.","Thank you, little two-eyes. Mind the flickering ground. It swallowed me once already."]},
           {"x":311.25,"y":0,"quest":true,"trapped":true,"name":"CORALIE","tribe":"atlantis","lines":["Air?! Ugh, so dry. One second I was swimming home, the next I was packed in mud like a clam in a pie.","A tear opened in the water and pulled me through. You wouldn't happen to know where the nearest puddle is?"]}
         ],
         "switches": [

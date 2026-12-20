@@ -1442,6 +1442,8 @@
         const level = Math.abs(native.top - player.y) < 1.2;
         // One stuck in the earth can't talk: the swing breaks the earth instead (see hitInArea)
         if (native.isTrapped) return;
+        // A quest native has had their say: the swing is an attack again (monsters may be about)
+        if (native.isTalkedOut) return;
         if (inFront && level && Math.abs(dx) < SWING_REACH && Math.abs(dx) < bestDistance) {
           best = native;
           bestDistance = Math.abs(dx);
@@ -1460,7 +1462,7 @@
       if (this.talkingTo) return true;
       if (event.target !== this.canvas) return false;
       const native = this.nativeAt(event.clientX, event.clientY);
-      if (!native || native.isTrapped) return false;
+      if (!native || native.isTrapped || native.isTalkedOut) return false;
       this.open(native);
       return true;
     }
@@ -1526,6 +1528,7 @@
       const start = group.indexOf(current);
       for (let step = 1; step <= group.length; step++) {
         const next = group[(start + step) % group.length];
+        if (next.isTalkedOut) continue;
         const said = this.heard && this.heard.get(next);
         if (!said || !said.has(next.lineIndex)) {
           this.show(next);
@@ -1546,6 +1549,8 @@
     close() {
       if (!this.talkingTo) return;
       this.talkingTo = null;
+      // A quest native (one to rescue, or to sign) talks just the once: after that they say nothing
+      if (this.heard) this.heard.forEach((said, native) => { if (native.spot && native.spot.quest) native.isTalkedOut = true; });
       if (dialog) dialog.root.classList.remove('show');
       if (this.keyHandler) {
         document.removeEventListener('keydown', this.keyHandler, true);

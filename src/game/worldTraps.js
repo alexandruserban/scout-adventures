@@ -396,6 +396,11 @@
     tractorBeam: { period: [4.6, 5.4], warn: 0.7, active: 2.4, width: 1.6, height: 6.0, effect: 'lift', spark: '#9aff4a' }
   };
   const LIFT_SPEED = 3.6;
+  /**
+   * A tractor beam stays on long enough to carry him from the floor up to its saucer at LIFT_SPEED,
+   * plus this much (a taller beam stays on longer), and never less than its usual time.
+   */
+  const LIFT_SPARE_SECONDS = 0.6;
   const BOLT_SEGMENTS = 6;
 
   class Column extends Trap {
@@ -412,6 +417,11 @@
       this.height = kind === 'tractorBeam' && Number.isFinite(spot.saucerY)
         ? Math.max(this.style.height, spot.saucerY - this.top)
         : this.style.height;
+      // On long enough to lift him all the way up (see LIFT_SPARE_SECONDS); the wait between stays the same
+      this.active = kind === 'tractorBeam'
+        ? Math.max(this.style.active, this.height / LIFT_SPEED + LIFT_SPARE_SECONDS)
+        : this.style.active;
+      this.period += this.active - this.style.active;
       const { width } = this.style;
       const height = this.height;
       if (kind === 'thundercloud') {
@@ -437,7 +447,8 @@
 
     update(deltaSeconds, player) {
       super.update(deltaSeconds);
-      const { warn, active, width, effect } = this.style;
+      const { warn, width, effect } = this.style;
+      const active = this.active;
       const height = this.height;
       const elapsed = cycleAt(this.time, this.period, this.phase) * this.period;
       const warnFrom = this.period - warn - active;

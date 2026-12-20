@@ -8294,30 +8294,14 @@
         ],
         "arena": {"start":303.269,"end":325.269},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.48,"y":0},
-          {"x":6.737,"y":0},
-          {"x":8.137,"y":0}
-        ],
+        "natives": [],
         "switches": [],
         "blocks": [],
-        "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!"],
+        "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!","And something else is missing: people. Every dome so far had someone waiting near the gate—waving, warning me, begging for help. Here the streets are empty cardboard sets. No villagers. No one to talk to, no one to save, no errands to run. Just mutants twitching in the flicker and monsters lurching out of the frames. The job just got very simple: survive."],
         "storyEnd": ["Taking a monochrome custard pie straight to the bridge of the nose shouldn't hurt this badly, yet here I am, sneezing grey meringue. I swore the alien mothership was the grand finale—instead, reality has stopped following its own script and started improvising. Whatever's waiting past this portal, please just behave like a normal place."],
-        "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!"]},
+        "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!","Scott (peering down the empty street): Hello? Anybody? ...Nobody. Not a single soul. Just me and the monsters."]},
         "impediments": [
           {"kind":"silentFilm"}
-        ],
-        "quest": {"kind":"collect","item":"pie","count":8,"title":"The Great Pie Caper"},
-        "questItems": [
-          {"x":32.959,"y":2.199},
-          {"x":75.14,"y":1.534},
-          {"x":121.541,"y":1.734},
-          {"x":157.936,"y":5.208},
-          {"x":186.068,"y":4.23},
-          {"x":216.674,"y":6.03},
-          {"x":247.588,"y":1.972},
-          {"x":277.981,"y":1.272}
         ]
       },
       {
@@ -8767,24 +8751,10 @@
         ],
         "arena": {"start":331,"end":353},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.511,"y":0},
-          {"x":6.733,"y":0}
-        ],
+        "natives": [],
         "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After waking up on an alien operating table and brawling a silent-film pie thief, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
         "storyEnd": ["Half my sword is still wrapped in iridescent cobwebs, and I'm fairly certain that giant eight-legged spider cursed my bloodline as she popped. Two domes past what I thought was the ending, and the universe isn't slowing down—it's getting stranger on purpose."],
-        "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]},
-        "quest": {"kind":"collect","item":"strand","count":7,"title":"Reweave the spectrum"},
-        "questItems": [
-          {"x":41.239,"y":0.8},
-          {"x":90.529,"y":10.7},
-          {"x":127.947,"y":0.8},
-          {"x":187.183,"y":4.248},
-          {"x":225.096,"y":4.198},
-          {"x":258.001,"y":1.565},
-          {"x":297.036,"y":3.059}
-        ]
+        "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]}
       },
       {
         "world": "kitchen",
@@ -9186,31 +9156,12 @@
         ],
         "arena": {"start":332.801,"end":354.801},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.269,"y":0},
-          {"x":6.719,"y":0},
-          {"x":7.893,"y":0},
-          {"x":9.052,"y":0}
-        ],
+        "natives": [],
         "storyStart": ["My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn. Seriously, what did those little grey guys put in that probe?!"],
         "storyEnd": ["I just slew a roaring, sentient chili pepper the size of a barn while dodging a skyscraper-sized frying spatula. Nobody back home will believe ten seconds of this—unless I haul back a muffin crumb the size of a sofa cushion. Which, now that I think about it, completely solves the red-jello crisis."],
         "speech": {"arrival":["Scott: Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing in this kitchen makes sense!"]},
         "impediments": [
           {"kind":"spatula"}
-        ],
-        "quest": {"kind":"collect","item":"crumb","count":10,"title":"Midnight snack"},
-        "questItems": [
-          {"x":29.634,"y":0.8},
-          {"x":86.713,"y":1.3},
-          {"x":103.826,"y":3.296},
-          {"x":128.049,"y":8.19},
-          {"x":151.751,"y":1.792},
-          {"x":174.773,"y":1.992},
-          {"x":203.101,"y":1.992},
-          {"x":249.193,"y":12.1},
-          {"x":273.748,"y":0.6},
-          {"x":313.801,"y":2.1}
         ]
       },
       {
@@ -9654,25 +9605,12 @@
         ],
         "arena": {"start":304,"end":326},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.584,"y":0},
-          {"x":6.9,"y":0}
-        ],
+        "natives": [],
         "switches": [],
         "blocks": [],
         "storyStart": ["At this stage, waking up strapped to an alien medical table feels warm, logical, and nostalgic. Because before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation."],
         "storyEnd": ["Leaving a dome where gravity changes its mind every ten seconds makes you deeply suspicious of floors. I caught myself gripping the bottom of the portal with both hands just to be certain."],
-        "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]},
-        "quest": {"kind":"hit","item":"anchor","count":6,"title":"Nail down the sky"},
-        "questItems": [
-          {"x":30.75,"y":0.7},
-          {"x":80.5,"y":0.7},
-          {"x":129.25,"y":0.7},
-          {"x":178.75,"y":0.7},
-          {"x":228,"y":3.051},
-          {"x":277,"y":3.051}
-        ]
+        "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]}
       },
       {
         "world": "candy",
@@ -9818,7 +9756,15 @@
           {"kind":"gummy","x":285.116},
           {"kind":"mushroom","x":330.165},
           {"kind":"gummy","x":243.9,"allowLedges":true,"y":5},
-          {"kind":"nutling","x":44.7,"allowLedges":true,"y":11.7}
+          {"kind":"nutling","x":44.7,"allowLedges":true,"y":11.7},
+          {"kind":"mutant","x":40,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":88,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":104,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":136,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":170,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":214,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":262,"power":10,"allowLedges":false},
+          {"kind":"mutant","x":305,"power":10,"allowLedges":false}
         ],
         "coins": [
           {"x":17.353,"y":1.3},
@@ -10153,30 +10099,12 @@
         ],
         "arena": {"start":334.237,"end":356.237},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.575,"y":0},
-          {"x":6.889,"y":0},
-          {"x":8.217,"y":0}
-        ],
+        "natives": [],
         "storyStart": ["The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I never got off that alien operating table and my brain is quietly boiling... or the Void itself just started hitting shuffle."],
         "storyEnd": ["Turns out you can have too much sugar. My molars are humming, my cape is sticky enough to trap passing birds, and I just fought an enormous murderous teddy bear to the death. Still—popping one of those sour-lemon drops into my pocket feels like carrying a tiny piece of sunlight. Almost as good as I imagine an apple would taste."],
         "speech": {"arrival":["Scott: Wait... is the floor made of dessert?! Nobody tell my tribe—they'd chew through the walls before lunch."]},
         "impediments": [
           {"kind":"caramel"}
-        ],
-        "quest": {"kind":"collect","item":"lemon","count":10,"title":"Cut the sweetness"},
-        "questItems": [
-          {"x":24.893,"y":2.142},
-          {"x":49.185,"y":2.1},
-          {"x":66.931,"y":8.011},
-          {"x":95.977,"y":5},
-          {"x":132.034,"y":2.041},
-          {"x":174.95,"y":5.6},
-          {"x":209.867,"y":1.8},
-          {"x":242.808,"y":5.402},
-          {"x":273.508,"y":4.585},
-          {"x":306.577,"y":1.585}
         ]
       },
       {
@@ -10625,12 +10553,7 @@
         ],
         "arena": {"start":303.442,"end":325.442},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.647,"y":0},
-          {"x":6.862,"y":0},
-          {"x":8.091,"y":0}
-        ],
+        "natives": [],
         "switches": [],
         "blocks": [],
         "storyStart": ["If you'd told me back on Exam Table 4 that six portals later I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked the little grey interns for a double dose of anesthesia. The twenty-second dome doesn't greet me—it ambushes me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore."],
@@ -10638,17 +10561,6 @@
         "speech": {"arrival":["Scott (screaming over the amps): AN OCTOPUS ROCK CONCERT?! FINE! SURE! I DON'T EVEN QUESTION IT ANYMORE!"],"bossDefeated":["Scott (panting, grinning through the ringing in his ears): Shredded the shredder! My ears will be ringing for a week."]},
         "impediments": [
           {"kind":"bassDrop"}
-        ],
-        "quest": {"kind":"collect","item":"pick","count":8,"title":"Backstage pass"},
-        "questItems": [
-          {"x":31.248,"y":2.464},
-          {"x":66.502,"y":1.519},
-          {"x":111.616,"y":3.078},
-          {"x":146.371,"y":4.651},
-          {"x":170.67,"y":1.851},
-          {"x":218.815,"y":2.816},
-          {"x":246.114,"y":3.516},
-          {"x":279.561,"y":8.277}
         ]
       }
     ]

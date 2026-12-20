@@ -60,5 +60,22 @@
     ].join('\n');
   }
 
-  Forest.CampaignFormat = Object.freeze({ toFileText, tidy });
+  /** A short fingerprint of a text (to notice the saved file changing under an editor draft). */
+  function fingerprint(text) {
+    let hash = 5381;
+    for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${text.length}:${hash}`;
+  }
+
+  /**
+   * Whether an editor draft ({ levels, savedFingerprint }) holds edits: one that is just the file
+   * it was made from has none (and that file may be out of date by now).
+   */
+  function draftHasEdits(draft) {
+    if (!draft || !Array.isArray(draft.levels)) return false;
+    if (!draft.savedFingerprint) return true;
+    return fingerprint(toFileText({ version: 1, levels: draft.levels })) !== draft.savedFingerprint;
+  }
+
+  Forest.CampaignFormat = Object.freeze({ toFileText, tidy, fingerprint, draftHasEdits });
 })(window.Forest);

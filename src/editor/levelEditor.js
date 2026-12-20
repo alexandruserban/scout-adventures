@@ -117,12 +117,7 @@
   let savedText = CampaignFormat.toFileText({ version: (Forest.CampaignLevels && Forest.CampaignLevels.version) || 1, levels: fileLevels() });
   const isDirty = () => fileText() !== savedText;
 
-  /** A short fingerprint of a text (to notice the saved file changing under a draft). */
-  function fingerprint(text) {
-    let hash = 5381;
-    for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
-    return `${text.length}:${hash}`;
-  }
+  const { fingerprint } = CampaignFormat;
 
   function storeDraft() {
     try {
@@ -175,7 +170,63 @@
     say('The save server is off: start the editor with tools/editor.cmd to save straight into the game.', 'error');
   }
 
+  /**
+   * The level file as it is on disk now (through the save server, or wherever the editor was
+   * opened from), as the editor would write it: null when it can't be read.
+   */
+  async function fileOnDisk() {
+    try {
+      const response = await fetch(`${REPO_FILE}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) return null;
+      const sandbox = { Forest: {} };
+      new Function('window', await response.text())(sandbox);
+      const campaign = sandbox.Forest.CampaignLevels;
+      if (!campaign || !Array.isArray(campaign.levels)) return null;
+      return { levels: campaign.levels, text: CampaignFormat.toFileText({ version: campaign.version || 1, levels: campaign.levels }) };
+    } catch (error) {
+      return null; // opened as a file, or the server is off: nothing to compare with
+    }
+  }
+
+  /**
+   * The level file can change while the editor is open (a save from another tab, or an update from
+   * outside). Then the editor's levels are out of date: PLAY TEST would play them and Save would
+   * write them over the newer file. With no unsaved edits it just loads the new file; with some, it
+   * asks. `forSave`: asking before a save (Cancel stops the save).
+   * @returns {Promise<boolean>} false when a save should not go ahead
+   */
+  let isCheckingFile = false;
+  async function catchUpWithFile({ forSave = false } = {}) {
+    if (isCheckingFile) return true;
+    isCheckingFile = true;
+    try {
+      const disk = await fileOnDisk();
+      if (!disk || disk.text === savedText) return true;
+      const keepEdits = isDirty() && !confirm(forSave
+        ? 'The level file has changed since the editor loaded it. Save would overwrite those changes with your edits.\n\nOK: load the new file instead (your unsaved edits are lost).\nCancel: keep your edits and save over the file.'
+        : 'The level file has changed since the editor loaded it.\n\nOK: load the new file (your unsaved edits are lost).\nCancel: keep your edits (saving them will overwrite the new file).');
+      if (keepEdits) {
+        savedText = disk.text; // asked once: Save now knowingly writes over it
+        storeDraft();
+        refreshStatus();
+        return true;
+      }
+      state.levels = clone(disk.levels);
+      savedText = disk.text;
+      state.undo = [];
+      state.redo = [];
+      storeDraft();
+      fillLevelSelect();
+      goToLevel(Math.min(state.index, state.levels.length - 1), { keepCamera: true });
+      say('The level file changed outside the editor: loaded the new one.');
+      return !forSave;
+    } finally {
+      isCheckingFile = false;
+    }
+  }
+
   async function saveToFile() {
+    if (!(await catchUpWithFile({ forSave: true }))) return;
     const text = fileText();
     if (await saveThroughServer(text)) {
       savedText = text;
@@ -197,9 +248,15 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  function playTest(toBoss) {
+  async function playTest(toBoss) {
+    // Opened at once (a browser lets a click open a window only right away), pointed at the level
+    // once the editor has caught up with the file
+    const tab = window.open('', 'pixel-scott-test');
+    await catchUpWithFile();
     storeDraft();
-    window.open(`index.html?campaignTest=${state.index + 1}${toBoss ? '&toBoss=1' : ''}`, 'pixel-scott-test');
+    const address = `index.html?campaignTest=${state.index + 1}${toBoss ? '&toBoss=1' : ''}`;
+    if (tab) tab.location.href = new URL(address, window.location.href).href;
+    else window.open(address, 'pixel-scott-test');
   }
 
   // ==========================================
@@ -2865,6 +2922,8 @@
   });
   document.getElementById('btn-save').addEventListener('click', saveToFile);
   document.getElementById('btn-download').addEventListener('click', () => download());
+  // Back in the editor: the file may have changed meanwhile
+  window.addEventListener('focus', () => catchUpWithFile());
   document.getElementById('btn-play').addEventListener('click', () => playTest(false));
   document.getElementById('btn-play-boss').addEventListener('click', () => playTest(true));
   document.getElementById('btn-coins').addEventListener('click', () => {
@@ -2922,7 +2981,9 @@
   const draft = loadDraft();
   if (draft && draft.levels.length > 0) {
     const draftText = CampaignFormat.toFileText({ version: 1, levels: draft.levels });
-    if (draftText !== savedText) {
+    // A draft that is just the file it was made from, unedited, has nothing to keep (the file may be newer)
+    const hasEdits = fingerprint(draftText) !== draft.savedFingerprint;
+    if (draftText !== savedText && hasEdits) {
       // Unsaved edits from last time, made on top of the file as it is now
       if (draft.savedFingerprint === fingerprint(savedText) || confirm('The browser has unsaved edits, but the level file has changed since they were made. Keep the edits? (Cancel loads the file instead.)')) {
         state.levels = draft.levels;
@@ -2930,6 +2991,7 @@
       }
     }
   }
+  storeDraft(); // so PLAY TEST and the game never find an out-of-date draft
   if (state.levels.length === 0) {
     say('No campaign levels found (src/campaign/campaignLevels.js).', 'error');
   } else {

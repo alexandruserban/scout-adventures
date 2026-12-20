@@ -1176,11 +1176,16 @@
     document.head.appendChild(script);
   }
 
-  /** The editor's draft levels (for a test play), or null. */
+  /**
+   * The editor's draft levels (for a test play), or null. A draft with no edits is only a copy of
+   * the file as it was then: the file itself is played instead (it may have changed since).
+   */
   function loadCampaignDraft() {
     try {
       const draft = JSON.parse(localStorage.getItem(CAMPAIGN_DRAFT_STORAGE_KEY));
-      return draft && Array.isArray(draft.levels) ? draft.levels : null;
+      if (!draft || !Array.isArray(draft.levels)) return null;
+      const format = Forest.CampaignFormat;
+      return !format || format.draftHasEdits(draft) ? draft.levels : null;
     } catch (error) {
       return null;
     }

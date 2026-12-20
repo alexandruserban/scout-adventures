@@ -408,7 +408,12 @@
       const [shortest, longest] = this.style.period;
       this.period = shortest + this.phase * (longest - shortest);
       this.state = 'idle';
-      const { width, height } = this.style;
+      // A UFO set up high (see Levels.FLOATING_TRAPS) stays there: its beam reaches further down
+      this.height = kind === 'tractorBeam' && Number.isFinite(spot.saucerY)
+        ? Math.max(this.style.height, spot.saucerY - this.top)
+        : this.style.height;
+      const { width } = this.style;
+      const height = this.height;
       if (kind === 'thundercloud') {
         this.cap = this.addSprite(pixelSprite('cloud', CLOUD_ROWS, CLOUD_PALETTE), 1.6, this.x, this.top + height);
         this.bolt = Array.from({ length: BOLT_SEGMENTS }, () => this.addRect('#fff7a8', 0.12, 1, this.x, this.top, 0));
@@ -432,7 +437,8 @@
 
     update(deltaSeconds, player) {
       super.update(deltaSeconds);
-      const { warn, active, width, height, effect } = this.style;
+      const { warn, active, width, effect } = this.style;
+      const height = this.height;
       const elapsed = cycleAt(this.time, this.period, this.phase) * this.period;
       const warnFrom = this.period - warn - active;
       const state = elapsed < warnFrom ? 'idle' : (elapsed < this.period - active ? 'warn' : 'active');
@@ -520,7 +526,7 @@
 
     /** A fresh zig-zag from the cloud down to the ground (or the crate in the way, at `toY`). */
     drawBolt(toY = this.top) {
-      const fromY = this.top + this.style.height;
+      const fromY = this.top + this.height;
       const length = Math.max(0.01, fromY - toY);
       const points = Array.from({ length: BOLT_SEGMENTS + 1 }, (_, i) => ({
         x: this.x + (i === 0 || i === BOLT_SEGMENTS ? 0 : (Math.random() - 0.5) * 0.6),

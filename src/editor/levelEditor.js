@@ -464,6 +464,23 @@
   /** Which trap a trap spot is: its own `kind` (borrowed from another world) or its world's. */
   const trapKind = spot => Levels.trapKindOf(theme(), spot);
   const trapHangs = spot => trapsHang(trapKind(spot));
+  /**
+   * The Mothership's UFO floats over the floor (see Levels.FLOATING_TRAPS): its usual height over
+   * the floor under it, or 0 for traps that don't float. Set higher, it stays up there.
+   */
+  const floatHeightOf = spot => (Levels.FLOATING_TRAPS || {})[trapKind(spot)] || 0;
+  const trapFloats = spot => floatHeightOf(spot) > 0;
+  /** The floor under a floating trap, and where its saucer is: where it was set, or its usual height over that floor. */
+  const floatFloor = spot => standingTopBelow(spot.x, trapTop(spot));
+  const saucerTop = spot => Math.max(trapTop(spot), floatFloor(spot) + floatHeightOf(spot));
+  /** A floating trap no higher than its usual height goes back on the floor (it floats at the usual height). */
+  function settleFloat(item) {
+    const floor = floatFloor(item);
+    if (trapTop(item) <= floor + floatHeightOf(item) + 0.01) item.y = floor;
+    delete item.height;
+  }
+  const UFO_HALF = 0.8;
+  const UFO_TALL = 0.9;
   const HANG_LOW = Levels.PENDULUM.pivotHeight - Levels.PENDULUM.length;
   const BLADE_HALF = 0.6;
   /** The start's height: where it was put, or the ground there. */
@@ -520,6 +537,7 @@
           const blade = trapTop(item) + HANG_LOW;
           return { left: item.x - BLADE_HALF, right: item.x + BLADE_HALF, bottom: blade - BLADE_HALF, top: blade + BLADE_HALF };
         }
+        if (trapFloats(item)) return { left: item.x - UFO_HALF, right: item.x + UFO_HALF, bottom: saucerTop(item), top: saucerTop(item) + UFO_TALL };
         return { left: item.x - 0.45, right: item.x + 0.45, bottom: trapTop(item), top: trapTop(item) + 1.4 };
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
       case 'native': return { left: item.x - 0.4, right: item.x + 0.4, bottom: trapTop(item), top: trapTop(item) + 1.45 };
@@ -793,6 +811,16 @@
       if (trapHangs(spot)) {
         drawHangingTrap(spot.x, top);
         if (borrowed) text(spot.kind, spot.x, top + HANG_LOW - BLADE_HALF - 0.45, '#ffcf5a', 'center', 10);
+        return;
+      }
+      if (trapFloats(spot)) {
+        // The UFO where it is in the game, its tractor beam down to the floor
+        const floor = floatFloor(spot);
+        const saucer = saucerTop(spot);
+        rect(spot.x - 0.5, floor, spot.x + 0.5, saucer, 'rgba(154, 255, 74, 0.18)', 'rgba(154, 255, 74, 0.5)');
+        rect(spot.x - UFO_HALF, saucer, spot.x + UFO_HALF, saucer + UFO_TALL, 'rgba(255, 150, 40, 0.5)', '#ff9628');
+        text('🛸', spot.x, saucer + 0.3, '#fff', 'center', Math.max(9, state.zoom * 0.45));
+        if (borrowed) text(spot.kind, spot.x, saucer + UFO_TALL + 0.35, '#ffcf5a', 'center', 10);
         return;
       }
       drawDropLine(spot.x, top);
@@ -1141,10 +1169,14 @@
         fillTrapKinds(select, trapKind(item));
         select.addEventListener('change', () => edit(() => {
           const wasHanging = trapHangs(item);
+          const wasFloating = trapFloats(item);
           if (select.value === theme().trap) delete item.kind;
           else item.kind = select.value;
           // An axe let go of as something that stands drops onto what's below it
           if (wasHanging && !trapHangs(item)) item.y = standingTopBelow(item.x, trapTop(item) + 0.3);
+          // A UFO let go of as something that stands drops too; one picked as a UFO floats
+          if (trapFloats(item)) settleFloat(item);
+          else if (wasFloating && !trapHangs(item)) item.y = standingTopBelow(item.x, trapTop(item));
         }));
         propertiesElement.append(field('trap', select));
       }
@@ -2062,6 +2094,10 @@
     pieces.forEach(({ type, index }) => {
       const item = listOf(type)[index];
       if (!['spike', ...STANDS].includes(type) || (type === 'special' && trapHangs(item))) return;
+      if (type === 'special' && trapFloats(item)) {
+        settleFloat(item);
+        return;
+      }
       const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
       item.y = standingTopBelow(centerX, trapTop(item, centerX));
     });
@@ -2145,7 +2181,10 @@
       if (type === 'enemy' && atPointer) item.y = snap(y);
       // Traps and eggs stand on the ledge (or ground) under where they go
       if (type === 'special' && trapHangs(item)) item.y = atPointer ? snap(y - HANG_LOW) : trapTop(clipboard.item);
-      else if (STANDS.includes(type)) item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
+      else if (type === 'special' && trapFloats(item)) {
+        item.y = atPointer ? snap(y) : trapTop(clipboard.item);
+        settleFloat(item);
+      } else if (STANDS.includes(type)) item.y = standingTopBelow(item.x, atPointer ? y : trapTop(clipboard.item) + 0.3);
     }
     edit(() => {
       const list = listOf(type);
@@ -2216,6 +2255,10 @@
         if (type === 'special' && trapHangs(item)) {
           item.y = snap(trapTop(item) + dy);
           delete item.height;
+        } else if (type === 'special' && trapFloats(item)) {
+          // The UFO goes up or down from where it is shown
+          item.y = snap((dy ? saucerTop({ ...item, x: item.x - dx }) : trapTop(item)) + dy);
+          settleFloat(item);
         } else if (['spike', ...STANDS].includes(type)) {
           const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
           item.y = dy ? nextSurface(centerX, trapTop(item, centerX), dy) : standingTopBelow(centerX, trapTop(item, centerX) + 0.3);
@@ -2246,9 +2289,12 @@
     else if (tool === 'special') {
       // A hanging axe goes where it was put (that's the bottom of its swing); others stand on what's below
       const kind = trapKindSelect.value || theme().trap;
-      const spotY = trapsHang(kind) ? snap(y - HANG_LOW) : standingTopBelow(x, y);
+      // A UFO stays up where it was put, if that's above its usual height (see settleFloat)
+      const floats = Boolean((Levels.FLOATING_TRAPS || {})[kind]);
+      const spotY = trapsHang(kind) ? snap(y - HANG_LOW) : floats ? snap(y) : standingTopBelow(x, y);
       item = { x: snap(x), y: spotY, phase: Math.round(Math.random() * 100) / 100 };
       if (kind !== theme().trap) item.kind = kind;
+      if (floats) settleFloat(item);
     }
     else if (tool === 'egg') item = { x: snap(x), y: standingTopBelow(x, y) };
     else if (tool === 'native') item = { x: snap(x), y: standingTopBelow(x, y) };
@@ -2445,7 +2491,9 @@
       case 'block': {
         // It follows the pointer freely; let go and it drops onto the ledge (or ground) below (see dropTrap)
         item.x = snap(original.x + dx);
-        item.y = snap(trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x) + dy);
+        // A UFO is grabbed where it's shown, up in the air
+        const from = type === 'special' && trapFloats(original) ? saucerTop(original) : trapTop(original, type === 'spike' ? original.x + original.width / 2 : original.x);
+        item.y = snap(from + dy);
         delete item.height;
         break;
       }
@@ -2470,6 +2518,10 @@
     const type = state.selection && state.selection.type;
     if (!item || !['spike', ...STANDS].includes(type)) return;
     if (type === 'special' && trapHangs(item)) return; // it stays up where it was let go
+    if (type === 'special' && trapFloats(item)) {
+      settleFloat(item); // up high it stays; lower, it floats at its usual height over the floor
+      return;
+    }
     const centerX = type === 'spike' ? item.x + item.width / 2 : item.x;
     item.y = standingTopBelow(centerX, trapTop(item, centerX));
   }

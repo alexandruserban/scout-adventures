@@ -1465,6 +1465,12 @@
    * in the air too (their height is the floor under the blade, as if they stood there).
    */
   const HANGING_TRAPS = Object.freeze(['pendulum']);
+  /**
+   * Traps that float over the floor (the Mothership's UFO): set higher than their usual height
+   * above the floor under them (`height`, in world units), they stay up there (`saucerY`), and
+   * their beam reaches all the way down. Lower than that, they float at the usual height.
+   */
+  const FLOATING_TRAPS = Object.freeze({ tractorBeam: 6.0 });
 
   /**
    * Which trap a spot is: its own `kind` (any world's trap, picked in the level editor) or else its
@@ -1676,8 +1682,19 @@
       const { platform, ...rest } = spot;
       return { ...rest, height: spot.y, left: spot.x, right: spot.x };
     };
+    const floatHeight = spot => FLOATING_TRAPS[trapKindOf(theme, spot)];
+    /** A floating trap set higher than its usual height over the floor stays up there (see FLOATING_TRAPS). */
+    const floatOver = spot => {
+      const stood = standOn(spot, true);
+      const floor = Number.isFinite(stood.height) ? stood.height : 0;
+      return spot.y > floor + floatHeight(spot) + 0.01 ? { ...stood, saucerY: spot.y } : stood;
+    };
     const specialTraps = (copy.specialTraps || [])
-      .map(spot => (hangs(spot) && Number.isFinite(spot.y) ? hangFree(spot) : standOn(spot, true)))
+      .map(spot => {
+        if (hangs(spot) && Number.isFinite(spot.y)) return hangFree(spot);
+        if (floatHeight(spot) && Number.isFinite(spot.y)) return floatOver(spot);
+        return standOn(spot, true);
+      })
       .sort((a, b) => a.x - b.x);
     const traps = (copy.traps || []).map(trap => {
       const surface = surfaceAt(trap.x + trap.width / 2, trap.y);
@@ -1757,6 +1774,7 @@
     BOSS_OFFSET,
     PENDULUM,
     HANGING_TRAPS,
+    FLOATING_TRAPS,
     EVERYWHERE_MONSTERS,
     metMonsters,
     ABILITY_WORLDS,

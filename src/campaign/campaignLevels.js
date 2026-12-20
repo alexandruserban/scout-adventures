@@ -1726,9 +1726,9 @@
           {"x":313.9,"y":1.7,"width":2.719,"bouncy":true,"essential":true,"leadsTo":{"x":283.419,"y":4.449}},
           {"x":139.399,"y":1.706,"width":2.2,"bouncy":true,"essential":true,"leadsTo":{"x":108.099,"y":5.974}},
           {"x":365.533,"y":1.454,"width":2.458,"essential":true,"arenaLedge":true},
-          {"x":362.968,"y":3.187,"width":2.034,"essential":true,"arenaLedge":true},
+          {"x":362.968,"y":3.187,"width":2.034,"essential":true,"arenaLedge":true,"shade":true},
           {"x":348.212,"y":1.521,"width":2.329,"essential":true,"arenaLedge":true},
-          {"x":351.605,"y":3.006,"width":1.976,"essential":true,"arenaLedge":true},
+          {"x":351.605,"y":3.006,"width":1.976,"essential":true,"arenaLedge":true,"shade":true},
           {"x":356.467,"y":2.016,"width":2.704,"essential":true,"arenaLedge":true},
           {"x":40.042,"y":1.5,"width":2},
           {"x":42.442,"y":2.795,"width":2},
@@ -2175,7 +2175,7 @@
         "storyEnd": ["If I never swallow another grain of sand as long as I live, it'll still be too soon. On the bright side, I outran quicksand, chopped down a giant thorny desert monster, and—catching my reflection in the portal—honestly? I got a really good tan."],
         "speech": {"arrival":["Scott: Pfft-ptuh! Ptuuh! Bob-damn sand! Why is the air crunchy?!"]},
         "impediments": [
-          {"kind":"heat"},
+          {"kind":"heat","inArena":true},
           {"kind":"calm"}
         ],
         "quest": {"kind":"collect","item":"spice","count":8,"title":"The lost spice"},

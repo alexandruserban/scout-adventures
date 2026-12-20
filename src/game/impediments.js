@@ -52,6 +52,8 @@
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
+  /** These can stay on in the boss fight too (`inArena`, ticked in the level editor); the rest stop there. */
+  const ARENA_KEEPABLE = ['heat'];
 
   /** An impediment with every setting filled in. */
   function withDefaults(entry) {
@@ -509,7 +511,8 @@
     update_heat(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
       (s.shadeMarks || []).forEach(mark => this.placeShadeMark(mark));
-      if (!active || inArena) {
+      // (In the boss fight only when it's set to stay on there)
+      if (!active || (inArena && !entry.inArena)) {
         s.heat = Math.max(0, s.heat - deltaSeconds / 3);
         return;
       }
@@ -972,6 +975,7 @@
 
   Impediments.KINDS = KINDS;
   Impediments.STOPPABLE = STOPPABLE;
+  Impediments.ARENA_KEEPABLE = ARENA_KEEPABLE;
   Impediments.toScreen = toScreen;
   Forest.Impediments = Impediments;
 })(window.Forest);

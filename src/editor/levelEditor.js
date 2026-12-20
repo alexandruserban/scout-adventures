@@ -1876,6 +1876,12 @@
             else delete entry.untilQuest;
           })));
         }
+        if (Forest.Impediments.ARENA_KEEPABLE.includes(id)) {
+          box.append(field('· stays on in the boss fight', checkbox(entry.inArena, checked => {
+            if (checked) entry.inArena = true;
+            else delete entry.inArena;
+          })));
+        }
       }
       questPanel.append(box);
     });

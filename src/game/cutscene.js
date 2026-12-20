@@ -13,6 +13,11 @@
  * a direction that mentions raising the sword makes him hold it up while a red beam scans him
  * (for the number of seconds it gives, shortened to a few), and one with a swoosh ends the scene
  * in a white flash.
+ *
+ * Settings (a level's `cutsceneSetting`): 'faction' (the above, the default) or 'table': a dark lab
+ * where the boy lies strapped face up on a table under a dim lamp, grey big-eyed figures watching
+ * from the shadows and a probe whirring over him; a direction about the straps snapping (or him
+ * breaking free) makes him strain against them until they burst, and the scene ends in a flash.
  */
 (function (Forest) {
   const HERO_NAMES = ['SCOTT', 'HERO', 'BOY'];
@@ -26,6 +31,10 @@
   const HEIGHT = 180;
   const FLOOR_Y = 152;
   const CENTER_X = WIDTH / 2;
+  /** Breaking free of the table: straining at the straps, then they snap and he's up. */
+  const STRAIN_SECONDS = 1.8;
+  const BREAK_SECONDS = 2.8;
+  const TABLE_TOP_Y = 128;
   const EYE_COLORS = ['#ff3b3b', '#3aff8a', '#ffd84a', '#6af0ff', '#c35aff', '#ff9a2a', '#ffffff', '#ff7ad9', '#9aff3a', '#4aa8ff', '#ffe14d'];
   /** How many pairs of eyes of each kind: big round ones close by, the usual shapes, tiny far-off dots. */
   const EYE_KINDS = [
@@ -95,7 +104,8 @@
         kind: 'direction',
         text,
         scan: /rais\w*\s+(his\s+)?sword|holds?\s+it\s+(up|aloft)|beam/i.test(text) ? Math.min(MAX_SCAN_SECONDS, seconds || MAX_SCAN_SECONDS) : 0,
-        swoosh: /swoo?sh|cut straight|flash/i.test(text)
+        swoosh: /swoo?sh|cut straight|flash/i.test(text),
+        breakFree: /\bstraps?\b|break\w*\s+(free|away|loose)|\bsnaps?\b/i.test(text)
       };
     }
     const match = line.match(/^([^:()]{1,30}?)\s*(\(([^)]*)\))?\s*:\s*(.+)$/);
@@ -113,17 +123,20 @@
      *   heroCanvas: a picture of the boy standing (24x24); heroRaisedCanvas: holding his sword up
      *   overhead (Forest.BoySprites.swordRaised: his feet at the bottom, his body's box at SLAM_BODY_ORIGIN)
      */
-    static play(script, { heroCanvas = null, heroRaisedCanvas = null, onDone = () => {} } = {}) {
+    static play(script, { heroCanvas = null, heroRaisedCanvas = null, setting = 'faction', onDone = () => {} } = {}) {
       const lines = (Array.isArray(script) ? script : []).map(parseLine).filter(Boolean);
       if (!lines.length) {
         onDone();
         return null;
       }
-      return new Cutscene(lines, heroCanvas, heroRaisedCanvas, onDone);
+      return new Cutscene(lines, heroCanvas, heroRaisedCanvas, onDone, setting);
     }
 
-    constructor(lines, heroCanvas, heroRaisedCanvas, onDone) {
+    constructor(lines, heroCanvas, heroRaisedCanvas, onDone, setting = 'faction') {
       this.lines = lines;
+      this.setting = setting === 'table' ? 'table' : 'faction';
+      this.breakTime = 0;
+      this.snapped = false;
       this.heroCanvas = heroCanvas;
       this.heroRaisedCanvas = heroRaisedCanvas;
       this.onDone = onDone;
@@ -158,7 +171,7 @@
           event.stopPropagation();
         }
         // A scan or the flash plays out by itself
-        if (this.scan > 0 || this.flash > 0) return;
+        if (this.scan > 0 || this.flash > 0 || this.breakTime > 0) return;
         this.next();
       };
       this.root.addEventListener('pointerdown', event => {
@@ -187,7 +200,11 @@
       this.lineTime = 0;
       if (line.kind === 'direction') {
         this.bubble.classList.remove('show');
-        if (line.scan) {
+        if (line.breakFree && this.setting === 'table') {
+          this.breakTime = BREAK_SECONDS;
+          this.snapped = false;
+          if (Forest.SoundEffects.trapThump) Forest.SoundEffects.trapThump();
+        } else if (line.scan) {
           this.scan = line.scan;
           this.scanTotal = line.scan;
           if (Forest.SoundEffects.laserCharge) Forest.SoundEffects.laserCharge();
@@ -219,6 +236,17 @@
       if (this.scan > 0) {
         this.scan -= deltaSeconds;
         if (this.scan <= 0) this.next();
+      } else if (this.breakTime > 0) {
+        this.breakTime -= deltaSeconds;
+        if (!this.snapped && BREAK_SECONDS - this.breakTime >= STRAIN_SECONDS) {
+          this.snapped = true;
+          if (Forest.SoundEffects.crateBreak) Forest.SoundEffects.crateBreak();
+        }
+        // Up off the table: a flash, and on into the level
+        if (this.breakTime <= 0) {
+          this.flash = 0.8;
+          if (Forest.SoundEffects.trapWhoosh) Forest.SoundEffects.trapWhoosh();
+        }
       } else if (this.flash > 0) {
         this.flash -= deltaSeconds;
         if (this.flash <= 0) this.next();
@@ -233,6 +261,14 @@
     draw() {
       const context = this.canvas.getContext('2d');
       context.imageSmoothingEnabled = false;
+      if (this.setting === 'table') {
+        this.drawLab(context);
+        if (this.flash > 0) {
+          context.fillStyle = `rgba(255,255,255,${Math.min(1, this.flash * 1.5)})`;
+          context.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+        return;
+      }
       context.fillStyle = '#000';
       context.fillRect(0, 0, WIDTH, HEIGHT);
       const lampY = FLOOR_Y - 46;
@@ -305,6 +341,146 @@
       if (this.flash > 0) {
         context.fillStyle = `rgba(255,255,255,${Math.min(1, this.flash * 1.5)})`;
         context.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+    }
+
+    /** The alien lab: poor light, the table, the boy strapped down on it, the watchers and the probe. */
+    drawLab(context) {
+      context.fillStyle = '#000';
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      // A faint floor, fading out into the dark at the sides
+      const floor = context.createLinearGradient(0, 0, WIDTH, 0);
+      floor.addColorStop(0, 'rgba(14, 18, 22, 0)');
+      floor.addColorStop(0.5, 'rgba(14, 18, 22, 1)');
+      floor.addColorStop(1, 'rgba(14, 18, 22, 0)');
+      context.fillStyle = floor;
+      context.fillRect(0, FLOOR_Y, WIDTH, HEIGHT - FLOOR_Y);
+      // Closer in than the faction's scene: everything twice the size, around the table's foot
+      context.save();
+      context.setTransform(2, 0, 0, 2, -CENTER_X, -FLOOR_Y);
+      this.drawLabScene(context);
+      context.restore();
+    }
+
+    drawLabScene(context) {
+      // A dim lamp right over his body
+      const lampY = 92;
+      context.fillStyle = '#2a3036';
+      context.fillRect(CENTER_X - 0.5, 0, 1, lampY);
+      context.fillStyle = '#4a545c';
+      context.fillRect(CENTER_X - 10, lampY, 20, 3);
+      const flicker = 0.85 + 0.15 * Math.sin(this.time * 13) * Math.sin(this.time * 3.1);
+      context.fillStyle = `rgba(200, 235, 255, ${0.55 * flicker})`;
+      context.fillRect(CENTER_X - 8, lampY + 3, 16, 1);
+      const cone = context.createLinearGradient(0, lampY + 4, 0, TABLE_TOP_Y);
+      cone.addColorStop(0, `rgba(190, 225, 245, ${0.2 * flicker})`);
+      cone.addColorStop(1, `rgba(190, 225, 245, ${0.07 * flicker})`);
+      context.fillStyle = cone;
+      context.beginPath();
+      context.moveTo(CENTER_X - 8, lampY + 4);
+      context.lineTo(CENTER_X + 8, lampY + 4);
+      context.lineTo(CENTER_X + 30, TABLE_TOP_Y);
+      context.lineTo(CENTER_X - 30, TABLE_TOP_Y);
+      context.closePath();
+      context.fill();
+      // The watchers in the shadows: thin grey figures with big black eyes, one with a glowing clipboard
+      [{ x: 98, scale: 1, clipboard: true }, { x: 116, scale: 0.85, clipboard: false }, { x: 216, scale: 1.1, clipboard: true }].forEach((figure, index) => {
+        this.drawWatcher(context, figure, index);
+      });
+      // The table: a steel slab on one pedestal
+      context.fillStyle = '#20262c';
+      context.fillRect(CENTER_X - 3, TABLE_TOP_Y + 4, 6, FLOOR_Y - TABLE_TOP_Y - 4);
+      context.fillRect(CENTER_X - 12, FLOOR_Y - 2, 24, 2);
+      context.fillStyle = '#4c5862';
+      context.fillRect(CENTER_X - 34, TABLE_TOP_Y, 68, 4);
+      context.fillStyle = '#7d8c98';
+      context.fillRect(CENTER_X - 34, TABLE_TOP_Y, 68, 1);
+      const breaking = this.breakTime > 0 || this.flash > 0;
+      const strainAge = BREAK_SECONDS - this.breakTime;
+      const straining = this.breakTime > 0 && !this.snapped;
+      const shake = straining ? Math.round(Math.sin(this.time * 55) * (0.4 + strainAge / STRAIN_SECONDS)) : 0;
+      if (this.snapped && this.heroCanvas) {
+        // Free: he springs up and stands on the table
+        const rise = Math.min(1, (strainAge - STRAIN_SECONDS) / 0.35);
+        context.drawImage(this.heroCanvas, Math.round(CENTER_X - this.heroCanvas.width / 2), Math.round(TABLE_TOP_Y + 1 - this.heroCanvas.height - rise * 2));
+      } else if (this.heroCanvas) {
+        // Lying face up, head to the left
+        context.save();
+        context.translate(CENTER_X + shake, TABLE_TOP_Y - 4);
+        context.rotate(-Math.PI / 2);
+        context.drawImage(this.heroCanvas, -this.heroCanvas.width / 2, -this.heroCanvas.height / 2);
+        context.restore();
+      }
+      // The straps across him (they burst apart when he breaks free)
+      const strapXs = [CENTER_X - 4, CENTER_X + 3, CENTER_X + 10];
+      strapXs.forEach((x, index) => {
+        if (!this.snapped) {
+          context.fillStyle = '#6b4424';
+          context.fillRect(x + shake, TABLE_TOP_Y - 13, 2, 14);
+          context.fillStyle = '#2a180c';
+          context.fillRect(x + shake + 1, TABLE_TOP_Y - 13, 1, 14);
+          context.fillStyle = '#c8d2da';
+          context.fillRect(x + shake, TABLE_TOP_Y - 8, 2, 2);
+          return;
+        }
+        const fly = Math.min(1, (strainAge - STRAIN_SECONDS) / 0.8);
+        if (!breaking) return;
+        context.globalAlpha = 1 - fly;
+        context.fillStyle = '#6b4424';
+        const spread = (index - 1) * 6;
+        context.fillRect(Math.round(x - 6 - fly * 14 + spread * fly), Math.round(TABLE_TOP_Y - 13 - fly * 10), 2, 5);
+        context.fillRect(Math.round(x + 6 + fly * 14 + spread * fly), Math.round(TABLE_TOP_Y - 6 - fly * 6), 2, 5);
+        context.globalAlpha = 1;
+      });
+      // The probe: a thin arm from the ceiling, its needle whirring inches over his ribs
+      if (!this.snapped) {
+        const bob = Math.sin(this.time * 2.4) * 2;
+        const tipX = CENTER_X + 6;
+        const tipY = TABLE_TOP_Y - 20 + bob;
+        context.strokeStyle = '#5c6873';
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(CENTER_X + 40, 0);
+        context.lineTo(CENTER_X + 24, tipY - 14);
+        context.lineTo(tipX + 2, tipY - 3);
+        context.stroke();
+        context.fillStyle = '#9fb0bc';
+        context.fillRect(tipX, tipY - 3, 3, 3);
+        context.fillStyle = Math.sin(this.time * 9) > 0 ? '#ff3b3b' : '#601010';
+        context.fillRect(tipX + 1, tipY, 1, 2);
+      }
+    }
+
+    /** A grey watcher in the dark: big head, huge black eyes, thin body. */
+    drawWatcher(context, { x, scale, clipboard }, index) {
+      const height = Math.round(30 * scale);
+      const top = FLOOR_Y - height;
+      const sway = Math.round(Math.sin(this.time * 0.8 + index * 2) * 1);
+      context.globalAlpha = 0.5;
+      context.fillStyle = '#5a646e';
+      // Head, neck and body
+      context.beginPath();
+      context.ellipse(x + sway, top + 6 * scale, 6 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillRect(x - 1 + sway, top + 12 * scale, 2, 3 * scale);
+      context.fillRect(x - 3, top + 15 * scale, 6, 9 * scale);
+      context.fillRect(x - 3, top + 24 * scale, 2, height - 24 * scale);
+      context.fillRect(x + 1, top + 24 * scale, 2, height - 24 * scale);
+      context.globalAlpha = 1;
+      // The eyes: big, black, slanted, each with a glint
+      context.fillStyle = '#000000';
+      [-1, 1].forEach(side => {
+        context.beginPath();
+        context.ellipse(x + sway + side * 2.6 * scale, top + 7 * scale, 2 * scale, 3 * scale, side * 0.5, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = 'rgba(200, 235, 255, 0.7)';
+        context.fillRect(Math.round(x + sway + side * 2.6 * scale - 0.5), Math.round(top + 6 * scale), 1, 1);
+        context.fillStyle = '#000000';
+      });
+      if (clipboard) {
+        const glow = 0.5 + 0.3 * Math.sin(this.time * 1.7 + index);
+        context.fillStyle = `rgba(90, 230, 255, ${glow})`;
+        context.fillRect(x + 3, top + 16 * scale, 4, 5);
       }
     }
 

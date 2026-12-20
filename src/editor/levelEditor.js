@@ -1841,12 +1841,24 @@
       }));
       questPanel.append(field(label, input));
     });
+    const settingSelect = document.createElement('select');
+    [['', 'the faction: eyes in the dark'], ['table', 'the lab: strapped to a table']].forEach(([value, label]) => settingSelect.add(new Option(label, value)));
+    settingSelect.value = lv.cutsceneSetting || '';
+    settingSelect.addEventListener('change', () => edit(() => {
+      if (settingSelect.value) lv.cutsceneSetting = settingSelect.value;
+      else delete lv.cutsceneSetting;
+    }));
+    questPanel.append(field('interlude setting', settingSelect));
+    questPanel.append(field('leads straight into the next level (it is its start)', checkbox(Boolean(lv.cutsceneLeadsIn), checked => {
+      if (checked) lv.cutsceneLeadsIn = true;
+      else delete lv.cutsceneLeadsIn;
+    })));
     questPanel.append(panelLabel('Interlude scene (one line per row)'));
     questPanel.append(linesBox(lv.cutscene, 4, 'e.g.\nFAT-V (booming): Who dares...\nScott: Me.\n[Scott raises the sword]', lines => {
       if (lines.length) lv.cutscene = lines;
       else delete lv.cutscene;
     }));
-    questPanel.append(hintElement('"Name (manner): words" or "[what happens]". [..raises the sword..] scans it red; [swoosh] / [flash] flashes white.'));
+    questPanel.append(hintElement('"Name (manner): words" or "[what happens]". [..raises the sword..] scans it red; [swoosh] / [flash] flashes white; in the lab, [..the straps snap..] breaks him free.'));
     questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
       if (checked) delete lv.domeSign;
       else lv.domeSign = false;

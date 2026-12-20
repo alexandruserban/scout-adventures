@@ -869,8 +869,10 @@
     const worldTheme = course || Levels.themes[runOrder[index]];
     // A new level opens with its part of the story (a retry goes straight back in); a narrated
     // page shows the words its voice speaks
-    const voice = course || isRevisit ? null : storyVoice('start', index);
-    const story = course || isRevisit ? null : voice ? voice.paragraphs : Forest.Story.levelStart({
+    // (After an interlude that leads straight into it, the interlude was its start: no page)
+    const ledIn = isCampaign && index > 0 && leadsIn(campaignLevels[index - 1]);
+    const voice = course || isRevisit || ledIn ? null : storyVoice('start', index);
+    const story = course || isRevisit || ledIn ? null : voice ? voice.paragraphs : Forest.Story.levelStart({
       position: index,
       total: runOrder.length,
       worldId: worldTheme.id,
@@ -1820,6 +1822,16 @@
     return Boolean(levelData) && Array.isArray(levelData.cutscene) && levelData.cutscene.some(line => String(line || '').trim());
   }
 
+  /** Does the interlude after this level lead straight into the next one (it is that level's start)? */
+  function leadsIn(levelData) {
+    return hasInterlude(levelData) && Boolean(levelData.cutsceneLeadsIn);
+  }
+
+  /** The interlude's icon, on its title card and its world on the map: by its setting. */
+  function interludeIcon(levelData) {
+    return levelData && levelData.cutsceneSetting === 'table' ? '🛸' : '👁';
+  }
+
   /**
    * The interlude after a dome (its `cutscene`, set in the level editor): a world of its own on the
    * map, not a level and not counted as one. A title card (INTERLUDE, and the level's
@@ -1833,7 +1845,7 @@
     }
     Forest.Game.setPaused(true, 'loading');
     Forest.LoadingScreen.showStory({
-      icon: '👁',
+      icon: interludeIcon(levelData),
       heading: 'INTERLUDE',
       title: levelData.cutsceneTitle || 'INTERLUDE',
       subtitle: levelData.cutsceneSubtitle || '',
@@ -1842,13 +1854,13 @@
       onContinue: () => {
         Forest.LoadingScreen.hide();
         Forest.Game.setPaused(false, 'loading');
-        playCutscene(script, then);
+        playCutscene(script, then, levelData.cutsceneSetting);
       }
     });
   }
 
   /** Play a cutscene script (see Forest.Cutscene) over the paused game, then carry on; none: straight on. */
-  function playCutscene(script, then) {
+  function playCutscene(script, then, setting) {
     if (!Array.isArray(script) || !script.some(line => String(line || '').trim())) {
       then();
       return;
@@ -1857,6 +1869,7 @@
     Forest.Cutscene.play(script, {
       heroCanvas: world.sprites.boy.idle[0].canvas,
       heroRaisedCanvas: world.sprites.boy.swordRaised.canvas,
+      setting,
       onDone: () => {
         Forest.Game.setPaused(false, 'cutscene');
         then();
@@ -1913,19 +1926,23 @@
       const dome = { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
       // The interlude after it is a world of its own on the map (not after the last dome: no map then)
       const own = levels && levels[i];
-      if (hasInterlude(own) && i < order.length - 1) dome.interlude = { name: own.cutsceneTitle || 'INTERLUDE', icon: '👁' };
+      if (hasInterlude(own) && i < order.length - 1) dome.interlude = { name: own.cutsceneTitle || 'INTERLUDE', icon: interludeIcon(own) };
       return dome;
     });
   }
 
   /**
    * The interlude world after dome `index`, chosen on the map: its scene plays, then the map comes
-   * back (the next dome open now), with `onPick` and the hearts as they were.
+   * back (the next dome open now), with `onPick` and the hearts as they were. One that leads
+   * straight into the next level (watched for the first time) starts that level instead.
    */
   function watchInterlude(index, { onPick, hp, maxHp }) {
-    playInterlude(campaignLevels[index] || {}, () => {
+    const levelData = campaignLevels[index] || {};
+    playInterlude(levelData, () => {
+      const isFirstTime = index === levelIndex && !interludeWatched;
       if (index === levelIndex) interludeWatched = true;
-      showWorldMap({ onPick, hp, maxHp });
+      if (isFirstTime && leadsIn(levelData)) onPick();
+      else showWorldMap({ onPick, hp, maxHp });
     });
   }
 

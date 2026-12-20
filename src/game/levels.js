@@ -1425,7 +1425,7 @@
   // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
   // ==========================================
   /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
-  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'signs', 'natives', 'switches', 'doors', 'blocks', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty', 'speech', 'quest', 'questItems', 'lamps', 'impediments', 'look', 'cutscene', 'cutsceneTitle', 'cutsceneSubtitle', 'domeSign'];
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'signs', 'natives', 'switches', 'doors', 'blocks', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty', 'speech', 'quest', 'questItems', 'lamps', 'impediments', 'look', 'cutscene', 'cutsceneTitle', 'cutsceneSubtitle', 'cutsceneSetting', 'cutsceneLeadsIn', 'domeSign'];
 
   /** How hard a boss fight can be, easiest first (what each means: BOSS_SETTINGS in main.js). */
   const BOSS_DIFFICULTIES = ['easiest', 'easy', 'normal', 'hard', 'hardest'];

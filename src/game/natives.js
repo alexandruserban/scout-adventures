@@ -33,8 +33,6 @@
   /** A sword swing this close (in front of the boy, or just behind him) talks to a native. */
   const SWING_REACH = 1.6;
   const BEHIND_REACH = 0.35;
-  /** MORE in the pop-up passes to the next native along, among those standing at most this far apart. */
-  const NEARBY_DISTANCE = 3;
   /** Sword hits it takes to break a trapped native out of the earth. */
   const TRAP_HITS = 3;
   /** A hit earth block flickers white and shakes this long, switching every FLICKER_STEP seconds. */
@@ -1442,7 +1440,7 @@
         const level = Math.abs(native.top - player.y) < 1.2;
         // One stuck in the earth can't talk: the swing breaks the earth instead (see hitInArea)
         if (native.isTrapped) return;
-        // A quest native has had their say: the swing is an attack again (monsters may be about)
+        // A native who has had their say talks no more: the swing is an attack again (monsters may be about)
         if (native.isTalkedOut) return;
         if (inFront && level && Math.abs(dx) < SWING_REACH && Math.abs(dx) < bestDistance) {
           best = native;
@@ -1469,10 +1467,10 @@
 
     open(native) {
       const d = ensureDialog();
-      // What's been said in this talk (native -> the lines they said), so MORE can stop at repeats
-      this.heard = new Map();
+      // The lines this native has said in this talk, so MORE stops before they'd repeat themselves
+      this.heard = new Set();
       this.show(native);
-      d.next.onclick = () => this.talkToNext();
+      d.next.onclick = () => this.sayMore();
       d.close.onclick = () => this.close();
       d.root.onmousedown = event => { if (event.target === d.root) this.close(); };
       this.keyHandler = event => {
@@ -1502,40 +1500,26 @@
       d.name.textContent = native.name;
       d.tribe.textContent = `OF THE ${native.tribe.tribe}`;
       this.showLine(native);
-      if (this.heard) {
-        if (!this.heard.has(native)) this.heard.set(native, new Set());
-        this.heard.get(native).add(native.lineIndex);
-      }
+      if (this.heard) this.heard.add(native.lineIndex);
       // Next time they're asked, they say the next thing
       native.lineIndex = (native.lineIndex + 1) % native.lines.length;
+      // MORE while they have something new to say, OK once they've said it all
+      d.next.textContent = this.hasMoreToSay(native) ? 'MORE' : 'OK';
+    }
+
+    hasMoreToSay(native) {
+      return Boolean(this.heard) && !this.heard.has(native.lineIndex);
     }
 
     /**
-     * MORE: the next native along in the group (those within NEARBY_DISTANCE of each other, left to
-     * right, round again at the end) has their say; on their own, the same one says something else.
-     * Anyone who'd only repeat themselves is skipped, and once everything's been said, the pop-up closes.
+     * MORE: the same native says their next thing; once they've said everything, the pop-up closes.
+     * (It never passes on to the natives standing beside them.)
      */
-    talkToNext() {
-      const current = this.talkingTo;
-      if (!current) return;
-      const sorted = [...this.natives].sort((a, b) => a.x - b.x);
-      // The group: everyone linked to this one by gaps no wider than NEARBY_DISTANCE
-      let from = sorted.indexOf(current);
-      let to = from;
-      while (from > 0 && sorted[from].x - sorted[from - 1].x <= NEARBY_DISTANCE) from--;
-      while (to < sorted.length - 1 && sorted[to + 1].x - sorted[to].x <= NEARBY_DISTANCE) to++;
-      const group = sorted.slice(from, to + 1);
-      const start = group.indexOf(current);
-      for (let step = 1; step <= group.length; step++) {
-        const next = group[(start + step) % group.length];
-        if (next.isTalkedOut) continue;
-        const said = this.heard && this.heard.get(next);
-        if (!said || !said.has(next.lineIndex)) {
-          this.show(next);
-          return;
-        }
-      }
-      this.close();
+    sayMore() {
+      const native = this.talkingTo;
+      if (!native) return;
+      if (this.hasMoreToSay(native)) this.show(native);
+      else this.close();
     }
 
     showLine(native) {
@@ -1548,9 +1532,10 @@
 
     close() {
       if (!this.talkingTo) return;
+      // Every native talks just the once: after that they say nothing, and a swing near them is an attack
+      this.talkingTo.isTalkedOut = true;
       this.talkingTo = null;
-      // A quest native (one to rescue, or to sign) talks just the once: after that they say nothing
-      if (this.heard) this.heard.forEach((said, native) => { if (native.spot && native.spot.quest) native.isTalkedOut = true; });
+      this.heard = null;
       if (dialog) dialog.root.classList.remove('show');
       if (this.keyHandler) {
         document.removeEventListener('keydown', this.keyHandler, true);

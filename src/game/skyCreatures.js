@@ -1672,7 +1672,9 @@
       this.scene.add(mesh);
       // A flashing mark on the ground where it will come down, so there's time to get out of the way
       let markerMesh = null;
-      if (marker) {
+      // (none over a pit: there's no ground there for it to lie on)
+      const overGround = !this.world.terrain || Boolean(this.world.terrain.groundAt(toX));
+      if (marker && overGround) {
         markerMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.09), new THREE.MeshBasicMaterial({ color: marker, transparent: true, opacity: 0.8 }));
         markerMesh.position.set(toX, this.groundTopAt(toX) + 0.045, FIREBALL_Z - 0.01);
         this.scene.add(markerMesh);

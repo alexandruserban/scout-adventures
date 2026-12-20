@@ -107,6 +107,10 @@
     },
     strand: {
       name: 'Prism strand', plural: 'Prism strands', icon: '🌈', use: 'collect',
+      // Each one a solid wound-up skein of one colour of the rainbow, outlined so it stands out
+      // against the bright sky (see STRAND_COLORS)
+      variants: ['strandRed', 'strandOrange', 'strandYellow', 'strandGreen', 'strandBlue', 'strandIndigo', 'strandViolet'],
+      glow: '#ffffff', scale: 1.4,
       palette: { r: '#ff4a5a', o: '#ff9a2a', y: '#ffe14d', g: '#4fd86a', b: '#4aa8ff', i: '#6a5aff', v: '#c35aff', w: '#ffffff' },
       rows: [
         '....w...',
@@ -611,6 +615,30 @@
       ]
     }
   };
+
+  /** The Prism Widow's seven strands: [name, colour, its light, its shadow]. */
+  const STRAND_COLORS = [
+    ['Red', '#ff3a4a', '#ff9aa4', '#b01a2a'], ['Orange', '#ff8a1a', '#ffc27a', '#b0500a'],
+    ['Yellow', '#ffd81a', '#fff29a', '#b08a0a'], ['Green', '#2fc85a', '#9af0b0', '#127a32'],
+    ['Blue', '#2a8aff', '#9ac8ff', '#0e4ab0'], ['Indigo', '#4a3aff', '#a09aff', '#22188a'],
+    ['Violet', '#b03aff', '#e0a8ff', '#6a1aa0']
+  ];
+  STRAND_COLORS.forEach(([name, color, light, dark]) => {
+    EXTRAS[`strand${name}`] = {
+      palette: { k: '#2a1440', c: color, l: light, d: dark },
+      rows: [
+        '...kkkk...',
+        '..kclcck..',
+        '.kclccdck.',
+        'kcllcccdck',
+        'kcclccdcck',
+        'kccclcdcck',
+        '.kccccdck.',
+        '..kcdddkcc',
+        '...kkkk..c'
+      ]
+    };
+  });
 
   const cache = new Map();
 

@@ -616,7 +616,7 @@
       hatch: hatchAlien
     }, level.eggs);
     if (messageSigns) messageSigns.dispose();
-    messageSigns = new Forest.MessageSigns(stage.scene, [...domeSignFor(level), ...(level.signs || [])], {
+    messageSigns = new Forest.MessageSigns(stage.scene, [...domeSignFor(level), ...bossSignFor(level), ...(level.signs || [])], {
       world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     });
     if (natives) natives.dispose();
@@ -703,6 +703,13 @@
   function domeSignFor(levelData) {
     if (isTraining) return [];
     const sign = Levels.domeSign(levelData, levelData.name);
+    return sign ? [sign] : [];
+  }
+
+  /** The "BOSS AHEAD!" sign just before the arena (a campaign level can turn it off: bossSign false). */
+  function bossSignFor(levelData) {
+    if (isTraining) return [];
+    const sign = Levels.bossSign(levelData);
     return sign ? [sign] : [];
   }
 

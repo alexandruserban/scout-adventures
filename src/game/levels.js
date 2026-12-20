@@ -1425,7 +1425,7 @@
   // Hand-edited levels (the campaign, see Forest.CampaignLevels and editor.html)
   // ==========================================
   /** What a stored layout keeps of a level: everything else comes from its world and its place in the run. */
-  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'signs', 'natives', 'switches', 'doors', 'blocks', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty', 'speech', 'quest', 'questItems', 'lamps', 'impediments', 'look', 'cutscene', 'cutsceneTitle', 'cutsceneSubtitle', 'cutsceneSetting', 'cutsceneLeadsIn', 'domeSign'];
+  const LAYOUT_KEYS = ['ground', 'platforms', 'traps', 'specialTraps', 'eggs', 'signs', 'natives', 'switches', 'doors', 'blocks', 'enemies', 'coins', 'heartSpots', 'arena', 'playerStartX', 'playerStartY', 'bossSize', 'bossDifficulty', 'speech', 'quest', 'questItems', 'lamps', 'impediments', 'look', 'cutscene', 'cutsceneTitle', 'cutsceneSubtitle', 'cutsceneSetting', 'cutsceneLeadsIn', 'domeSign', 'bossSign'];
 
   /** How hard a boss fight can be, easiest first (what each means: BOSS_SETTINGS in main.js). */
   const BOSS_DIFFICULTIES = ['easiest', 'easy', 'normal', 'hard', 'hardest'];
@@ -1763,6 +1763,47 @@
     return { x: first[0] + 1.4, height: first[2] || 0, text: name, effect: 'still' };
   }
 
+  /** The boss warning sign stands this far before the arena's start (its middle), and its text. */
+  const BOSS_SIGN_GAP = 3;
+  const BOSS_SIGN_TEXT = 'BOSS AHEAD!';
+  /** Its board's half-width, and the room it needs over the ground (no ledge lower than that over it). */
+  const BOSS_SIGN_HALF = 1.6;
+  const BOSS_SIGN_ROOM = 2.3;
+  /** Spots tried, this far apart, from BOSS_SIGN_GAP before the arena back towards the start. */
+  const BOSS_SIGN_STEP = 0.5;
+  const BOSS_SIGN_SEARCH = 12;
+
+  /**
+   * The "BOSS AHEAD!" sign just before the boss arena: on the ground about BOSS_SIGN_GAP before the
+   * arena's start, at the nearest spot (never in a pit, never under a low ledge, never in the
+   * arena). Null when the level turns it off (bossSign false) or has no arena or ground. The game
+   * puts it up; the level editor shows it.
+   * @param {object} level a level or layout (its ground, platforms, arena and bossSign)
+   * @returns {{x:number, height:number, text:string, effect:string, ink:string}|null}
+   */
+  function bossSign(level) {
+    if (!level || level.bossSign === false || !level.arena || !Number.isFinite(level.arena.start)) return null;
+    const ground = level.ground || [];
+    const platforms = level.platforms || [];
+    const latest = level.arena.start - BOSS_SIGN_HALF - 0.2;
+    const want = Math.min(latest, level.arena.start - BOSS_SIGN_GAP);
+    const groundAt = x => ground.find(segment => x - BOSS_SIGN_HALF >= segment[0] && x + BOSS_SIGN_HALF <= segment[1]);
+    const isClear = (x, height) => !platforms.some(platform => platform.x < x + BOSS_SIGN_HALF
+      && platform.x + (platform.width || 0) > x - BOSS_SIGN_HALF
+      && platform.y > height && platform.y - height < BOSS_SIGN_ROOM);
+    // Nearest first: just before the arena, then a little further on (still outside it), then further back
+    const spots = [];
+    for (let d = 0; d <= BOSS_SIGN_SEARCH; d += BOSS_SIGN_STEP) {
+      spots.push(want - d);
+      if (d > 0 && want + d <= latest) spots.push(want + d);
+    }
+    for (const x of spots) {
+      const under = groundAt(x);
+      if (under && isClear(x, under[2] || 0)) return { x, height: under[2] || 0, text: BOSS_SIGN_TEXT, effect: 'blink', ink: '#ff5a4a' };
+    }
+    return null;
+  }
+
   /**
    * Which switch opens which gate. A gate with a `switches` list (switch ids) is opened by exactly
    * those switches (all of them on). One without goes by colour: every switch of its colour except
@@ -1781,6 +1822,7 @@
   Forest.Levels = Object.freeze({
     themes: Object.freeze(THEMES),
     domeSign,
+    bossSign,
     switchOpensDoor,
     generate,
     createRun,

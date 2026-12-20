@@ -759,6 +759,12 @@
       drawSign(dome, dome.height);
       text("dome's name (automatic)", dome.x, dome.height - 0.45, '#ffcf5a', 'center', 10);
     }
+    // The "BOSS AHEAD!" sign the game puts just before the arena (turned off with "'boss ahead' sign")
+    const boss = Levels.bossSign(lv);
+    if (boss) {
+      drawSign(boss, boss.height);
+      text('boss sign (automatic)', boss.x, boss.height - 0.45, '#ffcf5a', 'center', 10);
+    }
     Levels.stackOrder(lv, themeName).forEach(({ list, piece }) => {
       if (list === 'signs') drawSignPiece(piece);
       else if (list === 'platforms') drawPlatform(piece);
@@ -1963,6 +1969,10 @@
     questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
       if (checked) delete lv.domeSign;
       else lv.domeSign = false;
+    })));
+    questPanel.append(field("'boss ahead' sign", checkbox(lv.bossSign !== false, checked => {
+      if (checked) delete lv.bossSign;
+      else lv.bossSign = false;
     })));
   }
 

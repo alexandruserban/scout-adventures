@@ -15,9 +15,9 @@
  * in a white flash.
  *
  * Settings (a level's `cutsceneSetting`): 'faction' (the above, the default) or 'table': a dark lab
- * where the boy lies strapped face up on a table under a dim lamp, grey big-eyed figures watching
- * from the shadows and a probe whirring over him; a direction about the straps snapping (or him
- * breaking free) makes him strain against them until they burst, and the scene ends in a flash.
+ * where the boy lies strapped face up on a table under a dim lamp, green eyes watching from the
+ * dark beside a floating chart and a probe whirring over him; a direction about the straps snapping (or him
+ * breaking free) makes him strain until they burst: he jumps down off the table and the eyes run off.
  */
 (function (Forest) {
   const HERO_NAMES = ['SCOTT', 'HERO', 'BOY'];
@@ -33,7 +33,21 @@
   const CENTER_X = WIDTH / 2;
   /** Breaking free of the table: straining at the straps, then they snap and he's up. */
   const STRAIN_SECONDS = 1.8;
-  const BREAK_SECONDS = 2.8;
+  const BREAK_SECONDS = 3.3;
+  /** Free: up on the table, then the jump down to the floor beside it (seconds after the snap). */
+  const STAND_SECONDS = 0.4;
+  const JUMP_SECONDS = 0.6;
+  /** Where he lands, to the left of the table (the lab is drawn twice the size, about the table's foot). */
+  const LAND_X_OFFSET = -44;
+  /** The watchers' eyes in the dark (in the lab's own coordinates), one pair with a floating chart. */
+  const LAB_EYES = [
+    { x: 94, y: 112, size: 1, gap: 6, chart: { x: -7, y: -15 } },
+    { x: 112, y: 132, size: 0.8, gap: 5 },
+    { x: 121, y: 92, size: 0.7, gap: 4 },
+    { x: 204, y: 98, size: 0.9, gap: 5 },
+    { x: 224, y: 118, size: 1.1, gap: 7 },
+    { x: 236, y: 88, size: 0.7, gap: 4 }
+  ];
   const TABLE_TOP_Y = 128;
   const EYE_COLORS = ['#ff3b3b', '#3aff8a', '#ffd84a', '#6af0ff', '#c35aff', '#ff9a2a', '#ffffff', '#ff7ad9', '#9aff3a', '#4aa8ff', '#ffe14d'];
   /** How many pairs of eyes of each kind: big round ones close by, the usual shapes, tiny far-off dots. */
@@ -240,13 +254,15 @@
         this.breakTime -= deltaSeconds;
         if (!this.snapped && BREAK_SECONDS - this.breakTime >= STRAIN_SECONDS) {
           this.snapped = true;
+          this.snapAt = this.time;
           if (Forest.SoundEffects.crateBreak) Forest.SoundEffects.crateBreak();
         }
-        // Up off the table: a flash, and on into the level
-        if (this.breakTime <= 0) {
-          this.flash = 0.8;
-          if (Forest.SoundEffects.trapWhoosh) Forest.SoundEffects.trapWhoosh();
+        if (this.snapped && !this.jumped && this.time - this.snapAt >= STAND_SECONDS) {
+          this.jumped = true;
+          if (Forest.SoundEffects.jump) Forest.SoundEffects.jump();
         }
+        // Down on the floor: on to the next line
+        if (this.breakTime <= 0) this.next();
       } else if (this.flash > 0) {
         this.flash -= deltaSeconds;
         if (this.flash <= 0) this.next();
@@ -383,10 +399,9 @@
       context.lineTo(CENTER_X - 30, TABLE_TOP_Y);
       context.closePath();
       context.fill();
-      // The watchers in the shadows: thin grey figures with big black eyes, one with a glowing clipboard
-      [{ x: 98, scale: 1, clipboard: true }, { x: 116, scale: 0.85, clipboard: false }, { x: 216, scale: 1.1, clipboard: true }].forEach((figure, index) => {
-        this.drawWatcher(context, figure, index);
-      });
+      // Seconds since he broke free (negative: still strapped down)
+      const freeAge = this.snapped ? this.time - this.snapAt : -1;
+      this.drawLabEyes(context, freeAge);
       // The table: a steel slab on one pedestal
       context.fillStyle = '#20262c';
       context.fillRect(CENTER_X - 3, TABLE_TOP_Y + 4, 6, FLOOR_Y - TABLE_TOP_Y - 4);
@@ -395,14 +410,26 @@
       context.fillRect(CENTER_X - 34, TABLE_TOP_Y, 68, 4);
       context.fillStyle = '#7d8c98';
       context.fillRect(CENTER_X - 34, TABLE_TOP_Y, 68, 1);
-      const breaking = this.breakTime > 0 || this.flash > 0;
       const strainAge = BREAK_SECONDS - this.breakTime;
       const straining = this.breakTime > 0 && !this.snapped;
       const shake = straining ? Math.round(Math.sin(this.time * 55) * (0.4 + strainAge / STRAIN_SECONDS)) : 0;
       if (this.snapped && this.heroCanvas) {
-        // Free: he springs up and stands on the table
-        const rise = Math.min(1, (strainAge - STRAIN_SECONDS) / 0.35);
-        context.drawImage(this.heroCanvas, Math.round(CENTER_X - this.heroCanvas.width / 2), Math.round(TABLE_TOP_Y + 1 - this.heroCanvas.height - rise * 2));
+        // Free: he springs up onto the table, then jumps down beside it (facing the way he jumps)
+        const hero = this.heroCanvas;
+        let x = CENTER_X;
+        let feetY = TABLE_TOP_Y + 1 - Math.min(1, freeAge / 0.35) * 2;
+        let flip = false;
+        if (freeAge >= STAND_SECONDS) {
+          const t = Math.min(1, (freeAge - STAND_SECONDS) / JUMP_SECONDS);
+          x = CENTER_X + LAND_X_OFFSET * t;
+          feetY = TABLE_TOP_Y - 1 + (FLOOR_Y + 1 - (TABLE_TOP_Y - 1)) * t - Math.sin(t * Math.PI) * 16;
+          flip = t < 1;
+        }
+        context.save();
+        context.translate(Math.round(x), Math.round(feetY));
+        if (flip) context.scale(-1, 1);
+        context.drawImage(hero, -hero.width / 2, -hero.height);
+        context.restore();
       } else if (this.heroCanvas) {
         // Lying face up, head to the left
         context.save();
@@ -423,8 +450,8 @@
           context.fillRect(x + shake, TABLE_TOP_Y - 8, 2, 2);
           return;
         }
-        const fly = Math.min(1, (strainAge - STRAIN_SECONDS) / 0.8);
-        if (!breaking) return;
+        const fly = Math.min(1, freeAge / 0.8);
+        if (fly >= 1) return;
         context.globalAlpha = 1 - fly;
         context.fillStyle = '#6b4424';
         const spread = (index - 1) * 6;
@@ -451,37 +478,63 @@
       }
     }
 
-    /** A grey watcher in the dark: big head, huge black eyes, thin body. */
-    drawWatcher(context, { x, scale, clipboard }, index) {
-      const height = Math.round(30 * scale);
-      const top = FLOOR_Y - height;
-      const sway = Math.round(Math.sin(this.time * 0.8 + index * 2) * 1);
-      context.globalAlpha = 0.5;
-      context.fillStyle = '#5a646e';
-      // Head, neck and body
-      context.beginPath();
-      context.ellipse(x + sway, top + 6 * scale, 6 * scale, 7 * scale, 0, 0, Math.PI * 2);
-      context.fill();
-      context.fillRect(x - 1 + sway, top + 12 * scale, 2, 3 * scale);
-      context.fillRect(x - 3, top + 15 * scale, 6, 9 * scale);
-      context.fillRect(x - 3, top + 24 * scale, 2, height - 24 * scale);
-      context.fillRect(x + 1, top + 24 * scale, 2, height - 24 * scale);
-      context.globalAlpha = 1;
-      // The eyes: big, black, slanted, each with a glint
-      context.fillStyle = '#000000';
-      [-1, 1].forEach(side => {
-        context.beginPath();
-        context.ellipse(x + sway + side * 2.6 * scale, top + 7 * scale, 2 * scale, 3 * scale, side * 0.5, 0, Math.PI * 2);
-        context.fill();
-        context.fillStyle = 'rgba(200, 235, 255, 0.7)';
-        context.fillRect(Math.round(x + sway + side * 2.6 * scale - 0.5), Math.round(top + 6 * scale), 1, 1);
-        context.fillStyle = '#000000';
+    /**
+     * The lab's watchers: only their green eyes in the dark, and a chart floating beside them. Once
+     * he's free they run off to the sides and are gone, the chart with them.
+     */
+    drawLabEyes(context, freeAge) {
+      const fleeing = Math.max(0, freeAge - 0.15);
+      LAB_EYES.forEach((eye, index) => {
+        const away = Math.sign(eye.x - CENTER_X) * fleeing * fleeing * 110;
+        const alpha = freeAge < 0 ? 1 : Math.max(0, 1 - fleeing / 1.1);
+        if (alpha <= 0) return;
+        // Blinking now and then (not while running)
+        const blink = freeAge < 0 && Math.sin(this.time * 0.9 + index * 1.7) > 0.985;
+        const bob = freeAge < 0 ? Math.sin(this.time * 0.7 + index) * 0.6 : Math.abs(Math.sin(fleeing * 18)) * -1.5;
+        const x = eye.x + away;
+        const y = eye.y + bob;
+        context.globalAlpha = alpha;
+        if (!blink) {
+          [-1, 1].forEach(side => {
+            const centerX = x + side * eye.gap / 2;
+            // A soft green glow, then the slanted almond eye
+            context.fillStyle = 'rgba(80, 255, 120, 0.18)';
+            context.beginPath();
+            context.ellipse(centerX, y, 2.8 * eye.size, 2 * eye.size, side * -0.45, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#5cff7a';
+            context.beginPath();
+            context.ellipse(centerX, y, 1.7 * eye.size, 0.9 * eye.size, side * -0.45, 0, Math.PI * 2);
+            context.fill();
+          });
+        }
+        if (eye.chart) this.drawChart(context, x + eye.chart.x, y + eye.chart.y + Math.sin(this.time * 1.3) * 1.2);
+        context.globalAlpha = 1;
       });
-      if (clipboard) {
-        const glow = 0.5 + 0.3 * Math.sin(this.time * 1.7 + index);
-        context.fillStyle = `rgba(90, 230, 255, ${glow})`;
-        context.fillRect(x + 3, top + 16 * scale, 4, 5);
-      }
+    }
+
+    /** A floating chart: a glowing pane with bars and a jagged line on it. */
+    drawChart(context, left, top) {
+      const flicker = 0.75 + 0.25 * Math.sin(this.time * 7);
+      const alpha = context.globalAlpha;
+      context.globalAlpha = alpha * flicker;
+      context.fillStyle = 'rgba(90, 230, 255, 0.16)';
+      context.fillRect(left, top, 14, 9);
+      context.fillStyle = 'rgba(120, 240, 255, 0.85)';
+      context.fillRect(left, top, 14, 1);
+      context.fillRect(left, top + 8, 14, 1);
+      context.fillRect(left, top, 1, 9);
+      context.fillRect(left + 13, top, 1, 9);
+      [3, 5, 2, 4].forEach((height, bar) => context.fillRect(left + 2 + bar * 2, top + 7 - height, 1, height));
+      context.strokeStyle = 'rgba(255, 120, 200, 0.9)';
+      context.lineWidth = 0.6;
+      context.beginPath();
+      context.moveTo(left + 10, top + 6);
+      context.lineTo(left + 11, top + 3);
+      context.lineTo(left + 12, top + 5);
+      context.lineTo(left + 13, top + 2);
+      context.stroke();
+      context.globalAlpha = alpha;
     }
 
     drawEyePair(context, eye, isSpeaker) {

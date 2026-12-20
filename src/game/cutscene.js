@@ -131,6 +131,11 @@
     return { kind: 'say', speaker, hero: HERO_NAMES.includes(speaker.toUpperCase()), text };
   }
 
+  /** One of the scene's sound effects (see Forest.InterludeMusic.effect). */
+  function sound(name) {
+    if (Forest.InterludeMusic) Forest.InterludeMusic.effect(name);
+  }
+
   class Cutscene {
     /**
      * Play a script.
@@ -172,10 +177,7 @@
       this.skip = document.createElement('button');
       this.skip.className = 'cutscene-skip';
       this.skip.textContent = 'SKIP ▶▶';
-      this.hint = document.createElement('div');
-      this.hint.className = 'cutscene-hint';
-      this.hint.textContent = 'TAP / SPACE: NEXT';
-      this.root.append(this.canvas, this.bubble, this.skip, this.hint);
+      this.root.append(this.canvas, this.bubble, this.skip);
       document.body.append(this.root);
       this.eyes = makeEyes();
       // The faction speaks through its bigger eyes
@@ -201,6 +203,8 @@
       });
       document.addEventListener('keydown', this.advance, true);
       if (Forest.Music && Forest.Music.setStoryShowing) Forest.Music.setStoryShowing(true);
+      // Its own background music (the game's sounds are frozen meanwhile), and its sound effects
+      if (Forest.InterludeMusic) Forest.InterludeMusic.start(this.setting);
       this.last = performance.now();
       this.frame = timestamp => this.tick(timestamp);
       requestAnimationFrame(this.frame);
@@ -220,14 +224,14 @@
         if (line.breakFree && this.setting === 'table') {
           this.breakTime = BREAK_SECONDS;
           this.snapped = false;
-          if (Forest.SoundEffects.trapThump) Forest.SoundEffects.trapThump();
+          sound('thump');
         } else if (line.scan) {
           this.scan = line.scan;
           this.scanTotal = line.scan;
-          if (Forest.SoundEffects.laserCharge) Forest.SoundEffects.laserCharge();
+          sound('charge');
         } else if (line.swoosh) {
           this.flash = 1.1;
-          if (Forest.SoundEffects.trapWhoosh) Forest.SoundEffects.trapWhoosh();
+          sound('whoosh');
         } else {
           // Nothing to show: straight on
           this.next();
@@ -258,11 +262,11 @@
         if (!this.snapped && BREAK_SECONDS - this.breakTime >= STRAIN_SECONDS) {
           this.snapped = true;
           this.snapAt = this.time;
-          if (Forest.SoundEffects.crateBreak) Forest.SoundEffects.crateBreak();
+          sound('snap');
         }
         if (this.snapped && !this.jumped && this.time - this.snapAt >= STAND_SECONDS) {
           this.jumped = true;
-          if (Forest.SoundEffects.jump) Forest.SoundEffects.jump();
+          sound('jump');
         }
         // Down on the floor: on to the next line
         if (this.breakTime <= 0) this.next();
@@ -591,6 +595,7 @@
       if (this.done) return;
       this.done = true;
       document.removeEventListener('keydown', this.advance, true);
+      if (Forest.InterludeMusic) Forest.InterludeMusic.stop();
       if (Forest.Music && Forest.Music.setStoryShowing) Forest.Music.setStoryShowing(false);
       this.root.remove();
       this.onDone();

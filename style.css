@@ -1964,7 +1964,7 @@ body.pixie-zap #game-container canvas {
 /* The lab: one line at a time, centred under the table */
 .cutscene.lab .cutscene-bubble {
   top: auto;
-  bottom: 30px;
+  bottom: 16px;
   left: 50%;
   right: auto;
   transform: translateX(-50%);
@@ -1980,7 +1980,7 @@ body.pixie-zap #game-container canvas {
 @media (orientation: portrait) {
   .cutscene-bubble {
     top: auto;
-    bottom: 48px;
+    bottom: 20px;
     transform: none;
     width: min(80vw, 520px);
     max-height: 40vh;
@@ -2004,17 +2004,4 @@ body.pixie-zap #game-container canvas {
   background: rgba(255, 255, 255, 0.12);
   border: 2px solid #fff;
   cursor: pointer;
-}
-
-.cutscene-hint {
-  position: absolute;
-  bottom: 14px;
-  font-size: 9px;
-  color: #888;
-  animation: speech-echo-text 1.4s ease-in-out infinite alternate;
-}
-
-@keyframes speech-echo-text {
-  from { opacity: 0.4; }
-  to { opacity: 1; }
 }

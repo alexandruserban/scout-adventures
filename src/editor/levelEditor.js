@@ -1636,7 +1636,7 @@
     hit: 'Strike: hit the quest items with the sword',
     catch: 'Catch: falling pieces before they land',
     pacifist: 'Harm none: never defeat one creature kind',
-    chase: 'Chase: follow the Pixie Queen, pick up her drops'
+    chase: 'Chase: catch the bags the Pixie Queen drops'
   };
   /** The story moments that get speech bubbles, in the order they come. */
   const SPEECH_MOMENTS = [
@@ -1737,7 +1737,7 @@
         rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); quest items are a trail.`,
         catch: 'Pieces fall ahead of the boy one after another.',
         pacifist: 'Done as long as no creature of that kind is defeated (it fails on the first one).',
-        chase: `She drops the ${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool) as she runs past them, and vanishes before the arena.`
+        chase: 'Now and then she flies in, drops a bag over the boy and flies off (placed quest items are not used). She stops coming near the arena.'
       };
       questPanel.append(hintElement(notes[quest.kind] || ''));
     }

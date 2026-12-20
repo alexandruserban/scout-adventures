@@ -15,9 +15,10 @@
  *   - catch:   `total` pieces fall from the sky one after another; catch `count` of them before
  *              they hit the ground
  *   - pacifist: don't defeat a single `creature` (a monster kind) of the level
- *   - chase:   a runner (the Pixie Queen) flies round the boy, dropping the quest items as she
- *              goes; pick up `count` of them. She zaps him now and then (`zap` seconds apart:
- *              the colours go wild), flits round his head the whole way, and vanishes before the arena
+ *   - chase:   the Pixie Queen flies in from off the screen now and then, hovers over the boy and
+ *              drops a bag (the quest's item) for him to catch, then flies off again; catch `count`
+ *              of them (8 when left out). Every third visit she zaps the colours wild. She stops
+ *              coming near the arena
  *
  * Every quest item may name its own picture (`item`), else the quest's. See Forest.QuestArt.
  */
@@ -41,15 +42,27 @@
    */
   const CATCH_MIN_GAP = 1.1;
   const CATCH_FALL_SPEED = [2.2, 3.1];
-  /** The chase: where she starts, how fast she can fly, when she zaps. */
-  const RUNNER_LEAD = 4;
-  const RUNNER_MAX_SPEED = 13;
-  const RUNNER_ZAP_RANGE = 11;
+  /**
+   * The chase: the Pixie Queen's visits. The first comes this long into the level, then one every
+   * RUNNER_VISIT_SECONDS. She sweeps in from this far off to the side and above, hovers this high
+   * over his head for this long, and drops a bag.
+   */
+  const RUNNER_FIRST_VISIT_SECONDS = 4;
+  const RUNNER_VISIT_SECONDS = [6, 10];
+  const RUNNER_OFFSCREEN_X = 13;
+  const RUNNER_OFFSCREEN_Y = 7;
+  const RUNNER_HOVER_HEIGHT = 2.2;
+  const RUNNER_HOVER_SECONDS = 1.1;
+  const RUNNER_SCALE = 1.5;
   const RUNNER_VIVID_SECONDS = 3;
   /** Seconds per wing beat (she flaps between two pictures). */
-  const RUNNER_FLAP_SECONDS = 0.09;
-  /** She's gone this far before the boss arena. */
+  const RUNNER_FLAP_SECONDS = 0.11;
+  /** She stops coming this far before the boss arena. */
   const RUNNER_EXIT_MARGIN = 3;
+  /** Her bags fall this fast, and wait on the floor this long before they fade away. */
+  const BAG_FALL_SPEED = 2.3;
+  const BAG_FLOOR_SECONDS = 7;
+  const randomSpread = amount => (Math.random() * 2 - 1) * amount;
   /** A trail marker (a kiss) fades as he passes this close. */
   const TRAIL_REACH = 1.1;
 
@@ -98,16 +111,14 @@
       if (!this.quest) return;
       const kind = this.quest.kind;
       // The level's quest items (a rescue's are a trail to follow)
-      (level.questItems || []).forEach((spot, index) => {
+      // (In a chase she brings her bags herself: placed ones aren't used)
+      (kind === 'chase' ? [] : level.questItems || []).forEach((spot, index) => {
         if (!Number.isFinite(spot.x) || !Number.isFinite(spot.y)) return;
         const key = Art.ITEMS[spot.item] ? spot.item : this.quest.item || (kind === 'rescue' ? 'kiss' : 'spice');
         this.items.push(this.makeItem(key, spot.x, GROUND_Y + spot.y, index));
       });
-      if (kind === 'chase') {
-        // Her stash isn't there until she drops it
-        this.items.forEach(item => { item.mesh.visible = false; item.hidden = true; });
-        this.runner = this.makeRunner();
-      }
+      this.bags = [];
+      if (kind === 'chase') this.runner = this.makeRunner();
       this.need = this.neededCount();
       if (kind === 'catch') {
         this.spawned = 0;
@@ -127,6 +138,7 @@
       const asked = Number.isFinite(count) && count > 0 ? Math.round(count) : null;
       if (kind === 'pacifist') return 0;
       if (kind === 'catch') return asked || 10;
+      if (kind === 'chase') return asked || 8;
       if (kind === 'rescue') {
         const marked = this.questNatives().length;
         return asked ? Math.min(asked, Math.max(marked, 1)) : Math.max(marked, 1);
@@ -174,7 +186,7 @@
         case 'hit': return `Strike ${this.need === 1 && art ? `the ${art.name.toLowerCase()}` : `${this.need} ${art ? art.plural.toLowerCase() : 'targets'}`}`;
         case 'catch': return `Catch ${this.need} of ${this.total} falling ${art ? art.name.toLowerCase() : 'pieces'}`;
         case 'pacifist': return `Don't defeat a single ${this.quest.creature || 'creature'}`;
-        case 'chase': return `Chase her down and pick up ${this.need} ${art ? art.plural.toLowerCase() : 'drops'}`;
+        case 'chase': return `Catch ${this.need} ${art ? art.plural.toLowerCase() : 'drops'} she lets fall`;
         default: return '';
       }
     }
@@ -195,14 +207,13 @@
     makeRunner() {
       const sprite = createSprite(Art.canvas('pixie'));
       const flapSprite = createSprite(Art.canvas('pixieFlap'));
-      const mesh = createSpriteMesh(sprite, PIXEL_SCALE * 1.4);
-      const startX = (this.level.playerStartX || 2) + RUNNER_LEAD;
-      const y = this.surfaceTopAt(startX) + 2.4;
-      mesh.position.set(startX, y, ITEM_Z + 0.01);
+      const mesh = createSpriteMesh(sprite, PIXEL_SCALE * RUNNER_SCALE);
+      mesh.visible = false;
+      mesh.position.z = ITEM_Z + 0.01;
       this.scene.add(mesh);
       return {
-        mesh, sprite, flapSprite, x: startX, y, velocityX: 0, facing: 1, flapTimer: 0, flapUp: true,
-        flight: Math.random() * 10, zapTimer: Math.max(3, this.quest.zap || 8), gone: false, vividTimer: 0
+        mesh, sprite, flapSprite, x: 0, y: 0, facing: -1, flapTimer: 0, flapUp: true,
+        state: 'away', timer: RUNNER_FIRST_VISIT_SECONDS, visits: 0, gone: false, vividTimer: 0, fade: 0
       };
     }
 
@@ -337,7 +348,7 @@
         mesh.position.y = native.top + 2.05 + Math.sin(this.time * 3 + native.x) * 0.08;
       });
       if (this.quest.kind === 'catch') this.updateCatch(deltaSeconds, player, inArena);
-      if (this.runner) this.updateRunner(deltaSeconds, player);
+      if (this.runner) this.updateRunner(deltaSeconds, player, inArena);
     }
 
     take(item) {
@@ -403,34 +414,83 @@
     }
 
     /**
-     * The Pixie Queen buzzes round his head the whole way, teasing him: darting ahead and doubling
-     * back, swooping up and down, flapping her wings and leaning into her turns. She drops her stash
-     * as she flies over each spot, zaps the colours wild now and then, and is gone before the arena.
+     * The Pixie Queen pays visits: now and then she sweeps in from off the screen, hovers over the
+     * boy for a moment, lets a bag of pixie dust fall for him to catch, and flies off the screen
+     * again. Every few visits she zaps the colours wild on her way. Once the quest is done, or he
+     * nears the arena, she stops coming.
      */
-    updateRunner(deltaSeconds, player) {
+    updateRunner(deltaSeconds, player, inArena) {
       const runner = this.runner;
-      if (runner.gone) {
-        if (runner.vividTimer > 0) {
-          runner.vividTimer -= deltaSeconds;
-          if (runner.vividTimer <= 0) document.body.classList.remove('pixie-zap');
-        }
-        return;
+      if (runner.vividTimer > 0) {
+        runner.vividTimer -= deltaSeconds;
+        if (runner.vividTimer <= 0) document.body.classList.remove('pixie-zap');
       }
+      this.updateBags(deltaSeconds, player);
+      if (runner.gone) return;
       const exitX = this.level.arena.start - RUNNER_EXIT_MARGIN;
-      // A looping path round his head (two waves each way, so it never quite repeats): mostly a
-      // little ahead of him, now and then right behind him, from his shoulders to well over his head
-      runner.flight += deltaSeconds;
-      const t = runner.flight;
-      const aroundX = 1.4 + Math.sin(t * 1.7) * 2.4 + Math.sin(t * 0.53 + 1) * 1.3;
-      const aroundY = 0.7 + Math.cos(t * 2.3) * 0.75 + Math.sin(t * 0.81) * 0.55;
-      const wantX = Math.min(exitX, player.x + aroundX);
-      const wantY = player.y + player.height + aroundY;
+      const finished = this.isDone || inArena || player.x > exitX;
+      if (runner.state === 'away') {
+        if (finished) return;
+        runner.timer -= deltaSeconds;
+        if (runner.timer > 0 || player.isDefeated) return;
+        // In she comes, from high up off one side of the screen
+        runner.visits++;
+        runner.side = Math.random() < 0.7 ? 1 : -1;
+        runner.x = player.x + runner.side * RUNNER_OFFSCREEN_X;
+        runner.y = player.y + RUNNER_OFFSCREEN_Y;
+        runner.state = 'enter';
+        runner.timer = 0;
+        runner.fade = 0;
+        runner.mesh.visible = true;
+        runner.mesh.material.opacity = 0;
+        Sfx.wingFlutter();
+      }
+      runner.timer += deltaSeconds;
+      let targetX;
+      let targetY;
+      let speed;
+      if (runner.state === 'enter' || runner.state === 'hover') {
+        // A little ahead of him and well over his head, keeping up as he runs
+        targetX = Math.min(exitX, player.x + Math.max(-1, Math.min(4, player.velocityX * 0.5)) + 2.4 + Math.sin(runner.timer * 2.4) * 0.6);
+        targetY = player.y + player.height + RUNNER_HOVER_HEIGHT + Math.sin(runner.timer * 3.1) * 0.25;
+        speed = runner.state === 'enter' ? 5 : 8;
+        if (runner.state === 'enter' && Math.hypot(targetX - runner.x, targetY - runner.y) < 0.5) {
+          runner.state = 'hover';
+          runner.timer = 0;
+        }
+        if (runner.state === 'hover' && runner.timer >= RUNNER_HOVER_SECONDS) {
+          this.dropBag(runner.x, runner.y - 0.6);
+          if (runner.visits % 3 === 0) this.zap(player);
+          runner.state = 'leave';
+          runner.timer = 0;
+          runner.leaveSide = Math.random() < 0.5 ? 1 : -1;
+        }
+        if (finished && runner.state !== 'leave') {
+          runner.state = 'leave';
+          runner.timer = 0;
+          runner.leaveSide = 1;
+        }
+      } else {
+        // Off she goes, up and away off the screen
+        targetX = runner.x + runner.leaveSide * 6;
+        targetY = runner.y + 4;
+        speed = 1.6;
+        if (runner.timer > 1.8) {
+          runner.mesh.visible = false;
+          runner.state = 'away';
+          runner.timer = RUNNER_VISIT_SECONDS[0] + Math.random() * (RUNNER_VISIT_SECONDS[1] - RUNNER_VISIT_SECONDS[0]);
+          if (finished) runner.gone = true;
+          return;
+        }
+      }
       const lastX = runner.x;
-      const pullX = (wantX - runner.x) * Math.min(1, deltaSeconds * 6);
-      runner.x += Math.max(-RUNNER_MAX_SPEED * deltaSeconds, Math.min(RUNNER_MAX_SPEED * deltaSeconds, pullX));
-      runner.y += (wantY - runner.y) * Math.min(1, deltaSeconds * 6);
-      runner.velocityX = deltaSeconds > 0 ? (runner.x - lastX) / deltaSeconds : 0;
-      if (Math.abs(runner.velocityX) > 0.6) runner.facing = Math.sign(runner.velocityX);
+      runner.x += (targetX - runner.x) * Math.min(1, deltaSeconds * speed);
+      runner.y += (targetY - runner.y) * Math.min(1, deltaSeconds * speed);
+      const velocityX = deltaSeconds > 0 ? (runner.x - lastX) / deltaSeconds : 0;
+      if (Math.abs(velocityX) > 0.5) runner.facing = Math.sign(velocityX);
+      // Fades in as she arrives, out as she leaves
+      runner.fade = runner.state === 'leave' ? Math.max(0, 1 - runner.timer / 1.8) : Math.min(1, runner.fade + deltaSeconds * 2.5);
+      runner.mesh.material.opacity = runner.fade;
       // Wings beating, leaning into where she's going
       runner.flapTimer -= deltaSeconds;
       if (runner.flapTimer <= 0) {
@@ -441,52 +501,86 @@
       }
       runner.mesh.position.set(runner.x, runner.y, runner.mesh.position.z);
       runner.mesh.scale.x = runner.facing;
-      runner.mesh.rotation.z = -Math.max(-0.4, Math.min(0.4, runner.velocityX * 0.05));
-      if (Math.random() < deltaSeconds * 14) this.particles.burst(runner.x - runner.facing * 0.3, runner.y, 1, Math.random() < 0.5 ? '#ffd2f4' : '#ffe14d', 0.5, 0.6);
-      // Her stash falls out as she flies over each spot (or just ahead of him, if she stays behind)
-      this.items.forEach(item => {
-        if (!item.hidden || (runner.x < item.x && player.x + 2 < item.x)) return;
-        item.hidden = false;
-        item.mesh.visible = true;
-        item.dropping = { fromY: runner.y, age: 0, seconds: 0.6 };
-        Sfx.wingFlutter();
-      });
-      // Zap! The colours go wild for a moment (his controls stay as they are)
-      if (runner.vividTimer > 0) {
-        runner.vividTimer -= deltaSeconds;
-        if (runner.vividTimer <= 0) document.body.classList.remove('pixie-zap');
+      runner.mesh.rotation.z = -Math.max(-0.3, Math.min(0.3, velocityX * 0.04));
+      if (Math.random() < deltaSeconds * 16 * runner.fade) {
+        this.particles.burst(runner.x + randomSpread(0.5), runner.y - 0.4, 1, Math.random() < 0.5 ? '#ffd2f4' : '#ffe14d', 0.5, 0.7);
       }
-      runner.zapTimer -= deltaSeconds;
-      if (runner.zapTimer <= 0 && Math.abs(runner.x - player.x) < RUNNER_ZAP_RANGE && !player.isDefeated) {
-        runner.zapTimer = Math.max(3, this.quest.zap || 8);
-        this.effects.spawnBeam({ color: '#ff7ad9', fromX: runner.x, fromY: runner.y, toX: player.x, toY: player.y + player.height / 2, thickness: 0.08, lifetime: 0.35 });
-        this.particles.burst(player.x, player.y + player.height / 2, 18, '#ff7ad9', 1.3, 0.6);
-        document.body.classList.add('pixie-zap');
-        runner.vividTimer = RUNNER_VIVID_SECONDS;
-        Sfx.jellyZap();
-        if (this.onZap) this.onZap();
+    }
+
+    /** Zap! The colours go wild for a moment (his controls stay as they are). */
+    zap(player) {
+      const runner = this.runner;
+      this.effects.spawnBeam({ color: '#ff7ad9', fromX: runner.x, fromY: runner.y, toX: player.x, toY: player.y + player.height / 2, thickness: 0.08, lifetime: 0.35 });
+      this.particles.burst(player.x, player.y + player.height / 2, 18, '#ff7ad9', 1.3, 0.6);
+      document.body.classList.add('pixie-zap');
+      runner.vividTimer = RUNNER_VIVID_SECONDS;
+      Sfx.jellyZap();
+    }
+
+    /** A bag of pixie dust falls from her hands. */
+    dropBag(x, y) {
+      const bag = this.makeItem(this.quest.item || 'dust', x, y, this.bags.length);
+      bag.use = 'bag';
+      bag.state = 'falling';
+      bag.age = 0;
+      this.bags.push(bag);
+      this.particles.burst(x, y, 10, '#ffe14d', 0.8, 0.5);
+      Sfx.skyWhistle();
+    }
+
+    /**
+     * Her falling bags: caught on the way down, or picked up off the floor before they fade away
+     * (BAG_FLOOR_SECONDS, blinking at the end). One that falls down a pit is lost.
+     */
+    updateBags(deltaSeconds, player) {
+      const bodyY = player.y + player.height / 2;
+      for (let i = this.bags.length - 1; i >= 0; i--) {
+        const bag = this.bags[i];
+        bag.age += deltaSeconds;
+        if (bag.state === 'falling') {
+          bag.y -= BAG_FALL_SPEED * deltaSeconds;
+          bag.x += Math.sin(bag.age * 3 + bag.phase) * 0.4 * deltaSeconds;
+          const below = this.terrain.surfaceBelow(bag.x, bag.y + 0.4, 0);
+          if (below && bag.y <= below.top + 0.3) {
+            bag.state = 'landed';
+            bag.y = below.top + 0.3;
+            bag.age = 0;
+            this.particles.burst(bag.x, below.top, 6, '#ffd2f4', 0.6, 0.4);
+          } else if (!below && bag.y < GROUND_Y - 6) {
+            this.removeBag(i);
+            continue;
+          }
+        } else {
+          bag.mesh.visible = bag.age < BAG_FLOOR_SECONDS - 2 || Math.floor(bag.age * 8) % 2 === 0;
+          if (bag.age >= BAG_FLOOR_SECONDS) {
+            this.particles.burst(bag.x, bag.y, 10, '#ffd2f4', 0.8, 0.5);
+            this.removeBag(i);
+            continue;
+          }
+        }
+        bag.mesh.position.set(bag.x, bag.y + (bag.state === 'landed' ? Math.sin(bag.age * 3) * 0.06 : 0), bag.mesh.position.z);
+        if (!player.isDefeated && Math.abs(bag.x - player.x) < PICKUP_REACH_X + 0.2 && Math.abs(bag.y - bodyY) < PICKUP_REACH_Y + 0.1) {
+          this.particles.burst(bag.x, bag.y, 14, '#ffe066', 1.1, 0.5);
+          Sfx.coin();
+          this.removeBag(i);
+          this.count();
+        }
       }
-      // Gone, just before the arena, in a puff of glitter
-      if (player.x > exitX - 2) {
-        runner.gone = true;
-        runner.mesh.visible = false;
-        this.particles.burst(runner.x, runner.y, 30, '#ff7ad9', 1.6, 0.8);
-        this.particles.burst(runner.x, runner.y, 20, '#ffe14d', 1.2, 0.7);
-        this.items.filter(item => item.hidden).forEach(item => {
-          item.hidden = false;
-          item.mesh.visible = true;
-          item.dropping = { fromY: runner.y, age: 0, seconds: 0.6 };
-        });
-      }
+    }
+
+    removeBag(index) {
+      removeMesh(this.scene, this.bags[index].mesh, { disposeGeometry: true });
+      this.bags[index].sprite.texture.dispose();
+      this.bags.splice(index, 1);
     }
 
     /** Where the runner is (for her speech bubble), or null. */
     runnerSpot() {
-      return this.runner && !this.runner.gone ? { x: this.runner.x, y: this.runner.y + 0.6 } : null;
+      return this.runner && this.runner.mesh.visible ? { x: this.runner.x, y: this.runner.y + 0.8 } : null;
     }
 
     dispose() {
-      [...this.items, ...this.falling].forEach(item => {
+      [...this.items, ...this.falling, ...this.bags].forEach(item => {
         removeMesh(this.scene, item.mesh, { disposeGeometry: true });
         item.sprite.texture.dispose();
       });
@@ -500,6 +594,7 @@
       document.body.classList.remove('pixie-zap');
       this.items = [];
       this.falling = [];
+      this.bags = [];
       this.stars = [];
       this.runner = null;
     }

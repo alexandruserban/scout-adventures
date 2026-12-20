@@ -4209,7 +4209,7 @@
         "storyStart": ["Fifteen worlds. Fifteen! That's it, I resign. I don't want to be a chosen warrior anymore. I want my miserable dome, my lumpy cot, and my sad little bowl of red jello—","Hold on. Why am I grinning like an idiot? What is that heavenly sweet smell? Everything here glows neon pink and electric lime, and suddenly all my mortal problems feel tiny and adorable! I am drunk on sparkles!"],
         "storyEnd": ["My jaw hurts from smiling for twenty minutes straight, and my boots still aren't sure which way is left. Glad to be out of that glittery fever dream."],
         "speech": {"arrival":["Scott: Whoa! Look at those gorgeous, shimmering, four-armed bug-eyed folks! Hi, new best friends!"]},
-        "quest": {"kind":"chase","item":"dust","count":8,"zap":8,"title":"Catch the Pixie Queen"},
+        "quest": {"kind":"chase","item":"dust","count":8,"zap":8,"title":"Catch the Pixie Queen's dust"},
         "questItems": [
           {"x":40.65,"y":1.3},
           {"x":61.108,"y":5.077},
@@ -4690,7 +4690,7 @@
         "blocks": [],
         "storyStart": ["A high, glassy note rings through the cavern, humming straight inside my ribcage like a tuning fork. It's strangely soothing—right up until I lean against a wall and slice my sleeve wide open. Apparently, the architecture here is made of razor blades."],
         "storyEnd": ["Well... technically I have been kissed now. Repeatedly. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath."],
-        "speech": {"arrival":["Scott: Note to self: everything in this cave is either singing at me or trying to stab me."],"questDone":["Crystal Queen: My fearless two-armed champion! Mwah! Mwah! Mwah!","Scott (covered in red lipstick marks, stunned): Well... I did ask the universe for this back on the Moon."]},
+        "speech": {"arrival":["Scott: Note to self: everything in this cave is either singing at me or trying to stab me."],"questDone":["Crystal Queen: My fearless two-armed champion! Mwah! Mwah! Mwah!","Scott (covered in red lipstick marks, stunned): Well... that's one way to say thank you."]},
         "look": {"kisses":"quest"},
         "impediments": [
           {"kind":"ice"}
@@ -6064,7 +6064,7 @@
         ],
         "storyStart": ["Hang on—did the portal glitch and throw me back to the desert? Roaring gales? Sharp grit stinging my cheeks? Whoever's running these domes must be recycling themes. Wait... no. That isn't sand bouncing off my forehead. It's tiny, razor-sharp shavings of brass and iron. Somehow, that's much worse."],
         "storyEnd": ["My eyelids feel sandblasted, my boots clank when I walk, and I'm pretty sure I just dueled a giant clockwork mouse wearing a crown of sprockets. Time to leave before I rust."],
-        "speech": {"arrival":["Scott: Oh no. Not the pants again. Metal filings in the pants should be illegal!"],"questDone":["Scott (wiping his goggles): Silence! Sweet, non-metallic silence!"]},
+        "speech": {"arrival":["Scott: Ow! Ow! Metal filings in the pants should be illegal!"],"questDone":["Scott (wiping his goggles): Silence! Sweet, non-metallic silence!"]},
         "impediments": [
           {"kind":"headwind","untilQuest":true}
         ],
@@ -6926,7 +6926,7 @@
         "blocks": [],
         "storyStart": ["My vision blurs at the edges, like the whole world was painted on wet glass. Stepping into this dome doesn't feel like arriving—it feels like a mistake. I am standing here, and not standing here, in the exact same breath.","And then I feel it at my hip. My sword is shaking. Not from fear—from recognition. The deeper I walk, the louder it hums, vibrating like a struck bell. It knows this place."],
         "storyEnd": ["So that's what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.","Honestly, I'm just relieved FAT-V's red scanner didn't vaporize the dark room with me inside it. One last dome on their list, and then someone finally owes me answers—and dinner."],
-        "speech": {"arrival":["Scott (staring down at his humming blade): Easy, girl... why are you singing? We haven't hit anything yet."],"questDone":["Scott (looking from the freed Voidwalkers to his blade): Wait—a laser made my sword's metal tear rifts everywhere?! FAT-V scanned this thing with a red laser for twenty seconds! Good thing they didn't turn the dial up!"],"arena":["Scott (gripping his vibrating hilt): Whoa—you really recognize this place, don't you?"]},
+        "speech": {"arrival":["Scott (staring down at his humming blade): Easy, girl... why are you singing? We haven't hit anything yet."],"questDone":["Scott (looking from the freed Voidwalkers to his blade): Wait—a laser made my sword's metal tear rifts everywhere?! And I've been swinging it around like a stick this whole time!"],"arena":["Scott (gripping his vibrating hilt): Whoa—you really recognize this place, don't you?"]},
         "impediments": [
           {"kind":"glitch"}
         ],
@@ -8298,7 +8298,7 @@
         "blocks": [],
         "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!"],
         "storyEnd": ["Taking a monochrome custard pie straight to the bridge of the nose shouldn't hurt this badly, yet here I am, sneezing grey meringue. I swore the alien mothership was the grand finale—instead, reality has stopped following its own script and started improvising. Whatever's waiting past this portal, please just behave like a normal place."],
-        "speech": {"arrival":["Scott: HOLD ON! THE MOTHERSHIP WAS SUPPOSED TO BE THE FINAL LEVEL! WHY AM I IN BLACK AND WHITE?!"]},
+        "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!"]},
         "impediments": [
           {"kind":"silentFilm"}
         ],
@@ -8768,7 +8768,7 @@
         ],
         "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After waking up on an alien operating table and brawling a silent-film pie thief, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
         "storyEnd": ["Half my sword is still wrapped in iridescent cobwebs, and I'm fairly certain that giant eight-legged spider cursed my bloodline as she popped. Two domes past what I thought was the ending, and the universe isn't slowing down—it's getting stranger on purpose."],
-        "speech": {"arrival":["Scott: Oh, lovely! Alien probes, silent slapstick, and now I'm stuck in a giant neon spiderweb! Things are definitely getting weirder!"]},
+        "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]},
         "quest": {"kind":"collect","item":"strand","count":7,"title":"Reweave the spectrum"},
         "questItems": [
           {"x":41.239,"y":0.8},
@@ -9189,7 +9189,7 @@
         ],
         "storyStart": ["My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn. Seriously, what did those little grey guys put in that probe?!"],
         "storyEnd": ["I just slew a roaring, sentient chili pepper the size of a barn while dodging a skyscraper-sized frying spatula. Nobody back home will believe ten seconds of this—unless I haul back a muffin crumb the size of a sofa cushion. Which, now that I think about it, completely solves the red-jello crisis."],
-        "speech": {"arrival":["Scott: Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing has made sense since the spaceship!"]},
+        "speech": {"arrival":["Scott: Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing in this kitchen makes sense!"]},
         "impediments": [
           {"kind":"spatula"}
         ],
@@ -10629,7 +10629,7 @@
         "blocks": [],
         "storyStart": ["If you'd told me back on Exam Table 4 that six portals later I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked the little grey interns for a double dose of anesthesia. The twenty-second dome doesn't greet me—it ambushes me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore."],
         "storyEnd": ["When the last portal spat me out, there were no surgical spotlights. No glowing eyes in the dark. No snow-globe glass walls. Just cool, real grass under my boots, a wide blue sky overhead, and a breeze that didn't taste like sand, sulfur, or mackerel.","Somewhere behind me, twenty-two impossible worlds sit stitched together like a glowing quilt across The Void—linked now, trading air and music and stories instead of starving alone in the dark. Even the weird ones. Especially the weird ones.","As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody on Earth will ever believe.","Right after I find out what an apple tastes like."],
-        "speech": {"arrival":["Scott (screaming over the amps): AN OCTOPUS ROCK CONCERT?! FINE! SURE! I DON'T EVEN QUESTION IT ANYMORE!"],"bossDefeated":["Scott (panting, grinning through the ringing in his ears): Twenty-two guardians. Fifteen worlds, an alien probe, a silent movie, a shred-octopus... and not a single bowl of red jello in sight."]},
+        "speech": {"arrival":["Scott (screaming over the amps): AN OCTOPUS ROCK CONCERT?! FINE! SURE! I DON'T EVEN QUESTION IT ANYMORE!"],"bossDefeated":["Scott (panting, grinning through the ringing in his ears): Shredded the shredder! My ears will be ringing for a week."]},
         "impediments": [
           {"kind":"bassDrop"}
         ],

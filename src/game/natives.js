@@ -104,7 +104,7 @@
         'Whoa, furless! Your face is dripping! Want us to pack a snowball in there?',
         'Only two arms? How do you carry groceries, swing a sword, and refresh the market charts?!',
         'Our entire retirement fund—15 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!',
-        'Yesterday we were going to the moon, today our savings are sitting on an icicle. Classic dip.',
+        'Yesterday we were rich, today our savings are sitting on an icicle. Classic dip.',
         'Careful on the blue ice! Once you start sliding, your dignity stops way before you do.'
       ]
     },
@@ -138,7 +138,7 @@
       lines: [
         'Everything is glorious in the Garden! Isn\'t breathing just the best?!',
         'Life is pure magic here, darling, except... Queen Dealer locked away the entire supply of pixie dust!',
-        'She\'s zooming ahead right now! Chase her down, scoop up whatever she drops, and share the sparkle!',
+        'She flutters by now and then to show off her stash! Catch the bags she drops and share the sparkle!',
         'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!'
       ]
     },
@@ -227,7 +227,7 @@
       head: 'bigHead', held: 'none',
       names: ['ZORP', 'BLEEN', 'KLAATA', 'MUUX', 'TEEBO'],
       lines: [
-        'Code seven! Whispering-sector specimen just kicked the probe off Exam Table 4! Who forgot to double the anesthesia?!',
+        'Code seven! The specimen just kicked the probe off Exam Table 4! Who forgot to double the anesthesia?!',
         'Hey, don\'t glare at us—we\'re unpaid interns! The Hive Queen makes us log the poking!',
         'Mind the green tractor beams! Auto-retrieval still thinks you\'re supposed to be lying down!',
         'Smash 6 probe beacons along the deck! Scramble the ship\'s vitals grid so we can all pretend you escaped!',
@@ -253,7 +253,7 @@
         'Careful where you stomp, heavy-foot! Every color of silk spins a different kind of misery!',
         'Red webs burn, blue webs freeze, yellow webs bounce, and the white ones won\'t let go unless you hack yourself loose!',
         'The Prism Widow stole one gleaming strand from each of the seven colors! Gather all 7 before the sky goes grey!',
-        'Quit squirming—she\'s only got eight eyes. That\'s barely five more than the Crystal Queen!'
+        'Quit squirming—she\'s only got eight eyes. That\'s barely enough to watch all seven colors at once!'
       ]
     },
     kitchen: {

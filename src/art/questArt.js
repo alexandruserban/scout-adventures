@@ -491,20 +491,28 @@
     },
     // The Pixie Queen with her wings down: she flaps between this and 'pixie'
     pixieFlap: {
-      palette: { k: '#2a0a3a', p: '#ff7ad9', l: '#ffd2f4', s: '#f6d0b0', h: '#c35aff', y: '#ffe14d', w: '#cfe8ff' },
+      palette: { k: '#2a0a3a', Y: '#ffd84a', y: '#c8901a', r: '#ff3a6a', b: '#3ad8ff', h: '#ffb0e8', s: '#f6d0b0', e: '#2a0a3a', l: '#d04a7a', w: '#ffffff', d: '#2a0a3a', P: '#d06aff', p: '#8a2ad8', W: '#e8f6ff', V: '#8ad0ff', m: '#ffc2f0' },
       rows: [
-        '....y.y.y....',
-        '....yyyyy....',
-        '.....hhh.....',
-        '.....hssh....',
-        '...wwsksww...',
-        '.wwwkssssww..',
-        'wwww.ppp.wwww',
-        '.ww.kpllpkwyy',
-        '....kppppkyy.',
-        '...kppllppk..',
-        '...kpppppppk.',
-        '....s....s...'
+        '......Y..Y..Y......',
+        '......YrYYYbY......',
+        '......kYYYYYk......',
+        '......hsssssh......',
+        '......hsesesh......',
+        '.WW...hsssssh...WW.',
+        'WVVW...hslsh...WVVW',
+        'WmVVWdwwwwwwwdWVVmW',
+        'WmmVWkPpYYpPkWVmmW.',
+        '.WmVVkPppYppPkVVmW.',
+        '..WWWkpPYPpkWWW....',
+        '.....kpPYPpk.......',
+        '....kpppPYPpppk....',
+        '...kppPppYppPppk...',
+        '...kpppppYpppppk...',
+        '..kppPpppppppPppk..',
+        '..kpppppppppppppk..',
+        '.kpYpYpYpYpYpYpYpk.',
+        '.kYYYYYYYYYYYYYYYk.',
+        '..kkkkkkkkkkkkkkk..'
       ]
     },
     lamp: {
@@ -557,22 +565,30 @@
         'kk...kk'
       ]
     },
-    // The Pixie Queen, running ahead with her stash (Holo Fae Garden)
+    // The Pixie Queen (Holo Fae Garden): crowned, in a royal purple gown with an ermine collar and gold hem, on butterfly wings
     pixie: {
-      palette: { k: '#2a0a3a', p: '#ff7ad9', l: '#ffd2f4', s: '#f6d0b0', h: '#c35aff', y: '#ffe14d', w: '#cfe8ff' },
+      palette: { k: '#2a0a3a', Y: '#ffd84a', y: '#c8901a', r: '#ff3a6a', b: '#3ad8ff', h: '#ffb0e8', s: '#f6d0b0', e: '#2a0a3a', l: '#d04a7a', w: '#ffffff', d: '#2a0a3a', P: '#d06aff', p: '#8a2ad8', W: '#e8f6ff', V: '#8ad0ff', m: '#ffc2f0' },
       rows: [
-        '....y.y.y....',
-        '....yyyyy....',
-        '.ww..hhh..ww.',
-        'wwww.hssh.www',
-        'wwwwwsksswwww',
-        '.wwwkssssw.w.',
-        '..ww.ppp.ww..',
-        '....kpllpk.yy',
-        '....kppppkyy.',
-        '...kppllppk..',
-        '...kpppppppk.',
-        '....s....s...'
+        '......Y..Y..Y......',
+        '......YrYYYbY......',
+        '......kYYYYYk......',
+        '.WW...hsssssh...WW.',
+        'WVVW..hsesesh..WVVW',
+        'WmVVW.hsssssh.WVVmW',
+        '.WmVVW.hslsh.WVVmW.',
+        '..WmVVdwwwwwdVVmW..',
+        '...WWVkPpYpPkVWW...',
+        '..WW..kPpYpPk..WW..',
+        '.WmVW.kpPYPpk.WVmW.',
+        '.WWVWkppPYPppkWVWW.',
+        '..WWkpppPYPpppkWW..',
+        '...kppPppYppPppk...',
+        '...kpppppYpppppk...',
+        '..kppPpppppppPppk..',
+        '..kpppppppppppppk..',
+        '.kpYpYpYpYpYpYpYpk.',
+        '.kYYYYYYYYYYYYYYYk.',
+        '..kkkkkkkkkkkkkkk..'
       ]
     },
     // A spotlight camera on the Starwizard Station

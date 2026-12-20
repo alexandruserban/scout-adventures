@@ -921,8 +921,8 @@
       onReady: () => {
         // Straight to the boss: no arrival words
         if (toBoss) return;
-        // His first words in the dome (set in the level editor)
-        if (!course) playStoryMoment('arrival', { delay: 0.8 });
+        // His first words in the dome (set in the level editor), again on every restart of the level
+        playStoryMoment('arrival', { delay: 0.8, again: true });
         Sfx.waveStart();
         hud.showBanner({
           title: `LEVEL ${level.number}: ${level.name}`,

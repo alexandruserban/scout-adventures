@@ -1856,6 +1856,7 @@
     Forest.Game.setPaused(true, 'cutscene');
     Forest.Cutscene.play(script, {
       heroCanvas: world.sprites.boy.idle[0].canvas,
+      heroRaisedCanvas: world.sprites.boy.swordRaised.canvas,
       onDone: () => {
         Forest.Game.setPaused(false, 'cutscene');
         then();

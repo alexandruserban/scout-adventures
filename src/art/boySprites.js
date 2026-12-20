@@ -628,6 +628,8 @@
     defeated: renderDefeated(),
     slam: SLAM_KEYFRAMES.map(renderSlamFrame),
     airSlash: AIR_SLASH_KEYFRAMES.map(renderSlamFrame),
+    // Standing still, the sword held straight up overhead in both hands (the FAT-V's scan)
+    swordRaised: renderSlamFrame({ name: 'Raised', bladeAngle: 90, handAngle: 62, handReach: 10, bodyShiftX: 0, stance: 'stand', duration: 1 }).canvas,
     SLAM_CANVAS_SIZE,
     SLAM_BODY_ORIGIN
   });

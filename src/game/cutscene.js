@@ -1,8 +1,9 @@
 /**
  * A cutscene between two domes (the Faction Against The Void questions Scott after the Silent
- * Moon). Everything is black but for pairs of glowing eyes and the boy under a hanging yellow lamp;
- * the conversation plays in speech bubbles, a line at a time (tap, click or a key moves on; each
- * line also moves on by itself).
+ * Moon). Everything is black but for many pairs of glowing eyes (small far ones, a few big round
+ * ones) and the boy, small and far off, under a hanging yellow lamp. The conversation plays a line
+ * at a time, the faction's on the left of the screen and the boy's on the right (tap, click or a
+ * key moves on; each line also moves on by itself).
  *
  * The script is a level's `cutscene` (written in the level editor), one line per entry:
  *   "FAT-V (deep, metallic voice): Identify yourself, anomaly."   a line said by the eyes
@@ -20,13 +21,68 @@
   const SECONDS_PER_CHARACTER = 0.06;
   const MIN_LINE_SECONDS = 2.4;
   const MAX_LINE_SECONDS = 9;
-  /** The pairs of eyes in the dark: colour and shape. */
-  const EYES = [
-    { color: '#ff3b3b', shape: 'round' }, { color: '#3aff8a', shape: 'slit' }, { color: '#ffd84a', shape: 'round' },
-    { color: '#6af0ff', shape: 'square' }, { color: '#c35aff', shape: 'slit' }, { color: '#ff9a2a', shape: 'square' },
-    { color: '#ffffff', shape: 'round' }, { color: '#ff7ad9', shape: 'slit' }, { color: '#9aff3a', shape: 'round' },
-    { color: '#4aa8ff', shape: 'square' }, { color: '#ff3b3b', shape: 'slit' }, { color: '#ffe14d', shape: 'square' }
+  /** The picture's size in pixels: wide, so the boy and his lamp look small and far away. */
+  const WIDTH = 320;
+  const HEIGHT = 180;
+  const FLOOR_Y = 152;
+  const CENTER_X = WIDTH / 2;
+  const EYE_COLORS = ['#ff3b3b', '#3aff8a', '#ffd84a', '#6af0ff', '#c35aff', '#ff9a2a', '#ffffff', '#ff7ad9', '#9aff3a', '#4aa8ff', '#ffe14d'];
+  /** How many pairs of eyes of each kind: big round ones close by, the usual shapes, tiny far-off dots. */
+  const EYE_KINDS = [
+    { shape: 'big', count: 7 },
+    { shape: 'round', count: 9 },
+    { shape: 'slit', count: 8 },
+    { shape: 'square', count: 7 },
+    { shape: 'dot', count: 16 }
   ];
+
+  /** A repeatable random sequence (the same eyes every time the scene plays). */
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Every pair of eyes, scattered in the dark, kept clear of the lamp's light and of each other. */
+  function makeEyes() {
+    const random = seededRandom(7);
+    const eyes = [];
+    EYE_KINDS.forEach(({ shape, count }) => {
+      for (let n = 0; n < count; n++) {
+        const size = shape === 'big' ? 3 + Math.floor(random() * 3) : shape === 'dot' ? 1 : 2;
+        const gap = shape === 'big' ? size * 2 + 3 + Math.floor(random() * 3) : shape === 'dot' ? 3 : shape === 'slit' ? 5 : 4;
+        let spot = null;
+        for (let attempt = 0; attempt < 60 && !spot; attempt++) {
+          const x = 6 + random() * (WIDTH - 12 - gap - size * 2);
+          const y = 6 + random() * (FLOOR_Y - 20);
+          const middle = x + gap / 2;
+          // Not in the lamp's cone, nor on top of another pair
+          const inLight = Math.abs(middle - CENTER_X) < 22 + (y / FLOOR_Y) * 30 && y > 20;
+          const crowded = eyes.some(other => Math.abs(other.x + other.gap / 2 - middle) < (other.gap + gap) / 2 + 6 && Math.abs(other.y - y) < other.size + size + 4);
+          if (!inLight && !crowded) spot = { x, y };
+        }
+        if (!spot) continue;
+        eyes.push({
+          shape,
+          size,
+          gap,
+          x: Math.round(spot.x),
+          y: Math.round(spot.y),
+          color: EYE_COLORS[Math.floor(random() * EYE_COLORS.length)],
+          // Far-off dots are dim; big eyes look about
+          dim: shape === 'dot' ? 0.35 : 0.55,
+          lookPhase: random() * 6,
+          blinkTimer: 1 + random() * 4
+        });
+      }
+    });
+    return eyes;
+  }
 
   /** One line of the script, understood: { kind: 'say', speaker, hero, text } or { kind: 'direction', text, scan, swoosh }. */
   function parseLine(raw) {
@@ -53,20 +109,23 @@
     /**
      * Play a script.
      * @param {string[]} script
-     * @param {{heroCanvas?: HTMLCanvasElement, onDone: function()}} options heroCanvas: a picture of the boy
+     * @param {{heroCanvas?: HTMLCanvasElement, heroRaisedCanvas?: HTMLCanvasElement, onDone: function()}} options
+     *   heroCanvas: a picture of the boy standing (24x24); heroRaisedCanvas: holding his sword up
+     *   overhead (Forest.BoySprites.swordRaised: his feet at the bottom, his body's box at SLAM_BODY_ORIGIN)
      */
-    static play(script, { heroCanvas = null, onDone = () => {} } = {}) {
+    static play(script, { heroCanvas = null, heroRaisedCanvas = null, onDone = () => {} } = {}) {
       const lines = (Array.isArray(script) ? script : []).map(parseLine).filter(Boolean);
       if (!lines.length) {
         onDone();
         return null;
       }
-      return new Cutscene(lines, heroCanvas, onDone);
+      return new Cutscene(lines, heroCanvas, heroRaisedCanvas, onDone);
     }
 
-    constructor(lines, heroCanvas, onDone) {
+    constructor(lines, heroCanvas, heroRaisedCanvas, onDone) {
       this.lines = lines;
       this.heroCanvas = heroCanvas;
+      this.heroRaisedCanvas = heroRaisedCanvas;
       this.onDone = onDone;
       this.index = -1;
       this.time = 0;
@@ -76,8 +135,8 @@
       this.root = document.createElement('div');
       this.root.className = 'cutscene';
       this.canvas = document.createElement('canvas');
-      this.canvas.width = 240;
-      this.canvas.height = 150;
+      this.canvas.width = WIDTH;
+      this.canvas.height = HEIGHT;
       this.bubble = document.createElement('div');
       this.bubble.className = 'cutscene-bubble';
       this.skip = document.createElement('button');
@@ -88,14 +147,10 @@
       this.hint.textContent = 'TAP / SPACE: NEXT';
       this.root.append(this.canvas, this.bubble, this.skip, this.hint);
       document.body.append(this.root);
-      this.eyes = EYES.map((eye, index) => ({
-        ...eye,
-        x: 14 + ((index * 53) % 212),
-        y: 12 + ((index * 37) % 70) + (index % 2) * 6,
-        gap: eye.shape === 'slit' ? 5 : 4,
-        blinkTimer: 1 + Math.random() * 4
-      }));
-      this.speakingEye = 0;
+      this.eyes = makeEyes();
+      // The faction speaks through its bigger eyes
+      this.speakers = this.eyes.map((eye, index) => (eye.shape === 'big' || eye.shape === 'round' ? index : -1)).filter(index => index >= 0);
+      this.speakingEye = this.speakers[0] || 0;
       this.advance = event => {
         if (event && event.type === 'keydown' && !['Space', 'Enter', 'KeyJ', 'KeyZ', 'KeyK', 'ArrowRight'].includes(event.code)) return;
         if (event) {
@@ -146,29 +201,12 @@
         return;
       }
       this.lineSeconds = Math.min(MAX_LINE_SECONDS, Math.max(MIN_LINE_SECONDS, line.text.length * SECONDS_PER_CHARACTER + 1));
-      if (!line.hero) this.speakingEye = Math.floor(Math.random() * this.eyes.length);
+      if (!line.hero) this.speakingEye = this.speakers[Math.floor(Math.random() * this.speakers.length)] || 0;
+      // The faction's lines on the left of the screen, the boy's on the right
       this.bubble.textContent = line.text;
+      this.bubble.dataset.speaker = line.hero ? 'SCOTT' : line.speaker.toUpperCase();
       this.bubble.className = `cutscene-bubble show ${line.hero ? 'hero' : 'voice'}`;
-      this.placeBubble(line);
-    }
-
-    /** Over the boy, or over the pair of eyes that speaks. */
-    placeBubble(line) {
-      const rect = this.canvas.getBoundingClientRect();
-      const scale = rect.width / this.canvas.width;
-      let x;
-      let y;
-      if (line.hero) {
-        x = rect.left + 120 * scale;
-        y = rect.top + 92 * scale;
-      } else {
-        const eye = this.eyes[this.speakingEye];
-        x = rect.left + (eye.x + 2) * scale;
-        y = rect.top + (eye.y - 2) * scale;
-      }
-      const half = Math.min(this.bubble.offsetWidth / 2, window.innerWidth / 2 - 8);
-      this.bubble.style.left = `${Math.min(window.innerWidth - half - 8, Math.max(half + 8, x))}px`;
-      this.bubble.style.top = `${Math.max(this.bubble.offsetHeight + 8, y)}px`;
+      this.bubble.scrollTop = 0;
     }
 
     tick(timestamp) {
@@ -188,93 +226,132 @@
         this.next();
       }
       if (this.done) return;
-      if (line && line.kind === 'say') this.placeBubble(line);
       this.draw();
       requestAnimationFrame(this.frame);
     }
 
     draw() {
       const context = this.canvas.getContext('2d');
-      const { width, height } = this.canvas;
       context.imageSmoothingEnabled = false;
       context.fillStyle = '#000';
-      context.fillRect(0, 0, width, height);
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      const lampY = FLOOR_Y - 46;
       // The hanging lamp and its cone of yellow light
       context.fillStyle = '#3a3a3a';
-      context.fillRect(119, 0, 2, 40);
+      context.fillRect(CENTER_X - 0.5, 0, 1, lampY);
       context.fillStyle = '#6a5a2a';
-      context.fillRect(113, 40, 14, 4);
+      context.fillRect(CENTER_X - 4, lampY, 8, 3);
       context.fillStyle = '#fff6b0';
-      context.fillRect(116, 44, 8, 2);
-      const cone = context.createLinearGradient(0, 46, 0, 140);
-      cone.addColorStop(0, 'rgba(255, 216, 74, 0.45)');
-      cone.addColorStop(1, 'rgba(255, 216, 74, 0.12)');
+      context.fillRect(CENTER_X - 2, lampY + 3, 4, 1);
+      const cone = context.createLinearGradient(0, lampY + 4, 0, FLOOR_Y);
+      cone.addColorStop(0, 'rgba(255, 216, 74, 0.42)');
+      cone.addColorStop(1, 'rgba(255, 216, 74, 0.1)');
       context.fillStyle = cone;
       context.beginPath();
-      context.moveTo(115, 46);
-      context.lineTo(125, 46);
-      context.lineTo(150, 140);
-      context.lineTo(90, 140);
+      context.moveTo(CENTER_X - 2, lampY + 4);
+      context.lineTo(CENTER_X + 2, lampY + 4);
+      context.lineTo(CENTER_X + 17, FLOOR_Y);
+      context.lineTo(CENTER_X - 17, FLOOR_Y);
       context.closePath();
       context.fill();
-      context.fillStyle = 'rgba(255, 216, 74, 0.25)';
+      context.fillStyle = 'rgba(255, 216, 74, 0.22)';
       context.beginPath();
-      context.ellipse(120, 140, 30, 4, 0, 0, Math.PI * 2);
+      context.ellipse(CENTER_X, FLOOR_Y, 18, 2.5, 0, 0, Math.PI * 2);
       context.fill();
-      // The boy, sword held high while the beam scans him
+      // The boy, small and far off; while the beam scans him, his sword held high in both hands
       const scanning = this.scan > 0;
-      if (this.heroCanvas) {
-        const heroWidth = this.heroCanvas.width * 2;
-        const heroHeight = this.heroCanvas.height * 2;
-        context.drawImage(this.heroCanvas, 120 - heroWidth / 2, 141 - heroHeight, heroWidth, heroHeight);
+      // His arms tremble from halfway through the scan
+      const tremble = scanning && this.scanTotal - this.scan > this.scanTotal * 0.55 ? Math.round(Math.sin(this.time * 40) * 0.6) : 0;
+      const Boy = Forest.BoySprites;
+      if (scanning && this.heroRaisedCanvas && Boy) {
+        const origin = Boy.SLAM_BODY_ORIGIN;
+        context.drawImage(this.heroRaisedCanvas, Math.round(CENTER_X - 12 - origin.x) + tremble, FLOOR_Y + 1 - this.heroRaisedCanvas.height);
+      } else if (this.heroCanvas) {
+        context.drawImage(this.heroCanvas, Math.round(CENTER_X - this.heroCanvas.width / 2), FLOOR_Y + 1 - this.heroCanvas.height);
       } else {
         context.fillStyle = '#c8a86a';
-        context.fillRect(114, 104, 12, 36);
+        context.fillRect(CENTER_X - 3, FLOOR_Y - 18, 6, 18);
       }
-      if (scanning) {
-        // His arm trembles halfway through
-        const tremble = this.scanTotal - this.scan > this.scanTotal * 0.55 ? Math.round(Math.sin(this.time * 40)) : 0;
-        context.fillStyle = '#d8e0e8';
-        context.fillRect(126 + tremble, 80, 2, 26);
-        context.fillStyle = '#8a5a2a';
-        context.fillRect(124 + tremble, 104, 6, 2);
-        context.fillRect(126 + tremble, 106, 2, 6);
-        const progress = 1 - this.scan / this.scanTotal;
-        const beamY = 80 + Math.abs(Math.sin(progress * Math.PI * 2)) * 60;
-        context.fillStyle = 'rgba(255, 40, 40, 0.75)';
-        context.fillRect(96, beamY, 48, 2);
-        context.fillStyle = 'rgba(255, 40, 40, 0.18)';
-        context.beginPath();
-        context.moveTo(120, 0);
-        context.lineTo(96, beamY);
-        context.lineTo(144, beamY + 2);
-        context.closePath();
-        context.fill();
-      }
-      // The eyes in the dark, blinking now and then; the one speaking glows brighter
       const line = this.lines[this.index];
       const voiceSpeaking = line && line.kind === 'say' && !line.hero;
+      if (scanning) {
+        // A red beam from one of the big eyes, sweeping him from the sword's tip to his feet
+        const eye = this.eyes[this.speakingEye];
+        const fromX = eye.x + eye.gap / 2;
+        const fromY = eye.y + eye.size;
+        const progress = 1 - this.scan / this.scanTotal;
+        const beamY = FLOOR_Y - 42 + Math.abs(Math.sin(progress * Math.PI * 2)) * 42;
+        context.fillStyle = 'rgba(255, 40, 40, 0.18)';
+        context.beginPath();
+        context.moveTo(fromX, fromY);
+        context.lineTo(CENTER_X - 16, beamY);
+        context.lineTo(CENTER_X + 16, beamY + 1);
+        context.closePath();
+        context.fill();
+        context.fillStyle = 'rgba(255, 40, 40, 0.75)';
+        context.fillRect(CENTER_X - 16, beamY, 32, 1);
+      }
+      // The eyes in the dark, blinking now and then; the pair speaking glows brighter
       this.eyes.forEach((eye, index) => {
         eye.blinkTimer -= 1 / 60;
         if (eye.blinkTimer < -0.15) eye.blinkTimer = 1.5 + Math.random() * 4;
         if (eye.blinkTimer < 0) return;
-        const bright = voiceSpeaking && (index === this.speakingEye || Math.sin(this.time * 6 + index) > 0.4);
-        context.globalAlpha = bright ? 1 : 0.55;
-        context.fillStyle = eye.color;
-        [0, eye.gap].forEach(offset => {
-          if (eye.shape === 'slit') context.fillRect(eye.x + offset, eye.y, 1, 3);
-          else if (eye.shape === 'square') context.fillRect(eye.x + offset, eye.y, 2, 2);
-          else {
-            context.fillRect(eye.x + offset, eye.y, 2, 1);
-            context.fillRect(eye.x + offset - 0.5, eye.y + 1, 3, 1);
-          }
-        });
+        const isSpeaker = index === this.speakingEye && (voiceSpeaking || scanning);
+        const bright = isSpeaker || (voiceSpeaking && eye.shape !== 'dot' && Math.sin(this.time * 6 + index) > 0.6);
+        context.globalAlpha = bright ? 1 : eye.dim;
+        this.drawEyePair(context, eye, isSpeaker);
         context.globalAlpha = 1;
       });
       if (this.flash > 0) {
         context.fillStyle = `rgba(255,255,255,${Math.min(1, this.flash * 1.5)})`;
-        context.fillRect(0, 0, width, height);
+        context.fillRect(0, 0, WIDTH, HEIGHT);
       }
+    }
+
+    drawEyePair(context, eye, isSpeaker) {
+      const { x, y, size, gap, color } = eye;
+      [0, gap].forEach(offset => {
+        const left = x + offset;
+        context.fillStyle = color;
+        if (eye.shape === 'dot') {
+          context.fillRect(left, y, 1, 1);
+        } else if (eye.shape === 'slit') {
+          context.fillRect(left, y, 1, 3);
+        } else if (eye.shape === 'square') {
+          context.fillRect(left, y, 2, 2);
+        } else if (eye.shape === 'round') {
+          context.fillRect(left, y, 2, 1);
+          context.fillRect(left - 0.5, y + 1, 3, 1);
+        } else {
+          // A big round eye: a glowing ring, a white of the eye and a dark pupil that looks about
+          const radius = size;
+          const centerX = left + radius;
+          const centerY = y + radius;
+          if (isSpeaker) {
+            context.save();
+            context.globalAlpha *= 0.3;
+            context.beginPath();
+            context.arc(centerX, centerY, radius + 2, 0, Math.PI * 2);
+            context.fill();
+            context.restore();
+          }
+          context.beginPath();
+          context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+          context.fill();
+          context.fillStyle = '#fffbe8';
+          context.beginPath();
+          context.arc(centerX, centerY, radius - 1, 0, Math.PI * 2);
+          context.fill();
+          const look = Math.sin(this.time * 0.7 + eye.lookPhase);
+          // (Towards the boy while it speaks or scans)
+          const towards = Math.sign(CENTER_X - centerX);
+          const pupilX = centerX + (isSpeaker ? towards * (radius - 2) : look * (radius - 2));
+          context.fillStyle = '#05010a';
+          context.beginPath();
+          context.arc(Math.round(pupilX), centerY + 0.5, Math.max(1, radius - 2.5), 0, Math.PI * 2);
+          context.fill();
+        }
+      });
     }
 
     finish() {

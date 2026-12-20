@@ -1929,28 +1929,56 @@ body.pixie-zap #game-container canvas {
 }
 
 .cutscene canvas {
-  width: min(92vw, 120vh);
-  aspect-ratio: 240 / 150;
-  max-height: 62vh;
+  width: min(100vw, 177.8vh);
+  aspect-ratio: 320 / 180;
   image-rendering: pixelated;
 }
 
+/* The faction's lines on the left of the screen, the boy's on the right (he stands in the middle) */
 .cutscene-bubble {
-  max-width: min(640px, 90vw);
-  min-height: 3.2em;
-  padding: 10px 14px;
-  font-size: 12px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(37vw, 460px);
+  max-height: 78vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: clamp(7px, min(1.25vw, 2.6vh), 12px);
   line-height: 1.6;
-  text-align: center;
+  text-align: left;
   border: 3px solid currentColor;
   border-radius: 6px;
   opacity: 0;
   transition: opacity 0.2s;
 }
 
+.cutscene-bubble::before {
+  content: attr(data-speaker);
+  display: block;
+  margin-bottom: 0.7em;
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+
+.cutscene-bubble.voice { left: max(12px, 3vw); }
+.cutscene-bubble.hero { right: max(12px, 3vw); text-align: right; }
+
+/* Upright phones: no room at the sides, so the lines go along the bottom (still left / right) */
+@media (orientation: portrait) {
+  .cutscene-bubble {
+    top: auto;
+    bottom: 48px;
+    transform: none;
+    width: min(80vw, 520px);
+    max-height: 40vh;
+    font-size: clamp(9px, 3vw, 13px);
+  }
+}
+
 .cutscene-bubble.show { opacity: 1; }
-.cutscene-bubble.voice { color: #ff6a6a; background: rgba(60, 0, 0, 0.6); }
-.cutscene-bubble.hero { color: #fffdf2; background: rgba(20, 30, 70, 0.7); }
+.cutscene-bubble.voice { color: #ff6a6a; background: rgb(34, 0, 0); }
+.cutscene-bubble.hero { color: #fffdf2; background: rgb(14, 20, 48); }
 .cutscene-bubble.direction { color: #aaa; border-style: dashed; font-style: italic; }
 
 .cutscene-skip {

@@ -2189,9 +2189,8 @@
   function updateHazards(deltaSeconds) {
     levelTime += deltaSeconds;
     const inArena = revisit ? player.x >= level.arena.start : arenaState !== ArenaState.CLOSED;
-    // The level's impediments may take over the wind, or calm the world's own hazard (level editor)
-    if (impediments && impediments.controlsWind && level.hazard === 'wind') return;
-    if (impediments && impediments.stopsWorldBombs && level.hazard === 'lavaBombs') return;
+    // A level with impediments (level editor) has those in place of the world's own wind or bombs
+    if (impediments && impediments.replacesWorldHazard) return;
     if (level.hazard === 'wind') {
       // -1..1: which way it blows and how hard, easing through a calm each time it turns round
       const swing = windDirection * Math.sin((levelTime / WIND_GUST_PERIOD) * Math.PI * 2);

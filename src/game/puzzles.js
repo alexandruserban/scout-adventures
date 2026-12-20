@@ -10,6 +10,8 @@
  *   a `switches` list (switch `id`s) is linked to exactly those switches, so one switch can work
  *   several gates and one gate can need several switches; a gate without one is linked to every
  *   switch of its colour that no other gate lists by id (Levels.switchOpensDoor).
+ *   An inverted gate (`invert`) works the other way round: it stays open until its switches are
+ *   all on, then shuts (one lever can open one gate and shut another).
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
  *   down, stop thrown things and fall off edges. One lost down a pit, or smashed with the sword
  *   (a way out when one gets stuck), comes back where it started.
@@ -188,7 +190,9 @@
       const bars = createSpriteMesh(barsSprite, PIXEL_SCALE);
       bars.position.set(spot.x, beamBottom - (barsPixels * PIXEL_SCALE) / 2, z);
       this.scene.add(bars);
-      const beam = createSpriteMesh(this.beamSprite(color, false), PIXEL_SCALE);
+      // An inverted gate (`invert`) is the other way round: open while its switches are off, shut once they're all on
+      const invert = Boolean(spot.invert);
+      const beam = createSpriteMesh(this.beamSprite(color, invert), PIXEL_SCALE);
       // Its picture is the slab with the machinery hanging under it (in front of the bars' tops)
       beam.position.set(spot.x, top - (BEAM_HEIGHT + BEAM_ROOTS_HEIGHT) / 2, z + 0.001);
       this.scene.add(beam);
@@ -196,10 +200,11 @@
         color, x: spot.x, floor, top,
         /** Its colour and switch list, as Levels.switchOpensDoor reads them. */
         link: { color, switches: Array.isArray(spot.switches) ? spot.switches : null }, beamBottom, barsHeight, barsPixels,
-        /** How much of the bars is down (0 open, barsHeight closed). */
-        shown: barsHeight,
+        invert,
+        /** How much of the bars is down (0 open, barsHeight closed). An inverted gate starts open. */
+        shown: invert ? 0 : barsHeight,
         shownPixels: barsPixels,
-        isOpen: false, wasEverOpened: false,
+        isOpen: invert, wasEverOpened: invert,
         bars, barsSprite, beam
       };
       // The beam can be stood on; the bars are a wall while they're down
@@ -548,7 +553,7 @@
     }
 
     updateDoor(door, deltaSeconds, player, enemies = []) {
-      const shouldOpen = this.isDoorOn(door);
+      const shouldOpen = this.isDoorOn(door) !== door.invert;
       if (shouldOpen !== door.isOpen) {
         door.isOpen = shouldOpen;
         setMeshSprite(door.beam, this.beamSprite(door.color, shouldOpen));

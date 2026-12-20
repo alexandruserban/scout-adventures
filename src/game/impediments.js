@@ -43,7 +43,7 @@
     spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
     caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
     bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
-    calm: { label: 'No world hazard (turn off its own wind / bombs)', settings: {} }
+    calm: { label: 'Just no world hazard (any impediment turns off its own wind / bombs)', settings: {} }
   };
 
   /** The headwind blows in blasts this long, with lulls this long between them. */
@@ -121,16 +121,18 @@
       return !(entry.untilQuest && this.questDone);
     }
 
-    /**
-     * The level's own wind and falling bombs are replaced by these. Wind they stopped (the wind
-     * machine switched off) stays stopped: the world's own wind doesn't start up instead.
-     */
+    /** These set the wind themselves (the leaves and background follow it). */
     get controlsWind() {
       return Boolean(this.get('gusts') || this.get('headwind') || this.get('calm'));
     }
 
-    get stopsWorldBombs() {
-      return Boolean(this.get('calm'));
+    /**
+     * A level with impediments of its own has those instead of the world's own hazard (its wind or
+     * falling bombs), so the two never pile up. Wind they stopped (the wind machine switched off)
+     * stays stopped: the world's own wind doesn't start up instead.
+     */
+    get replacesWorldHazard() {
+      return this.list.length > 0;
     }
 
     /** The quest is done: impediments that wait for it stop. */

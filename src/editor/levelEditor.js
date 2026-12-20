@@ -1853,6 +1853,13 @@
     questPanel.append(panelLabel('Impediments'));
     const list = Array.isArray(lv.impediments) ? lv.impediments : [];
     const KINDS = Forest.Impediments.KINDS;
+    // The world's own hazard runs only while the level has no impediments (see Impediments.replacesWorldHazard)
+    const worldHazard = { wind: 'wind', lavaBombs: 'falling bombs' }[(theme() || {}).hazard];
+    if (worldHazard) {
+      questPanel.append(hintElement(list.length
+        ? `World hazard (${worldHazard}): off, the impediments below replace it.`
+        : `World hazard (${worldHazard}): on while the level has no impediments; picking any turns it off.`));
+    }
     Object.entries(KINDS).forEach(([id, kindInfo]) => {
       const entry = list.find(other => other.kind === id);
       const box = document.createElement('div');
@@ -2650,8 +2657,12 @@
     const height = doorHeightOf(door);
     const beamPx = PuzzleArt.BEAM_SIZE.height;
     const barsPx = Math.max(1, Math.round((height - beamPx * PIXEL_SCALE) / PIXEL_SCALE));
+    // An inverted gate starts open (its bars up in the beam), as the game shows it
+    if (door.invert) context.globalAlpha = 0.35;
     drawPicture(puzzlePicture(`bars:${lv.world}:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color, lv.world)), door.x, top);
-    drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}`, () => PuzzleArt.paintBeam(door.color, lv.world, false)), door.x, top + height - (beamPx + PuzzleArt.BEAM_ROOTS) * PIXEL_SCALE);
+    context.globalAlpha = 1;
+    if (door.invert) text('INVERTED', door.x, top + height + 0.75, '#ff9af0', 'center', 10);
+    drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}:${Boolean(door.invert)}`, () => PuzzleArt.paintBeam(door.color, lv.world, Boolean(door.invert))), door.x, top + height - (beamPx + PuzzleArt.BEAM_ROOTS) * PIXEL_SCALE);
     if (!(lv.switches || []).some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
   }
 
@@ -2737,11 +2748,15 @@
     }
     if (type === 'door') {
       fields.push(field('height', numberInput(doorHeightOf(item), number => {
-        const height = Math.max(1.5, Math.min(14, Math.round(number * 10) / 10));
+        const height = Math.max(1.5, Math.min(24, Math.round(number * 10) / 10));
         if (height !== DOOR_HEIGHT) item.doorHeight = height;
         else delete item.doorHeight;
       }, 0.5)));
-      fields.push(about('5 high is more than the boy can jump, even off a crate.'));
+      fields.push(about('5 high is more than the boy can jump, even off a crate (in normal gravity: worlds where he jumps higher need taller gates).'));
+      fields.push(field('inverted (open until its switches are all on)', checkbox(item.invert, checked => {
+        if (checked) item.invert = true;
+        else delete item.invert;
+      })));
       fields.push(linkChecklist('door', item));
     }
     if (type === 'block') {

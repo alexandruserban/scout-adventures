@@ -7860,24 +7860,9 @@
         ],
         "arena": {"start":315,"end":337},
         "playerStartX": 2,
-        "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.536,"y":0},
-          {"x":6.734,"y":0},
-          {"x":8.149,"y":0},
-          {"x":9.606,"y":0}
-        ],
+        "natives": [],
         "storyEnd": ["The Hive Queen went down screeching, the red ship alarms are howling, and an exit portal just tore open across the bridge.","I did it. I escaped the medical table. I survived the experiment. Take a deep breath, Scott—real grass, blue skies, and home are waiting right on the other side..."],
-        "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]},
-        "quest": {"kind":"hit","item":"beacon","count":6,"title":"Scramble the signal"},
-        "questItems": [
-          {"x":32,"y":0.7},
-          {"x":82.75,"y":0.7},
-          {"x":136.75,"y":0.7},
-          {"x":185,"y":1.885},
-          {"x":237.25,"y":1.885},
-          {"x":285.5,"y":3.072}
-        ]
+        "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]}
       },
       {
         "world": "noir",
@@ -8297,7 +8282,7 @@
         "natives": [],
         "switches": [],
         "blocks": [],
-        "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!","And something else is missing: people. Every dome so far had someone waiting near the gate—waving, warning me, begging for help. Here the streets are empty cardboard sets. No villagers. No one to talk to, no one to save, no errands to run. Just mutants twitching in the flicker and monsters lurching out of the frames. The job just got very simple: survive."],
+        "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!","And something else is missing: people. Back in the domes, someone was always waiting near the gate—waving, warning me, begging for help. On that ship there was nobody but me and the experiments, and I blamed the aliens. But here the streets are empty cardboard sets too. No villagers. No one to talk to, no one to save, no errands to run. Just mutants twitching in the flicker and monsters lurching out of the frames. The job just got very simple: survive."],
         "storyEnd": ["Taking a monochrome custard pie straight to the bridge of the nose shouldn't hurt this badly, yet here I am, sneezing grey meringue. I swore the alien mothership was the grand finale—instead, reality has stopped following its own script and started improvising. Whatever's waiting past this portal, please just behave like a normal place."],
         "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!","Scott (peering down the empty street): Hello? Anybody? ...Nobody. Not a single soul. Just me and the monsters."]},
         "impediments": [

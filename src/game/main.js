@@ -474,6 +474,11 @@
    * cleared, and the points, coins and hearts from before the visit. Null when not visiting.
    */
   let revisit = null;
+  /**
+   * Whether the interlude world after the dome just freed (a campaign level's `cutscene`) has been
+   * visited on the map: no level of its own and no number, but the next dome opens only after it.
+   */
+  let interludeWatched = false;
   /** Restored when the level is retried after a defeat. */
   let levelStart = { points: 0, coins: 0, coinsOffered: 0, maxHp: 0 };
   /**
@@ -854,6 +859,7 @@
     if (!course && !revisiting) revisit = null;
     const isRevisit = Boolean(revisit);
     levelIndex = index;
+    if (!isRevisit) interludeWatched = false;
     if (!course) levelStart = { points, coins: coinsCollected, coinsOffered, maxHp };
     if (!isRevisit) Forest.Stats.raise('furthestLevel', index + 1);
     levelCoins = 0;
@@ -1037,7 +1043,8 @@
         coinsOffered: atMap ? coinsOffered : levelStart.coinsOffered,
         hp,
         maxHp,
-        atMap
+        atMap,
+        interludeWatched: atMap && interludeWatched
       }));
     } catch (error) {
       // Storage unavailable: the adventure just can't be continued later
@@ -1110,6 +1117,7 @@
     points = saved.points;
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
+    interludeWatched = Boolean(saved.interludeWatched);
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
   }
 
@@ -1807,6 +1815,38 @@
     return { story: Forest.Story.levelEnd({ position: index, total: runOrder.length, worldId: level.id, bossName, custom }), voice: null };
   }
 
+  /** Does this campaign level have an interlude (its `cutscene`, set in the level editor) after it? */
+  function hasInterlude(levelData) {
+    return Boolean(levelData) && Array.isArray(levelData.cutscene) && levelData.cutscene.some(line => String(line || '').trim());
+  }
+
+  /**
+   * The interlude after a dome (its `cutscene`, set in the level editor): a world of its own on the
+   * map, not a level and not counted as one. A title card (INTERLUDE, and the level's
+   * `cutsceneTitle`) comes first, then the scene plays; no level numbers change. None: straight on.
+   */
+  function playInterlude(levelData, then) {
+    const script = levelData.cutscene;
+    if (!Array.isArray(script) || !script.some(line => String(line || '').trim())) {
+      then();
+      return;
+    }
+    Forest.Game.setPaused(true, 'loading');
+    Forest.LoadingScreen.showStory({
+      icon: '👁',
+      heading: 'INTERLUDE',
+      title: levelData.cutsceneTitle || 'INTERLUDE',
+      subtitle: levelData.cutsceneSubtitle || '',
+      story: null,
+      buttonLabel: 'BEGIN ▶',
+      onContinue: () => {
+        Forest.LoadingScreen.hide();
+        Forest.Game.setPaused(false, 'loading');
+        playCutscene(script, then);
+      }
+    });
+  }
+
   /** Play a cutscene script (see Forest.Cutscene) over the paused game, then carry on; none: straight on. */
   function playCutscene(script, then) {
     if (!Array.isArray(script) || !script.some(line => String(line || '').trim())) {
@@ -1832,7 +1872,8 @@
     speech.stop();
     if (isTestLevel || isCampaignTest) {
       // A play test from the level editor shows the level's cutscene too
-      playCutscene(isCampaignTest ? level.cutscene : null, finishTestLevel);
+      if (isCampaignTest) playInterlude(level, finishTestLevel);
+      else finishTestLevel();
       return;
     }
     if (revisit) {
@@ -1840,8 +1881,9 @@
       return;
     }
     const isLast = levelIndex === runOrder.length - 1;
-    // A cutscene after this dome (set in the level editor) plays once its end page is read
-    const next = () => playCutscene(level.cutscene, isLast ? advanceToNextLevel : showWorldMap);
+    // The interlude after this dome (set in the level editor) is a world on the map, chosen there;
+    // after the last dome there's no map, so it plays straight after the end page
+    const next = isLast ? () => playInterlude(level, advanceToNextLevel) : () => showWorldMap();
     const end = ownLevelEnd(levelIndex);
     if (!end) {
       next();
@@ -1864,10 +1906,25 @@
   }
 
   /** The domes of an adventure played in this order (indices into Levels.themes), for the map. */
-  function domesOf(order) {
-    return order.map(themeIndex => {
+  function domesOf(order, levels = isCampaign ? campaignLevels : null) {
+    return order.map((themeIndex, i) => {
       const theme = Levels.themes[themeIndex];
-      return { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
+      const dome = { name: theme.name, icon: theme.icon, skyColors: Forest.ParallaxBackground.skyColorsOf(theme.theme) };
+      // The interlude after it is a world of its own on the map (not after the last dome: no map then)
+      const own = levels && levels[i];
+      if (hasInterlude(own) && i < order.length - 1) dome.interlude = { name: own.cutsceneTitle || 'INTERLUDE', icon: '👁' };
+      return dome;
+    });
+  }
+
+  /**
+   * The interlude world after dome `index`, chosen on the map: its scene plays, then the map comes
+   * back (the next dome open now), with `onPick` and the hearts as they were.
+   */
+  function watchInterlude(index, { onPick, hp, maxHp }) {
+    playInterlude(campaignLevels[index] || {}, () => {
+      if (index === levelIndex) interludeWatched = true;
+      showWorldMap({ onPick, hp, maxHp });
     });
   }
 
@@ -1893,6 +1950,8 @@
         onVisit: revisitSaved,
         // (Leaving a dry run loses nothing, so no question then)
         confirmVisit: revisit ? '' : `You are in the middle of level ${levelIndex + 1}. If you go on a dry run now, you will have to play level ${levelIndex + 1} again from its beginning when you come back.`,
+        // (In a level, the interlude before it was watched; in a dry run, maybe not yet)
+        interludeWatched: revisit ? interludeWatched : true,
         onBack: back
       });
       return;
@@ -1900,9 +1959,23 @@
     const saved = continuableRun();
     const order = saved ? saved.runOrder : (hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : runOrder);
     const leaveTest = mode === 'test' ? `You are playing test level ${levelIndex + 1}. If you go now, you leave it and go back to your adventure.` : '';
+    const levels = hasCampaignLevels() ? loadCampaignLevels() : null;
+    const atMap = Boolean(saved && saved.atMap);
     Forest.WorldMap.show({
-      domes: domesOf(order),
+      domes: domesOf(order, levels),
       cleared: saved ? saved.levelIndex : 0,
+      interludeWatched: !atMap || Boolean(saved.interludeWatched),
+      // Saved at the map: its interlude worlds can be visited from here too
+      onInterlude: atMap ? index => {
+        reloadCampaignLevels(() => {
+          const again = continuableRun();
+          if (!again || !again.atMap) return;
+          takeUpSavedRun(again);
+          levelIndex = again.levelIndex - 1;
+          closeMainMenu();
+          watchInterlude(index, { hp: again.hp, maxHp: again.maxHp, onPick: () => startLevel(again.levelIndex, again.hp, again.maxHp) });
+        });
+      } : null,
       confirmPick: leaveTest,
       confirmVisit: leaveTest,
       onPick: () => {
@@ -1931,9 +2004,14 @@
     Forest.WorldMap.show({
       domes: domesOf(runOrder),
       cleared,
+      interludeWatched,
       onPick: () => {
         Forest.Game.setPaused(false, 'map');
         onPick();
+      },
+      onInterlude: index => {
+        Forest.Game.setPaused(false, 'map');
+        watchInterlude(index, { onPick, hp, maxHp });
       },
       onVisit: index => {
         Forest.Game.setPaused(false, 'map');

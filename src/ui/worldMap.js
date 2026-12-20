@@ -86,7 +86,35 @@
         domes.push({ index, plane: plane.index, x, y, radius });
       });
     });
-    return { planes, domes };
+    // A world that isn't a dome (an interlude) floats in the void after the dome it follows, once
+    // that dome is free: halfway to the next dome, or just above it if the next isn't in view yet
+    const interludes = [];
+    domes.forEach(from => {
+      if (!interludeAfter(from.index) || from.index >= view.cleared) return;
+      const to = domes.find(d => d.index === from.index + 1);
+      const radius = from.radius * 0.72;
+      interludes.push(to
+        ? { interlude: from.index, plane: to.plane, x: (from.x + to.x) / 2 + from.radius * 0.9, y: (from.y + to.y) / 2, radius }
+        : { interlude: from.index, plane: from.plane, x: from.x, y: from.y - from.radius * 2.8, radius });
+    });
+    return { planes, domes, interludes };
+  }
+
+  /** The interlude world after dome `index` ({ name, icon }), or null: it is no dome and has no number. */
+  function interludeAfter(index) {
+    const dome = view.domes[index];
+    return (dome && dome.interlude) || null;
+  }
+
+  /** The interlude to watch before the next dome opens: the index of the dome it follows, or -1. */
+  function pendingInterlude() {
+    const after = view.cleared - 1;
+    return after >= 0 && interludeAfter(after) && !view.interludeWatched ? after : -1;
+  }
+
+  /** Has the interlude after dome `index` been watched? */
+  function isInterludeWatched(index) {
+    return index < view.cleared - 1 || (index === view.cleared - 1 && view.interludeWatched);
   }
 
   // ==========================================
@@ -153,32 +181,94 @@
   }
 
   /** The dotted path from each dome to the next, bright where it's been walked. */
-  function drawPath(domes, now) {
+  function drawPath(domes, interludes, now) {
     for (let i = 0; i + 1 < view.domes.length; i++) {
       const from = domes.find(d => d.index === i);
       const to = domes.find(d => d.index === i + 1);
-      if (!from || !to) continue;
+      const between = interludes.find(w => w.interlude === i);
       const walked = i + 1 < view.cleared;
-      const fromRise = riseOf(from.plane, now);
-      const toRise = riseOf(to.plane, now);
-      context.globalAlpha = Math.min(fromRise, toRise);
-      context.fillStyle = walked ? '#ffd84a' : '#5a4f80';
-      const ax = from.x;
-      const ay = from.y + (1 - fromRise) * 120;
-      const bx = to.x;
-      const by = to.y + (1 - toRise) * 120;
-      const length = Math.hypot(bx - ax, by - ay);
-      for (let d = from.radius; d < length - to.radius; d += 9) {
-        const t = d / length;
-        context.fillRect(Math.round(ax + (bx - ax) * t) - 2, Math.round(ay + (by - ay) * t) - 2, 4, 4);
+      if (between && from) {
+        // Through the interlude world on the way
+        drawPathSegment(from, between, isInterludeWatched(i), now);
+        if (to) drawPathSegment(between, to, walked, now);
+      } else if (from && to) {
+        drawPathSegment(from, to, walked, now);
       }
+    }
+    context.globalAlpha = 1;
+  }
+
+  function drawPathSegment(from, to, walked, now) {
+    const fromRise = riseOf(from.plane, now);
+    const toRise = riseOf(to.plane, now);
+    context.globalAlpha = Math.min(fromRise, toRise);
+    context.fillStyle = walked ? '#ffd84a' : '#5a4f80';
+    const ax = from.x;
+    const ay = from.y + (1 - fromRise) * 120;
+    const bx = to.x;
+    const by = to.y + (1 - toRise) * 120;
+    const length = Math.hypot(bx - ax, by - ay);
+    for (let d = from.radius; d < length - to.radius; d += 9) {
+      const t = d / length;
+      context.fillRect(Math.round(ax + (bx - ax) * t) - 2, Math.round(ay + (by - ay) * t) - 2, 4, 4);
+    }
+  }
+
+  /** An interlude world: a dark orb with an eye, floating in the void; no glass, no base, no number. */
+  function drawInterlude(world, now) {
+    const info = interludeAfter(world.interlude);
+    const watched = isInterludeWatched(world.interlude);
+    const isSelected = world.interlude === view.selectedInterlude;
+    const rise = riseOf(world.plane, now);
+    const r = world.radius;
+    const x = world.x;
+    // It drifts a little, as nothing holds it up
+    const y = world.y + (1 - rise) * 120 + Math.sin(now / 700) * r * 0.12;
+    context.globalAlpha = rise;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 300);
+    // A dim halo (brighter while it waits to be watched, or is selected)
+    const glow = isSelected ? 0.32 + 0.25 * pulse : watched ? 0.12 : 0.2 + 0.2 * pulse;
+    context.fillStyle = `rgba(178, 102, 255, ${glow})`;
+    context.beginPath();
+    context.arc(x, y, r * 1.45, 0, Math.PI * 2);
+    context.fill();
+    // The orb, in bands from deep violet to black
+    context.save();
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.clip();
+    const bands = ['#3a1f5c', '#2a1545', '#1c0e30', '#12081f', '#08040f'];
+    bands.forEach((color, b) => {
+      context.fillStyle = color;
+      context.fillRect(x - r, y - r + (r * 2 / bands.length) * b, r * 2, r * 2 / bands.length + 1);
+    });
+    context.restore();
+    context.lineWidth = Math.max(2, r * 0.1);
+    context.strokeStyle = isSelected ? '#ffd84a' : watched ? '#86efac' : '#c084fc';
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.stroke();
+    context.font = `${Math.round(r * 0.95)}px sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#ffffff';
+    context.fillText(info.icon || '👁', x, y + r * 0.05);
+    context.font = `${Math.round(r * 0.5)}px sans-serif`;
+    if (watched) context.fillText('✔️', x + r * 0.85, y - r * 0.85);
+    if (isSelected) {
+      const bob = Math.sin(now / 200) * r * 0.12;
+      context.fillStyle = '#ffd84a';
+      context.font = `${Math.max(10, Math.round(r * 0.6))}px 'Press Start 2P', monospace`;
+      context.fillText('▼', x, y - r * 1.6 + bob);
+      nameLabel = { name: info.name, x, y: y - r * 1.6 - Math.max(10, r * 0.6), alpha: rise };
     }
     context.globalAlpha = 1;
   }
 
   function drawDome(dome, now) {
     const info = view.domes[dome.index];
-    const state = dome.index < view.cleared ? 'cleared' : dome.index === view.cleared ? 'next' : 'locked';
+    // (The next dome stays shut until the interlude before it has been watched)
+    const state = dome.index < view.cleared ? 'cleared' : dome.index === view.cleared && pendingInterlude() < 0 ? 'next' : 'locked';
     const rise = riseOf(dome.plane, now);
     let x = dome.x;
     const y = dome.y + (1 - rise) * 120;
@@ -281,9 +371,10 @@
     drawStars(width, height, now);
     layout = computeLayout(width, height);
     layout.planes.forEach(plane => drawPlane(plane, riseOf(plane.index, now)));
-    drawPath(layout.domes, now);
+    drawPath(layout.domes, layout.interludes, now);
     nameLabel = null;
     layout.domes.forEach(dome => drawDome(dome, now));
+    layout.interludes.forEach(world => drawInterlude(world, now));
     if (nameLabel) {
       context.globalAlpha = nameLabel.alpha;
       drawDomeName(nameLabel.name, nameLabel.x, nameLabel.y);
@@ -302,8 +393,9 @@
     // The nearest dome, within a forgiving reach (fingers are bigger than mouse pointers)
     let nearest = null;
     let nearestDistance = Infinity;
-    layout.domes.forEach(dome => {
-      const distance = Math.hypot(x - dome.x, y - (dome.y - dome.radius * 0.4)) / dome.radius;
+    layout.domes.concat(layout.interludes || []).forEach(dome => {
+      const lift = dome.interlude === undefined ? dome.radius * 0.4 : 0;
+      const distance = Math.hypot(x - dome.x, y - (dome.y - lift)) / dome.radius;
       if (distance <= TAP_REACH && distance < nearestDistance) {
         nearest = dome;
         nearestDistance = distance;
@@ -329,8 +421,10 @@
    */
   function pickNext() {
     if (!view || view.picked || isConfirming()) return;
-    const { selected, cleared, current, onResume, onPick, onVisit, confirmVisit, confirmPick } = view;
-    if (selected === current && onResume) {
+    const { selected, selectedInterlude, cleared, current, onResume, onPick, onVisit, onInterlude, confirmVisit, confirmPick } = view;
+    if (selectedInterlude >= 0) {
+      if (onInterlude) leaveFor(() => onInterlude(selectedInterlude));
+    } else if (selected === current && onResume) {
       leaveFor(onResume);
     } else if (selected < cleared && onVisit) {
       if (confirmVisit) askToConfirm(confirmVisit, () => leaveFor(() => onVisit(selected)));
@@ -373,6 +467,7 @@
   /** Select a dome (the button below then plays it), and label the button for it. */
   function select(index) {
     view.selected = index;
+    view.selectedInterlude = -1;
     const dome = view.domes[index];
     if (!dome) {
       goButton.textContent = view.pickLabel || '▶ GO';
@@ -391,6 +486,20 @@
     }
   }
 
+  /** Select the interlude world after dome `index`: the button below then plays it. */
+  function selectInterlude(index) {
+    const info = interludeAfter(index);
+    view.selected = -1;
+    view.selectedInterlude = index;
+    if (isInterludeWatched(index)) {
+      goButton.textContent = `▶ ${info.icon || ''} ${info.name} · AGAIN`;
+      subtitleElement.textContent = `${info.name}: NO DOME, A WORLD IN THE VOID`;
+    } else {
+      goButton.textContent = `▶ ${info.icon || ''} ${info.name}`;
+      subtitleElement.textContent = 'A STRANGE WORLD HAS APPEARED IN THE VOID';
+    }
+  }
+
   // Taps and clicks (pointer events: on phones, the game's touch handling can swallow clicks)
   canvas.addEventListener('pointerup', event => {
     if (!view || view.picked || isConfirming()) return;
@@ -398,7 +507,21 @@
     const dome = domeAt(event.clientX, event.clientY);
     if (!dome) return;
     const Sfx = Forest.SoundEffects;
-    if (dome.index > view.cleared) {
+    if (dome.interlude !== undefined) {
+      if (view.onInterlude) {
+        if (Sfx) Sfx.mapSelect();
+        selectInterlude(dome.interlude);
+      } else {
+        subtitleElement.textContent = interludeAfter(dome.interlude).name;
+      }
+      return;
+    }
+    const waiting = pendingInterlude();
+    if (dome.index === view.cleared && waiting >= 0) {
+      if (Sfx) Sfx.mapLocked();
+      view.shake = { index: dome.index, at: performance.now() };
+      subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: VISIT ${interludeAfter(waiting).name} FIRST`;
+    } else if (dome.index > view.cleared) {
       if (Sfx) Sfx.mapLocked();
       view.shake = { index: dome.index, at: performance.now() };
       subtitleElement.textContent = `DOME ${dome.index + 1} IS LOCKED: CLEAR DOME ${view.cleared + 1} FIRST`;
@@ -411,7 +534,7 @@
   });
   canvas.addEventListener('pointermove', event => {
     const dome = view && domeAt(event.clientX, event.clientY);
-    const canChoose = dome && (dome.index === view.cleared || (dome.index < view.cleared && view.onVisit));
+    const canChoose = dome && (dome.interlude !== undefined ? Boolean(view.onInterlude) : (dome.index === view.cleared && pendingInterlude() < 0) || (dome.index < view.cleared && view.onVisit));
     canvas.style.cursor = canChoose ? 'pointer' : 'default';
   });
   function goBack() {
@@ -467,15 +590,21 @@
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
    * @param {string} [options.pickLabel] the big button's label instead of the next dome's name
+   * @param {boolean} [options.interludeWatched] the interlude world after the last cleared dome
+   *   (a dome's `interlude: { name, icon }`) has been visited: until then the next dome is locked
+   * @param {(index:number) => void} [options.onInterlude] the interlude world after dome `index` was chosen (the map has gone)
    */
-  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '' }) {
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '', interludeWatched = false, onInterlude = null }) {
     const shown = planesShown(cleared);
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, selected: current >= 0 ? current : cleared, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
-    // Opened from the menu, a plane is just there (it rose when its story point was reached)
-    if (onBack) view.revealing = -1;
-    select(view.selected);
+    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, interludeWatched, onInterlude, selected: current >= 0 ? current : cleared, selectedInterlude: -1, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
+    // Opened from the menu, a plane is just there (it rose when its story point was reached); back
+    // from an interlude world, it rose before the interlude
+    if (onBack || (interludeAfter(cleared - 1) && interludeWatched)) view.revealing = -1;
+    const waiting = pendingInterlude();
+    if (current < 0 && waiting >= 0) selectInterlude(waiting);
+    else select(view.selected);
     if (view.revealing > 0 && !subtitle) subtitleElement.textContent = 'A NEW PLANE RISES OUT OF THE VOID!';
     backButton.style.display = onBack ? '' : 'none';
     goButton.disabled = false;

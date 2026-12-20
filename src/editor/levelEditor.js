@@ -1827,7 +1827,21 @@
     });
 
     // --- A cutscene after the level, and the dome's name sign
-    questPanel.append(panelLabel('Cutscene after the level (one line per row)'));
+    // The interlude: a chapter of its own after this dome, opened by a title card
+    questPanel.append(panelLabel('Interlude after the level: a title card, then the scene'));
+    [['cutsceneTitle', 'interlude title', 'e.g. THE FACTION'], ['cutsceneSubtitle', 'interlude subtitle', 'e.g. Somewhere in the dark between domes']].forEach(([key, label, placeholder]) => {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = lv[key] || '';
+      input.placeholder = placeholder;
+      input.addEventListener('change', () => edit(() => {
+        const value = input.value.trim();
+        if (value) lv[key] = value;
+        else delete lv[key];
+      }));
+      questPanel.append(field(label, input));
+    });
+    questPanel.append(panelLabel('Interlude scene (one line per row)'));
     questPanel.append(linesBox(lv.cutscene, 4, 'e.g.\nFAT-V (booming): Who dares...\nScott: Me.\n[Scott raises the sword]', lines => {
       if (lines.length) lv.cutscene = lines;
       else delete lv.cutscene;

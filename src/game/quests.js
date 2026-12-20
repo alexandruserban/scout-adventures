@@ -15,9 +15,9 @@
  *   - catch:   `total` pieces fall from the sky one after another; catch `count` of them before
  *              they hit the ground
  *   - pacifist: don't defeat a single `creature` (a monster kind) of the level
- *   - chase:   a runner (the Pixie Queen) stays ahead of the boy, dropping the quest items as she
+ *   - chase:   a runner (the Pixie Queen) flies round the boy, dropping the quest items as she
  *              goes; pick up `count` of them. She zaps him now and then (`zap` seconds apart:
- *              colours go wild and left and right swap round), and vanishes before the arena
+ *              the colours go wild), flits round his head the whole way, and vanishes before the arena
  *
  * Every quest item may name its own picture (`item`), else the quest's. See Forest.QuestArt.
  */
@@ -34,15 +34,20 @@
   /** How close (from the middle of his body) the boy has to come to pick one up. */
   const PICKUP_REACH_X = 0.55;
   const PICKUP_REACH_Y = 0.9;
-  /** Falling pieces (catch): seconds between them, and how fast they fall. */
-  const CATCH_INTERVAL = [2.2, 3.6];
-  const CATCH_FALL_SPEED = 2.6;
-  /** The chase: how far ahead the runner keeps, how fast she can go, when she zaps. */
-  const RUNNER_LEAD = 6;
-  const RUNNER_MAX_SPEED = 7.5;
+  /**
+   * Falling pieces (catch): they're spread evenly along the level, each one falling as the boy
+   * reaches its stretch (but never closer together than CATCH_MIN_GAP seconds), at a speed
+   * somewhere in CATCH_FALL_SPEED.
+   */
+  const CATCH_MIN_GAP = 1.1;
+  const CATCH_FALL_SPEED = [2.2, 3.1];
+  /** The chase: where she starts, how fast she can fly, when she zaps. */
+  const RUNNER_LEAD = 4;
+  const RUNNER_MAX_SPEED = 13;
   const RUNNER_ZAP_RANGE = 11;
-  const RUNNER_ZAP_DIZZY_SECONDS = 5;
   const RUNNER_VIVID_SECONDS = 3;
+  /** Seconds per wing beat (she flaps between two pictures). */
+  const RUNNER_FLAP_SECONDS = 0.09;
   /** She's gone this far before the boss arena. */
   const RUNNER_EXIT_MARGIN = 3;
   /** A trail marker (a kiss) fades as he passes this close. */
@@ -107,7 +112,11 @@
       if (kind === 'catch') {
         this.spawned = 0;
         this.total = Math.max(1, Math.round(this.quest.total || 20));
-        this.catchTimer = 3;
+        this.catchTimer = 2;
+        // One stretch of the level per piece, from the start to just before the arena
+        const from = Number.isFinite(level.playerStartX) ? level.playerStartX : 0;
+        const to = level.arena ? level.arena.start - 4 : from + this.total * 10;
+        this.catchMarks = Array.from({ length: this.total }, (_, i) => from + 3 + ((to - from - 3) * i) / this.total);
       }
       if (kind === 'rescue') this.markQuestNatives();
     }
@@ -175,21 +184,26 @@
     // ==========================================
     makeItem(key, x, y, index) {
       const art = Art.ITEMS[key];
-      const sprite = createSprite(Art.canvas(key));
-      const mesh = createSpriteMesh(sprite, PIXEL_SCALE);
+      // Garbage and robot parts come in many shapes; robot parts glow and are drawn bigger
+      const sprite = createSprite(Art.pieceCanvas(key, index));
+      const mesh = createSpriteMesh(sprite, PIXEL_SCALE * (art.scale || 1));
       mesh.position.set(x, y, ITEM_Z);
       this.scene.add(mesh);
-      return { key, use: art.use, mesh, sprite, x, y, baseY: y, phase: index * 0.7, taken: false, hidden: false };
+      return { key, use: art.use, mesh, sprite, x, y, baseY: y, phase: index * 0.7, taken: false, hidden: false, glows: Boolean(art.glow) };
     }
 
     makeRunner() {
       const sprite = createSprite(Art.canvas('pixie'));
+      const flapSprite = createSprite(Art.canvas('pixieFlap'));
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * 1.4);
       const startX = (this.level.playerStartX || 2) + RUNNER_LEAD;
-      const y = this.surfaceTopAt(startX) + 1.4;
+      const y = this.surfaceTopAt(startX) + 2.4;
       mesh.position.set(startX, y, ITEM_Z + 0.01);
       this.scene.add(mesh);
-      return { mesh, sprite, x: startX, y, zapTimer: Math.max(3, this.quest.zap || 8), gone: false, vividTimer: 0 };
+      return {
+        mesh, sprite, flapSprite, x: startX, y, velocityX: 0, facing: 1, flapTimer: 0, flapUp: true,
+        flight: Math.random() * 10, zapTimer: Math.max(3, this.quest.zap || 8), gone: false, vividTimer: 0
+      };
     }
 
     surfaceTopAt(x) {
@@ -291,6 +305,12 @@
           item.y = item.baseY + (item.taken ? 0 : Math.sin(this.time * BOB_SPEED + item.phase) * BOB_HEIGHT);
         }
         item.mesh.position.y = item.y;
+        // Glowing pieces (robot parts) pulse, so they catch the eye
+        if (item.glows && !item.taken) {
+          const pulse = 1 + Math.sin(this.time * 5 + item.phase) * 0.07;
+          item.mesh.scale.set(pulse, pulse, 1);
+          if (!item.hidden && Math.random() < deltaSeconds * 1.5) this.particles.burst(item.x, item.y, 1, '#fff27a', 0.5, 0.5);
+        }
         if (item.taken || player.isDefeated) return;
         if (item.use === 'collect' && Math.abs(item.x - player.x) < PICKUP_REACH_X && Math.abs(item.y - bodyY) < PICKUP_REACH_Y) {
           this.take(item);
@@ -328,26 +348,34 @@
       this.count();
     }
 
-    /** Garbage raining down ahead of him (catch). */
+    /**
+     * Garbage raining down (catch): spread over the whole level, one piece for each stretch of it,
+     * falling just ahead of him as he reaches that stretch.
+     */
     updateCatch(deltaSeconds, player, inArena) {
-      if (!inArena && !player.isDefeated && this.spawned < this.total) {
-        this.catchTimer -= deltaSeconds;
-        if (this.catchTimer <= 0) {
-          this.catchTimer = Forest.MathUtils.randomBetween(...CATCH_INTERVAL);
-          const x = player.x + Forest.MathUtils.randomBetween(1.5, 6);
-          const piece = this.makeItem(this.quest.item || 'garbage', x, player.y + 7, this.spawned);
-          piece.use = 'catch';
-          this.falling.push(piece);
-          this.spawned++;
-          Sfx.skyWhistle();
-          this.onProgress();
-        }
+      const { randomBetween } = Forest.MathUtils;
+      this.catchTimer -= deltaSeconds;
+      const nextMark = this.catchMarks[this.spawned];
+      if (!inArena && !player.isDefeated && this.spawned < this.total && this.catchTimer <= 0 && player.x >= nextMark) {
+        this.catchTimer = CATCH_MIN_GAP * randomBetween(1, 1.6);
+        const ahead = Math.max(0, Math.min(5, player.velocityX * 1.2));
+        const x = player.x + ahead + randomBetween(0.5, 4.5);
+        const piece = this.makeItem(this.quest.item || 'garbage', x, player.y + randomBetween(6.5, 8), this.spawned);
+        piece.use = 'catch';
+        piece.fallSpeed = randomBetween(...CATCH_FALL_SPEED);
+        piece.spin = randomBetween(-3.5, 3.5);
+        piece.drift = randomBetween(-0.5, 0.5);
+        this.falling.push(piece);
+        this.spawned++;
+        Sfx.skyWhistle();
+        this.onProgress();
       }
       for (let i = this.falling.length - 1; i >= 0; i--) {
         const piece = this.falling[i];
-        piece.y -= CATCH_FALL_SPEED * deltaSeconds;
-        piece.mesh.position.y = piece.y;
-        piece.mesh.rotation.z += deltaSeconds * 2;
+        piece.y -= piece.fallSpeed * deltaSeconds;
+        piece.x += Math.sin(this.time * 2 + piece.phase) * piece.drift * deltaSeconds;
+        piece.mesh.position.set(piece.x, piece.y, piece.mesh.position.z);
+        piece.mesh.rotation.z += deltaSeconds * piece.spin;
         const bodyY = player.y + player.height / 2;
         if (!player.isDefeated && Math.abs(piece.x - player.x) < PICKUP_REACH_X + 0.2 && Math.abs(piece.y - bodyY) < PICKUP_REACH_Y) {
           this.particles.burst(piece.x, piece.y, 12, '#9ad0ff', 1.1, 0.5);
@@ -374,7 +402,11 @@
       this.falling.splice(index, 1);
     }
 
-    /** The Pixie Queen keeps ahead of him, drops her stash, zaps him, and is gone before the arena. */
+    /**
+     * The Pixie Queen buzzes round his head the whole way, teasing him: darting ahead and doubling
+     * back, swooping up and down, flapping her wings and leaning into her turns. She drops her stash
+     * as she flies over each spot, zaps the colours wild now and then, and is gone before the arena.
+     */
     updateRunner(deltaSeconds, player) {
       const runner = this.runner;
       if (runner.gone) {
@@ -385,23 +417,41 @@
         return;
       }
       const exitX = this.level.arena.start - RUNNER_EXIT_MARGIN;
-      const wantX = Math.min(exitX, Math.max(runner.x, player.x + RUNNER_LEAD));
-      const step = Math.min(RUNNER_MAX_SPEED * deltaSeconds, Math.abs(wantX - runner.x));
-      runner.x += Math.sign(wantX - runner.x) * step;
-      const hover = this.surfaceTopAt(runner.x) + 1.4 + Math.sin(this.time * 4) * 0.25;
-      runner.y += (hover - runner.y) * Math.min(1, deltaSeconds * 4);
+      // A looping path round his head (two waves each way, so it never quite repeats): mostly a
+      // little ahead of him, now and then right behind him, from his shoulders to well over his head
+      runner.flight += deltaSeconds;
+      const t = runner.flight;
+      const aroundX = 1.4 + Math.sin(t * 1.7) * 2.4 + Math.sin(t * 0.53 + 1) * 1.3;
+      const aroundY = 0.7 + Math.cos(t * 2.3) * 0.75 + Math.sin(t * 0.81) * 0.55;
+      const wantX = Math.min(exitX, player.x + aroundX);
+      const wantY = player.y + player.height + aroundY;
+      const lastX = runner.x;
+      const pullX = (wantX - runner.x) * Math.min(1, deltaSeconds * 6);
+      runner.x += Math.max(-RUNNER_MAX_SPEED * deltaSeconds, Math.min(RUNNER_MAX_SPEED * deltaSeconds, pullX));
+      runner.y += (wantY - runner.y) * Math.min(1, deltaSeconds * 6);
+      runner.velocityX = deltaSeconds > 0 ? (runner.x - lastX) / deltaSeconds : 0;
+      if (Math.abs(runner.velocityX) > 0.6) runner.facing = Math.sign(runner.velocityX);
+      // Wings beating, leaning into where she's going
+      runner.flapTimer -= deltaSeconds;
+      if (runner.flapTimer <= 0) {
+        runner.flapTimer = RUNNER_FLAP_SECONDS;
+        runner.flapUp = !runner.flapUp;
+        runner.mesh.material.map = (runner.flapUp ? runner.sprite : runner.flapSprite).texture;
+        runner.mesh.material.needsUpdate = true;
+      }
       runner.mesh.position.set(runner.x, runner.y, runner.mesh.position.z);
-      runner.mesh.scale.x = wantX >= runner.x ? 1 : -1;
-      if (Math.random() < deltaSeconds * 8) this.particles.burst(runner.x, runner.y, 1, '#ffd2f4', 0.6, 0.5);
-      // Her stash falls out as she flies over each spot
+      runner.mesh.scale.x = runner.facing;
+      runner.mesh.rotation.z = -Math.max(-0.4, Math.min(0.4, runner.velocityX * 0.05));
+      if (Math.random() < deltaSeconds * 14) this.particles.burst(runner.x - runner.facing * 0.3, runner.y, 1, Math.random() < 0.5 ? '#ffd2f4' : '#ffe14d', 0.5, 0.6);
+      // Her stash falls out as she flies over each spot (or just ahead of him, if she stays behind)
       this.items.forEach(item => {
-        if (!item.hidden || runner.x < item.x) return;
+        if (!item.hidden || (runner.x < item.x && player.x + 2 < item.x)) return;
         item.hidden = false;
         item.mesh.visible = true;
         item.dropping = { fromY: runner.y, age: 0, seconds: 0.6 };
         Sfx.wingFlutter();
       });
-      // Zap!
+      // Zap! The colours go wild for a moment (his controls stay as they are)
       if (runner.vividTimer > 0) {
         runner.vividTimer -= deltaSeconds;
         if (runner.vividTimer <= 0) document.body.classList.remove('pixie-zap');
@@ -411,14 +461,13 @@
         runner.zapTimer = Math.max(3, this.quest.zap || 8);
         this.effects.spawnBeam({ color: '#ff7ad9', fromX: runner.x, fromY: runner.y, toX: player.x, toY: player.y + player.height / 2, thickness: 0.08, lifetime: 0.35 });
         this.particles.burst(player.x, player.y + player.height / 2, 18, '#ff7ad9', 1.3, 0.6);
-        player.makeDizzy(RUNNER_ZAP_DIZZY_SECONDS);
         document.body.classList.add('pixie-zap');
         runner.vividTimer = RUNNER_VIVID_SECONDS;
         Sfx.jellyZap();
         if (this.onZap) this.onZap();
       }
       // Gone, just before the arena, in a puff of glitter
-      if (runner.x >= exitX - 0.05 && player.x > exitX - RUNNER_LEAD - 2) {
+      if (player.x > exitX - 2) {
         runner.gone = true;
         runner.mesh.visible = false;
         this.particles.burst(runner.x, runner.y, 30, '#ff7ad9', 1.6, 0.8);
@@ -446,6 +495,7 @@
       if (this.runner) {
         removeMesh(this.scene, this.runner.mesh, { disposeGeometry: true });
         this.runner.sprite.texture.dispose();
+        this.runner.flapSprite.texture.dispose();
       }
       document.body.classList.remove('pixie-zap');
       this.items = [];

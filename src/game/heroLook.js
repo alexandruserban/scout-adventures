@@ -229,12 +229,24 @@
       }
       const facing = player.facing;
       const visible = !player.isInPortal;
+      // He turns about the middle of his body (a somersault, a slip): whatever sits on his head
+      // turns with him, round the same point
+      const turn = player.bodyMesh ? player.bodyMesh.rotation.z : 0;
+      const pivotY = player.y + (player.height * player.scaleY) / 2;
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
+      const place = (mesh, x, y) => {
+        const dx = x - player.x;
+        const dy = y - pivotY;
+        mesh.position.set(player.x + dx * cos - dy * sin, pivotY + dx * sin + dy * cos, OVERLAY_Z);
+        mesh.rotation.z = turn;
+      };
       const headX = player.x + facing * 0.06;
       const headY = player.y + player.height * 0.76 + (player.scaleY - 1) * player.height * 0.6;
       const { helmet, drip, kisses } = this.meshes;
       if (helmet) {
         helmet.visible = visible;
-        helmet.position.set(headX, headY, OVERLAY_Z);
+        place(helmet, headX, headY);
         const cracks = this.look.helmet === 'bubble' ? Math.round(bowlCracks * 3) : 0;
         if (cracks !== this.bowlCracks && this.bowlSprites) {
           this.bowlCracks = cracks;
@@ -245,12 +257,12 @@
       if (drip) {
         drip.visible = visible;
         const swing = (this.time * 0.6) % 1;
-        drip.position.set(player.x + facing * 0.33, player.y + player.height * 0.62 - swing * 0.12, OVERLAY_Z);
+        place(drip, player.x + facing * 0.33, player.y + player.height * 0.62 - swing * 0.12);
         drip.scale.set(1, 0.7 + swing * 0.6, 1);
       }
       if (kisses) {
         kisses.visible = visible && (this.look.kisses !== 'quest' || this.questDone);
-        kisses.position.set(player.x + facing * 0.12, player.y + player.height * 0.7, OVERLAY_Z);
+        place(kisses, player.x + facing * 0.12, player.y + player.height * 0.7);
         kisses.scale.x = facing;
       }
     }

@@ -46,6 +46,10 @@
     calm: { label: 'No world hazard (turn off its own wind / bombs)', settings: {} }
   };
 
+  /** The headwind blows in blasts this long, with lulls this long between them. */
+  const HEADWIND_BLAST_SECONDS = 4.5;
+  const HEADWIND_LULL_SECONDS = 4;
+
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
 
@@ -115,9 +119,12 @@
       return !(entry.untilQuest && this.questDone);
     }
 
-    /** The level's own wind and falling bombs are replaced by these. */
+    /**
+     * The level's own wind and falling bombs are replaced by these. Wind they stopped (the wind
+     * machine switched off) stays stopped: the world's own wind doesn't start up instead.
+     */
     get controlsWind() {
-      return this.has('gusts') || this.has('headwind') || Boolean(this.get('calm'));
+      return Boolean(this.get('gusts') || this.get('headwind') || this.get('calm'));
     }
 
     get stopsWorldBombs() {
@@ -149,6 +156,7 @@
           break;
         case 'heat':
           s.heat = 0;
+          this.makeShade();
           break;
         case 'sinkingSand':
           s.sinkSeconds = 0;
@@ -216,8 +224,20 @@
           s.dark = null;
           break;
         case 'headwind':
+        case 'gusts':
           if (s.grit) s.grit.remove();
           s.grit = null;
+          // Stopped (the wind machine is off): still air from now on
+          this.c.world.levelPhysics.windSpeed = 0;
+          break;
+        case 'heat':
+          (s.shadeMarks || []).forEach(mark => {
+            removeMesh(this.c.scene, mark.awningMesh, { disposeGeometry: true });
+            removeMesh(this.c.scene, mark.shadowMesh, { disposeGeometry: true });
+            mark.awningSprite.texture.dispose();
+            mark.shadowSprite.texture.dispose();
+          });
+          s.shadeMarks = [];
           break;
         case 'hallucination':
           document.body.classList.remove('hallucinating');
@@ -232,8 +252,10 @@
           s.flicker = null;
           break;
         case 'thieves':
-          (s.thieves || []).forEach(thief => this.dropMesh(thief.mesh));
+          (s.thieves || []).forEach(thief => { this.dropMesh(thief.mesh); this.dropMesh(thief.lootMesh); });
+          (s.drops || []).forEach(drop => this.dropMesh(drop.mesh));
           s.thieves = [];
+          s.drops = [];
           break;
         case 'spotlights':
           (s.spots || []).forEach(spot => { this.dropMesh(spot.mesh); this.dropMesh(spot.beam); });
@@ -278,7 +300,11 @@
     }
 
     addMesh(canvasKey, scale, z = 0.4) {
-      const sprite = createSprite(Forest.QuestArt.canvas(canvasKey));
+      return this.addCanvasMesh(Forest.QuestArt.canvas(canvasKey), scale, z);
+    }
+
+    addCanvasMesh(canvas, scale, z = 0.4) {
+      const sprite = createSprite(canvas);
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * scale);
       mesh.position.z = z;
       mesh.userData.sprite = sprite;
@@ -346,14 +372,22 @@
       }
     }
 
+    /**
+     * The wind machine's headwind comes in blasts: a few seconds of hard wind that builds and dies
+     * away (HEADWIND_BLAST_SECONDS), then a lull with just a breeze (HEADWIND_LULL_SECONDS) to make
+     * some ground in.
+     */
     update_headwind(entry, deltaSeconds, player, { inArena, active }) {
       const physics = this.c.world.levelPhysics;
       const blowing = !inArena && active;
-      physics.windSpeed = blowing ? -2.4 * entry.strength : 0;
+      const cycle = this.time % (HEADWIND_BLAST_SECONDS + HEADWIND_LULL_SECONDS);
+      const blast = cycle < HEADWIND_BLAST_SECONDS ? Math.sin((cycle / HEADWIND_BLAST_SECONDS) * Math.PI) : 0;
+      const force = blowing ? (0.15 + 0.85 * Math.min(1, blast * 1.4)) * entry.strength : 0;
+      physics.windSpeed = -2 * force;
       // Walking into it is slow going; walking with it is quick
       // (only while he walks into it: standing still he stays put, so it never looks like a stuck button)
-      if (blowing && player.velocityX > 0.2) player.x -= 1.5 * entry.strength * deltaSeconds;
-      if (this.state.grit) this.state.grit.style.opacity = blowing ? String(Math.min(0.85, 0.55 * entry.strength)) : '0';
+      if (blowing && player.velocityX > 0.2) player.x -= 1.1 * force * deltaSeconds;
+      if (this.state.grit) this.state.grit.style.opacity = String(Math.min(0.85, 0.6 * force));
     }
 
     update_darkness(entry, deltaSeconds, player, { inArena }) {
@@ -397,14 +431,89 @@
       });
     }
 
+    /**
+     * The ledges that give shade from the heat: those ticked "shade" in the level editor, each
+     * with an awning and a patch of shadow under it so it's plain where the cool spots are. A level
+     * that ticks none keeps the old rule: every ledge gives shade (and none is marked).
+     */
+    makeShade() {
+      const s = this.state;
+      const platforms = this.c.world.terrain.platforms;
+      const ticked = platforms.filter(platform => platform.isShade && !platform.isFake);
+      s.shadeLedges = ticked.length ? ticked : platforms.filter(platform => !platform.isFake);
+      s.shadeMarks = ticked.map(platform => this.makeShadeMark(platform));
+    }
+
+    /** A striped awning hanging under a shade ledge and the shadow it throws down to the floor. */
+    makeShadeMark(platform) {
+      const { scene } = this.c;
+      // The awning: red and cream stripes with a scalloped edge
+      const columns = Math.max(8, Math.round(platform.width / PIXEL_SCALE));
+      const awningCanvas = document.createElement('canvas');
+      awningCanvas.width = columns;
+      awningCanvas.height = 5;
+      const awning = awningCanvas.getContext('2d');
+      for (let x = 0; x < columns; x++) {
+        const stripe = Math.floor(x / 3) % 2 === 0 ? '#d8463a' : '#f6e7c4';
+        awning.fillStyle = '#5a2a12';
+        awning.fillRect(x, 0, 1, 1);
+        awning.fillStyle = stripe;
+        awning.fillRect(x, 1, 1, 3);
+        if (x % 4 !== 3) awning.fillRect(x, 4, 1, 1);
+      }
+      const awningSprite = createSprite(awningCanvas);
+      const awningMesh = createSpriteMesh(awningSprite, PIXEL_SCALE);
+      scene.add(awningMesh);
+      // The shadow: see-through brown, deeper towards the floor, darkest where it lies on the floor
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = 16;
+      shadowCanvas.height = 32;
+      const shadow = shadowCanvas.getContext('2d');
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 16; x++) {
+          const edge = x === 0 || x === 15 ? 0.45 : x === 1 || x === 14 ? 0.75 : 1;
+          const alpha = (y >= 30 ? 0.5 : 0.12 + 0.2 * (y / 30)) * edge;
+          shadow.fillStyle = `rgba(48, 20, 6, ${alpha.toFixed(3)})`;
+          shadow.fillRect(x, y, 1, 1);
+        }
+      }
+      const shadowSprite = createSprite(shadowCanvas);
+      const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+        map: shadowSprite.texture, transparent: true, depthWrite: false
+      }));
+      scene.add(shadowMesh);
+      const mark = { platform, awningMesh, awningSprite, shadowMesh, shadowSprite };
+      this.placeShadeMark(mark);
+      return mark;
+    }
+
+    /** Keep a shade mark under its ledge (moving ledges carry theirs along). */
+    placeShadeMark(mark) {
+      const { platform, awningMesh, awningSprite, shadowMesh } = mark;
+      const visible = !platform.isGone;
+      const centerX = (platform.left + platform.right) / 2;
+      const underside = platform.top - 0.45;
+      const awningHeight = awningSprite.height * PIXEL_SCALE;
+      awningMesh.position.set(centerX, underside - awningHeight / 2 + 0.06, 0.16);
+      awningMesh.visible = visible;
+      const below = this.c.world.terrain.surfaceBelow(centerX, underside, 0);
+      // The shade reaches this far down (see update_heat), and no further than the floor below
+      const floor = Math.max(below ? below.top : platform.top - 7, platform.top - 7);
+      const height = Math.max(0.1, underside - floor);
+      shadowMesh.scale.set(platform.right - platform.left + 0.2, height, 1);
+      shadowMesh.position.set(centerX, floor + height / 2, 0.15);
+      shadowMesh.visible = visible;
+    }
+
     /** Out in the sun the heat builds up; in the shade of a ledge it cools off. Too hot: he slows down. */
     update_heat(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
+      (s.shadeMarks || []).forEach(mark => this.placeShadeMark(mark));
       if (!active || inArena) {
         s.heat = Math.max(0, s.heat - deltaSeconds / 3);
         return;
       }
-      const shaded = this.c.world.terrain.platforms.some(platform => !platform.isGone
+      const shaded = s.shadeLedges.some(platform => !platform.isGone
         && player.x > platform.left - 0.1 && player.x < platform.right + 0.1
         && platform.top > player.y + 1.4 && platform.top < player.y + 7);
       s.heat = clamp(s.heat + (shaded ? -deltaSeconds / 2.5 : deltaSeconds / entry.seconds), 0, 1);
@@ -587,6 +696,8 @@
           if (distance < 0.6 && active) {
             thief.loot = this.c.steal();
             thief.phase = 'flee';
+            // It flies off with the thing dangling from its claws
+            if (thief.loot) thief.lootMesh = this.addCanvasMesh(this.lootCanvas(thief.loot), 1, 0.44);
             this.c.say(thief.loot ? `STOLEN: ${thief.loot.toUpperCase()}!` : 'NOTHING TO STEAL!', player.x, player.y + 2.2, '#ff5a5a');
             Sfx.wingFlutter();
           } else if (thief.age > 4) {
@@ -598,14 +709,80 @@
         }
         thief.mesh.position.set(thief.x, thief.y, 0.45);
         thief.mesh.scale.x = thief.phase === 'flee' ? -1 : 1;
+        if (thief.lootMesh) thief.lootMesh.position.set(thief.x - 0.1, thief.y - 0.45 + Math.sin(thief.age * 12) * 0.04, 0.44);
         if (thief.phase === 'flee' && thief.y > this.c.camera.position.y + this.c.camera.top + 2) {
           this.dropMesh(thief.mesh);
+          this.dropMesh(thief.lootMesh);
           s.thieves.splice(i, 1);
+        }
+      }
+      this.updateDroppedLoot(deltaSeconds, player);
+    }
+
+    /** What a robot bird carries off: a piece of the quest (a robot part) or a coin. */
+    lootCanvas(loot) {
+      const quest = this.level.quest;
+      if (loot !== 'coin' && quest && Forest.QuestArt.ITEMS[quest.item]) {
+        return Forest.QuestArt.pieceCanvas(quest.item, Math.floor(Math.random() * 9));
+      }
+      if (!this.coinCanvas) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 8;
+        const context = canvas.getContext('2d');
+        ['..kkkk..', '.kyyyyk.', 'kyylyyyk', 'kylyyyok', 'kyyyyyok', 'kyyyyook', '.kyoook.', '..kkkk..'].forEach((row, y) => {
+          [...row].forEach((code, x) => {
+            const color = { k: '#6b3d00', y: '#ffcc2e', l: '#fff4b0', o: '#e0901a' }[code];
+            if (!color) return;
+            context.fillStyle = color;
+            context.fillRect(x, y, 1, 1);
+          });
+        });
+        this.coinCanvas = canvas;
+      }
+      return this.coinCanvas;
+    }
+
+    /**
+     * Things knocked out of a robot bird's claws: they fall to the floor and wait there, bobbing,
+     * until he picks them up again (one that falls into a pit is gone).
+     */
+    updateDroppedLoot(deltaSeconds, player) {
+      const drops = this.state.drops || [];
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const drop = drops[i];
+        drop.age += deltaSeconds;
+        if (!drop.landed) {
+          drop.velocityY -= 18 * deltaSeconds;
+          drop.y += drop.velocityY * deltaSeconds;
+          const below = this.c.world.terrain.surfaceBelow(drop.x, drop.y + 0.4, 0);
+          if (below && drop.y - 0.25 <= below.top && drop.velocityY < 0) {
+            drop.landed = true;
+            drop.floorY = below.top + 0.3;
+            this.c.particles.burst(drop.x, below.top, 6, '#fff27a', 0.6, 0.4);
+          } else if (!below && drop.y < GROUND_Y - 6) {
+            this.dropMesh(drop.mesh);
+            drops.splice(i, 1);
+            continue;
+          }
+        }
+        if (drop.landed) drop.y = drop.floorY + Math.sin(drop.age * 3) * 0.06;
+        drop.mesh.position.set(drop.x, drop.y, 0.27);
+        const bodyY = player.y + player.height / 2;
+        if (drop.age > 0.3 && !player.isDefeated && Math.abs(drop.x - player.x) < 0.7 && Math.abs(drop.y - bodyY) < 1) {
+          this.c.giveBack(drop.loot);
+          this.c.say('GOT IT BACK!', drop.x, drop.y + 0.8, '#9aff9a');
+          this.c.particles.burst(drop.x, drop.y, 12, '#9aff9a', 1, 0.5);
+          Sfx.coin();
+          this.dropMesh(drop.mesh);
+          drops.splice(i, 1);
         }
       }
     }
 
-    /** The sword: a robot bird struck gives back what it took. @returns {number} how many were hit */
+    /**
+     * The sword: a robot bird struck lets go of what it took, which falls to the floor for him to
+     * pick up again. @returns {number} how many were hit
+     */
     hitInArea(area) {
       const thieves = this.state.thieves || [];
       let hits = 0;
@@ -617,8 +794,10 @@
         this.c.effects.shatterCanvas(Forest.QuestArt.canvas('robobird'), thief.x, thief.y, PIXEL_SCALE * 1.3);
         Sfx.crateBreak();
         if (thief.loot) {
-          this.c.giveBack(thief.loot);
-          this.c.say(`GOT IT BACK!`, thief.x, thief.y + 0.8, '#9aff9a');
+          this.state.drops = this.state.drops || [];
+          const mesh = thief.lootMesh || this.addCanvasMesh(this.lootCanvas(thief.loot), 1, 0.27);
+          this.state.drops.push({ mesh, loot: thief.loot, x: thief.x, y: thief.y - 0.4, velocityY: 3, age: 0, landed: false });
+          this.c.say('IT DROPPED IT!', thief.x, thief.y + 0.8, '#9aff9a');
         }
         this.dropMesh(thief.mesh);
         thieves.splice(i, 1);

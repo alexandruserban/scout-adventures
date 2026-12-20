@@ -68,7 +68,7 @@
   const MAX_COMPANION_POWER = 6;
   /** Sidekicks never land closer to the boy than this. */
   const COMPANION_MIN_DISTANCE = 3.5;
-  /** The big BOSS FIGHT title stays up this long before the boss drops in. */
+  /** The boss drops in this long after the boy walks into its arena. */
   const BOSS_INTRO_SECONDS = 2.4;
   /** Helpers are this much smaller than ordinary mutants, with this share of their health. */
   const HELPER_SIZE = 0.7;
@@ -213,7 +213,7 @@
   const ArenaState = Object.freeze({
     /** The boy hasn't reached the arena yet. */
     CLOSED: 'CLOSED',
-    /** The arena is shut and BOSS FIGHT is up on the screen; the boss drops in when it goes. */
+    /** The arena is shut; the boss drops in a moment later. */
     INTRO: 'INTRO',
     FIGHTING: 'FIGHTING',
     /** The boss is beaten; waiting for its leftovers (e.g. jelly halves) to go. */
@@ -553,7 +553,6 @@
     bossPowers.clear();
     bossWeakness.clear();
     hud.hideBossBar();
-    hud.hideBossTitle();
     if (speech) speech.stop();
   }
 
@@ -907,7 +906,7 @@
         refreshPoints();
       },
       onReady: () => {
-        // Straight into the boss fight: its own title shows instead
+        // Straight to the boss: no arrival words
         if (toBoss) return;
         // His first words in the dome (set in the level editor)
         if (!course) playStoryMoment('arrival', { delay: 0.8 });
@@ -1207,7 +1206,7 @@
     coinsOffered = 0;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     const { maxHearts } = Difficulty.current;
-    startLevel(index, maxHearts, maxHearts, { note: `\u270F\uFE0F EDITOR TEST \u00B7 LEVEL ${index + 1}${toBoss ? ' \u00B7 BOSS FIGHT' : ''}`, toBoss });
+    startLevel(index, maxHearts, maxHearts, { note: `\u270F\uFE0F EDITOR TEST \u00B7 LEVEL ${index + 1}${toBoss ? ' \u00B7 AT THE BOSS' : ''}`, toBoss });
     return true;
   }
 
@@ -1402,7 +1401,7 @@
     }
   }
 
-  /** Walking in shuts the arena behind the boy and puts BOSS FIGHT up on the screen. */
+  /** Walking in shuts the arena behind the boy; the boss drops in a moment later. */
   function enterArena() {
     const { arena } = level;
     if (!bossFightStart) bossFightStart = { points, coins: coinsCollected, maxHp: player.maxHp };
@@ -1418,7 +1417,6 @@
     });
     pendingEnemies = [];
     hud.hideBanner();
-    hud.showBossTitle(BOSS_INTRO_SECONDS + 0.4);
     Forest.Music.setBossFight(true); // this boss's own fight theme
     Sfx.golemRoar();
     cameraController.shake(0.2, 0.6);
@@ -1993,7 +1991,7 @@
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     // A test level starts with as many hearts as the difficulty ever allows, to try any world in full
     const { maxHearts } = Difficulty.current;
-    const heading = toBoss ? `🧪 TEST LEVEL ${index + 1} · BOSS FIGHT`
+    const heading = toBoss ? `🧪 TEST LEVEL ${index + 1} · AT THE BOSS`
       : seed === undefined ? `🧪 TEST LEVEL ${index + 1}` : `🧪 RESUMING TEST LEVEL ${index + 1}`;
     const bossSetting = testBossSetting || bossSettingFor(index + 1, order.length);
     const note = `${heading}<br>BOSS: ${bossSetting.toUpperCase()}`;

@@ -139,7 +139,7 @@
         'Everything is glorious in the Garden! Isn\'t breathing just the best?!',
         'Life is pure magic here, darling, except... Queen Dealer locked away the entire supply of pixie dust!',
         'She\'s zooming ahead right now! Chase her down, scoop up whatever she drops, and share the sparkle!',
-        'Watch out for her wand! One zap scrambles your lefts and rights like a bad hangover!'
+        'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!'
       ]
     },
     crystal: {
@@ -151,7 +151,7 @@
         'Our home was once called The Mine. We serve the Crystal Queen—four arms, three luminous eyes, utterly breathtaking.',
         'A colossal Big Rat dragged our Queen into the depths! Our zappers bounced right off its fur!',
         'Follow the glowing red kiss marks she left on the ledges! Hurry before the trail goes cold!',
-        'Listen to the chime! When the note peaks, the crystal platforms shatter right beneath your boots!'
+        'Mind the polished floors! The crystal is slicker than a fresh-cut gem—once you start gliding, you don\'t stop!'
       ]
     },
     atlantis: {
@@ -207,7 +207,7 @@
         '...the rifts sucked people right off the street... and dropped them straight inside solid earth and stone...',
         '...whole planets vanished through the big tears... dumped inside their own suns...',
         '...and the metal ore itself disappeared into the rift... gone without a trace...',
-        '...wait—that humming at your belt... that\'s our vanished ore... how did you end up with it?!'
+        '...strange... your blade hums the same note the ore sang... the night the laser fired...'
       ]
     },
     station: {

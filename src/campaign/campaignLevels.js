@@ -1112,7 +1112,8 @@
           {"x":258.4,"y":5.5,"width":3.6,"move":{"dx":0,"dy":4,"period":5,"phase":0.5}},
           {"x":265.1,"y":4.5,"width":3.6,"move":{"dx":0,"dy":4,"period":5,"phase":0}},
           {"x":271.4,"y":5.5,"width":3.6,"move":{"dx":0,"dy":4,"period":5,"phase":0.5}},
-          {"x":277.5,"y":4.6,"width":3.6,"move":{"dx":0,"dy":4,"period":5,"phase":0}}
+          {"x":277.5,"y":4.6,"width":3.6,"move":{"dx":0,"dy":4,"period":5,"phase":0}},
+          {"x":282.2,"y":10.3,"width":2.2,"essential":true}
         ],
         "traps": [
           {"x":88.034,"width":1.49,"height":1.12,"period":3.3,"phase":0.983},
@@ -1532,7 +1533,7 @@
           {"x":-3.367,"y":0},
           {"x":-2.285,"y":0},
           {"x":-0.846,"y":0},
-          {"x":255.028,"y":1.264,"quest":true,"name":"QUEEN"}
+          {"x":283.3,"y":10.3,"quest":true,"name":"QUEEN"}
         ],
         "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish lamp flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
         "storyEnd": ["Two domes down, four left on my map. Assuming the remaining four aren't just progressively worse basements. I pulled out my charcoal stub and inked their real names into the margins—if I'm going to die in The Void, at least my cartography will be museum-grade."],
@@ -1637,14 +1638,14 @@
           {"x":247.738,"y":2.319,"width":2,"essential":true},
           {"x":270.499,"y":1.101,"width":2.4,"essential":true,"move":{"dx":4.052,"dy":0,"period":4.018,"phase":0.946}},
           {"x":23.082,"y":1.5,"width":2.5},
-          {"x":26.682,"y":3,"width":2.5},
-          {"x":90.817,"y":1.661,"width":3.008},
-          {"x":142.976,"y":2.8,"width":3.125},
+          {"x":26.682,"y":3,"width":2.5,"shade":true},
+          {"x":90.817,"y":1.661,"width":3.008,"shade":true},
+          {"x":142.976,"y":2.8,"width":3.125,"shade":true},
           {"x":152.829,"y":2.868,"width":3.183},
           {"x":172.012,"y":2.674,"width":3.023},
-          {"x":190.395,"y":2.785,"width":2.858},
+          {"x":190.395,"y":2.785,"width":2.858,"shade":true},
           {"x":241.288,"y":2.618,"width":2.867},
-          {"x":253.212,"y":2.863,"width":2.991},
+          {"x":253.212,"y":2.863,"width":2.991,"shade":true},
           {"x":264.562,"y":2.753,"width":3.132},
           {"x":298.893,"y":1.701,"width":2.2,"bouncy":true},
           {"x":306.666,"y":1.571,"width":2.657},
@@ -1703,7 +1704,7 @@
           {"x":162.1,"y":3.5,"width":1.422,"essential":true},
           {"x":121,"y":2,"width":2.8,"essential":false,"move":{"dx":0,"dy":4,"period":4,"phase":0}},
           {"x":65.7,"y":5.5,"width":1.8,"move":{"dx":0,"dy":1.4,"period":3}},
-          {"x":66.5,"y":2.6,"width":1.8},
+          {"x":66.5,"y":2.6,"width":1.8,"shade":true},
           {"x":68.1,"y":4.5,"width":1.8}
         ],
         "traps": [
@@ -3267,14 +3268,14 @@
           {"x":2.224,"y":0},
           {"x":3.639,"y":0},
           {"x":4.729,"y":0},
-          {"x":23.15,"y":0,"quest":true},
-          {"x":63.65,"y":0,"quest":true},
-          {"x":107.15,"y":0,"quest":true},
-          {"x":139.65,"y":1.224,"quest":true},
-          {"x":183.15,"y":1.224,"quest":true},
-          {"x":225.15,"y":1.224,"quest":true},
-          {"x":265.65,"y":1.224,"quest":true},
-          {"x":307.15,"y":1.224,"quest":true}
+          {"x":23.15,"y":0,"quest":true,"lines":["Life insurance? With THIS volcano? ...Give me that pen before I change my mind!"]},
+          {"x":63.65,"y":0,"quest":true,"lines":["I'll sign with my tail. Hands are for holding on to things that are on fire."]},
+          {"x":107.15,"y":0,"quest":true,"lines":["No pen? No problem. *sizzle* There, I branded my initials into it. Legally binding."]},
+          {"x":139.65,"y":1.224,"quest":true,"lines":["Does it cover falling boulders? And falling middle managers? ...Both? SOLD!"]},
+          {"x":183.15,"y":1.224,"quest":true,"lines":["Fine, but I'm reading the small print. 'Not valid in volcanoes.' ...Ha! Good one. Signing."]},
+          {"x":225.15,"y":1.224,"quest":true,"lines":["My grandma signed one of these and now she's a very well-insured pile of ash. Family tradition!"]},
+          {"x":265.65,"y":1.224,"quest":true,"lines":["I'm only signing so you'll stop following me. Here. X marks the spot. Now shoo."]},
+          {"x":307.15,"y":1.224,"quest":true,"lines":["Last one before the big guy? Put me down for the deluxe plan. With the extra fireproof clause. Twice."]}
         ],
         "switches": [],
         "blocks": [],
@@ -4268,19 +4269,19 @@
           {"x":181.108,"y":0,"width":2.4,"essential":true,"move":{"dx":5.68,"dy":0,"period":4.588,"phase":0.717}},
           {"x":37.957,"y":1.5,"width":2.5},
           {"x":41.557,"y":3,"width":2.5},
-          {"x":54.235,"y":1.492,"width":2.561,"shatter":true},
+          {"x":54.235,"y":1.492,"width":2.561},
           {"x":61.695,"y":1.491,"width":3.182},
           {"x":96.487,"y":1.713,"width":2.773},
           {"x":103.882,"y":1.474,"width":2.779},
-          {"x":115.702,"y":1.572,"width":2.813,"shatter":true},
+          {"x":115.702,"y":1.572,"width":2.813},
           {"x":128.708,"y":1.697,"width":2.727},
           {"x":149.096,"y":1.5,"width":2.5},
           {"x":167.655,"y":1.587,"width":3.025},
-          {"x":194.613,"y":1.511,"width":2.596,"shatter":true},
+          {"x":194.613,"y":1.511,"width":2.596},
           {"x":218.662,"y":1.425,"width":2.561},
           {"x":224.454,"y":1.611,"width":3.489},
           {"x":233.989,"y":1.5,"width":2.5},
-          {"x":237.589,"y":3,"width":2.5,"shatter":true},
+          {"x":237.589,"y":3,"width":2.5},
           {"x":258.002,"y":1.426,"width":2.739},
           {"x":266.267,"y":1.465,"width":2.668},
           {"x":292.659,"y":1.563,"width":3.359},
@@ -4308,7 +4309,7 @@
           {"x":330.624,"y":1.523,"width":1.713,"essential":true,"arenaLedge":true},
           {"x":313.68,"y":1.699,"width":1.9,"essential":true,"arenaLedge":true},
           {"x":317.561,"y":2.909,"width":11.86,"essential":true,"arenaLedge":true},
-          {"x":24.132,"y":1.5,"width":2,"shatter":true},
+          {"x":24.132,"y":1.5,"width":2},
           {"x":26.532,"y":2.861,"width":2},
           {"x":24.132,"y":4.222,"width":2},
           {"x":26.532,"y":5.582,"width":2},
@@ -4692,7 +4693,7 @@
         "speech": {"arrival":["Scott: Note to self: everything in this cave is either singing at me or trying to stab me."],"questDone":["Crystal Queen: My fearless two-armed champion! Mwah! Mwah! Mwah!","Scott (covered in red lipstick marks, stunned): Well... I did ask the universe for this back on the Moon."]},
         "look": {"kisses":"quest"},
         "impediments": [
-          {"kind":"resonance"}
+          {"kind":"ice"}
         ],
         "quest": {"kind":"rescue","item":"kiss","count":1,"title":"Follow the kisses"},
         "questItems": [
@@ -5136,7 +5137,7 @@
         "impediments": [
           {"kind":"underwater"}
         ],
-        "quest": {"kind":"catch","item":"garbage","count":10,"total":20,"title":"Catch the garbage"},
+        "quest": {"kind":"catch","item":"garbage","count":10,"total":30,"title":"Catch the garbage"},
         "questItems": []
       },
       {

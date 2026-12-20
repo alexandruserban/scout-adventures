@@ -8,7 +8,6 @@
       this.bannerElement = document.getElementById('wave-banner');
       this.pointsElement = document.getElementById('hud-points');
       this.toastElement = document.getElementById('species-toast');
-      this.bossTitleElement = document.getElementById('boss-title');
       this.bossBarElement = document.getElementById('boss-bar');
       this.bossBarName = document.getElementById('boss-bar-name');
       this.bossBarStage = document.getElementById('boss-bar-stage');
@@ -100,22 +99,6 @@
 
     hideBanner() {
       this.bannerElement.className = '';
-    }
-
-    /** BOSS FIGHT in huge letters, slamming down one by one, gone after `seconds`. */
-    showBossTitle(seconds) {
-      const title = this.bossTitleElement;
-      title.innerHTML = [...'BOSS FIGHT'].map((letter, i) => (letter === ' '
-        ? '<span class="boss-letter">&nbsp;</span>'
-        : `<span class="boss-letter" style="animation-delay: ${(i * 0.07).toFixed(2)}s">${letter}</span>`)).join('');
-      title.className = '';
-      void title.offsetWidth; // restart the CSS animation
-      title.style.animationDuration = `${seconds}s`;
-      title.className = 'show';
-    }
-
-    hideBossTitle() {
-      this.bossTitleElement.className = '';
     }
 
     /**

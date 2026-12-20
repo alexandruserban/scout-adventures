@@ -75,6 +75,10 @@
     },
     part: {
       name: 'Robot part', plural: 'Robot parts', icon: '⚙', use: 'collect',
+      // Each part is a different piece of the broken robot, with a bright outline and drawn
+      // bigger so it stands out against the steel (see pieceCanvas)
+      variants: ['partGear', 'partHead', 'partArm', 'partBattery', 'partSpring', 'partNut', 'partLeg', 'partChip', 'part'],
+      glow: '#fff27a', scale: 1.4,
       palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0', r: '#ff4a3a' },
       rows: [
         '...kk.....',
@@ -171,6 +175,8 @@
     },
     garbage: {
       name: 'Garbage', plural: 'Garbage caught', icon: '🗑', use: 'catch',
+      // The falling pieces take turns through these (see pieceCanvas)
+      variants: ['garbage', 'junkCan', 'junkBottle', 'junkFishbone', 'junkBoot', 'junkTire', 'junkBag', 'junkBanana', 'junkCup'],
       palette: { k: '#1d2a22', g: '#5a7a5a', l: '#8aa88a', b: '#a06a3a', r: '#c8302a' },
       rows: [
         '..kkkkk..',
@@ -264,6 +270,239 @@
 
   /** Things that aren't quest items but belong with them. */
   const EXTRAS = {
+    // The rest of the garbage raining on Techno-Atlantis (see ITEMS.garbage.variants)
+    junkCan: {
+      palette: { k: '#1a1a1a', s: '#c8ccd0', r: '#d8362a', w: '#ffffff', d: '#8a1a14' },
+      rows: [
+        '.kkkkk.',
+        'ksssssk',
+        'krrrrrk',
+        'krwwrrk',
+        'krrwwrk',
+        'kdrrrrk',
+        'kdrrrdk',
+        'ksssssk',
+        '.kkkkk.'
+      ]
+    },
+    junkBottle: {
+      palette: { k: '#0e2a1a', g: '#3aa86a', l: '#9ae8b8', c: '#d8b04a' },
+      rows: [
+        '...kk...',
+        '...cc...',
+        '...kk...',
+        '..kggk..',
+        '.kglggk.',
+        '.kglggk.',
+        '.kglggk.',
+        '.kggggk.',
+        '..kkkk..'
+      ]
+    },
+    junkFishbone: {
+      palette: { k: '#2a2a3a', w: '#e8eef4', g: '#a8b4c0' },
+      rows: [
+        'k.........kk.',
+        'gk.k.k.k.kwwk',
+        '.wwwwwwwwwwkw',
+        'gk.k.k.k.kwwk',
+        'k.........kk.'
+      ]
+    },
+    junkBoot: {
+      palette: { k: '#1a0e08', b: '#6a3a1a', l: '#8a5a2a', s: '#c8c8c8' },
+      rows: [
+        '.kkkk....',
+        '.kbbk....',
+        '.kblk....',
+        '.kbbk....',
+        '.kbbbkkk.',
+        'kbblbbbbk',
+        'kssssssss',
+        'kkkkkkkkk'
+      ]
+    },
+    junkTire: {
+      palette: { k: '#0a0a0a', t: '#3a3a3a', g: '#7a7a7a' },
+      rows: [
+        '..kkkkk..',
+        '.ktttttk.',
+        'kttkkkttk',
+        'ktk.g.ktk',
+        'ktkg.gktk',
+        'ktk.g.ktk',
+        'kttkkkttk',
+        '.ktttttk.',
+        '..kkkkk..'
+      ]
+    },
+    junkBag: {
+      palette: { k: '#2a2a3a', w: '#f0f0f8', b: '#b8c8e8' },
+      rows: [
+        '.k...k.',
+        'kwk.kwk',
+        'kwwkwwk',
+        'kwbwwwk',
+        'kwwwbwk',
+        'kwbwwwk',
+        '.kwwwk.',
+        '..kkk..'
+      ]
+    },
+    junkBanana: {
+      palette: { k: '#3a2a00', y: '#ffd84a', b: '#8a6a1a' },
+      rows: [
+        'bk.......',
+        'byk......',
+        '.kyk.....',
+        '.kyyk....',
+        '..kyyyk..',
+        '...kyyyyk',
+        '....kkkyb'
+      ]
+    },
+    junkCup: {
+      palette: { k: '#2a1a1a', w: '#f4f0e8', r: '#e04a4a', s: '#a0e0ff' },
+      rows: [
+        '.....s.',
+        '....s..',
+        'kkkkkkk',
+        'kwwwwwk',
+        '.krrrk.',
+        '.kwwwk.',
+        '.kwwwk.',
+        '..kkk..'
+      ]
+    },
+    // The broken robot's parts in the Mech Dragon Keep (see ITEMS.part.variants)
+    partGear: {
+      palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0' },
+      rows: [
+        '....k....',
+        '.k.kmk.k.',
+        '..kmmmk..',
+        '.kmmlmmk.',
+        'kmmlklmmk',
+        '.kmmlmmk.',
+        '..kmmmk..',
+        '.k.kmk.k.',
+        '....k....'
+      ]
+    },
+    partHead: {
+      palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0', r: '#ff4a3a', b: '#3ad8ff' },
+      rows: [
+        '....r....',
+        '....k....',
+        '.kkkkkkk.',
+        'kmmmmmmmk',
+        'kmbbmbbmk',
+        'kmbbmbbmk',
+        'kmmmmmmmk',
+        'kmlkkklmk',
+        'kmmmmmmmk',
+        '.kkkkkkk.'
+      ]
+    },
+    partArm: {
+      palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0', y: '#ffb02e' },
+      rows: [
+        '.kk.........',
+        'kyyk........',
+        'kylykkkkk...',
+        '.kkmmmmmmk..',
+        '...kkkkkkmk.',
+        '.........kmk',
+        '........klkk',
+        '........k..k'
+      ]
+    },
+    partBattery: {
+      palette: { k: '#1a1d24', m: '#8a96a8', g: '#3aff8a', d: '#1a8a4a' },
+      rows: [
+        '..kk..',
+        'kkkkkk',
+        'kggggk',
+        'kgddgk',
+        'kggggk',
+        'kgddgk',
+        'kmmmmk',
+        'kmmmmk',
+        'kmmmmk',
+        'kkkkkk'
+      ]
+    },
+    partSpring: {
+      palette: { k: '#1a1d24', m: '#b86a2a', l: '#f0b070' },
+      rows: [
+        'kkkkkkk',
+        '.lmmml.',
+        '..lmmml',
+        '.lmmml.',
+        'lmmml..',
+        '.lmmml.',
+        '..lmmml',
+        'kkkkkkk'
+      ]
+    },
+    partNut: {
+      palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0' },
+      rows: [
+        '..kkkk..',
+        '.kllmmk.',
+        'klmkkmmk',
+        'kmk..kmk',
+        'kmk..kmk',
+        'kmmkkmmk',
+        '.kmmmmk.',
+        '..kkkk..'
+      ]
+    },
+    partLeg: {
+      palette: { k: '#1a1d24', m: '#8a96a8', l: '#c8d2e0', r: '#ff4a3a' },
+      rows: [
+        '.kkk..',
+        'kmlmk.',
+        'kmlmk.',
+        '.krk..',
+        'kmmmk.',
+        '.kmk..',
+        '.klk..',
+        '.kmk..',
+        'kmmmkk',
+        'kkkkkk'
+      ]
+    },
+    partChip: {
+      palette: { k: '#101418', l: '#c8d2e0', d: '#2a3040', y: '#ffd84a', g: '#3aff8a' },
+      rows: [
+        '.l.l.l.',
+        'kkkkkkk',
+        'kdgdddk',
+        'kdddddk',
+        'kdddydk',
+        'kkkkkkk',
+        '.l.l.l.'
+      ]
+    },
+    // The Pixie Queen with her wings down: she flaps between this and 'pixie'
+    pixieFlap: {
+      palette: { k: '#2a0a3a', p: '#ff7ad9', l: '#ffd2f4', s: '#f6d0b0', h: '#c35aff', y: '#ffe14d', w: '#cfe8ff' },
+      rows: [
+        '....y.y.y....',
+        '....yyyyy....',
+        '.....hhh.....',
+        '.....hssh....',
+        '...wwsksww...',
+        '.wwwkssssww..',
+        'wwww.ppp.wwww',
+        '.ww.kpllpkwyy',
+        '....kppppkyy.',
+        '...kppllppk..',
+        '...kpppppppk.',
+        '....s....s...'
+      ]
+    },
     lamp: {
       palette: { k: '#2a1a08', b: '#6a4a2a', y: '#ffd84a', l: '#fff6b0' },
       rows: [
@@ -375,25 +614,51 @@
 
   const cache = new Map();
 
-  /** A picture's canvas (painted once). */
-  function canvas(key) {
-    if (cache.has(key)) return cache.get(key);
+  /** A picture's canvas (painted once). One with a `glow` colour gets a bright outline round it. */
+  function canvas(key, glow = null) {
+    const cacheKey = glow ? `${key}|${glow}` : key;
+    if (cache.has(cacheKey)) return cache.get(cacheKey);
     const art = ITEMS[key] || EXTRAS[key] || ITEMS.spice;
+    const pad = glow ? 1 : 0;
+    const width = Math.max(...art.rows.map(row => row.length));
     const element = document.createElement('canvas');
-    element.width = Math.max(...art.rows.map(row => row.length));
-    element.height = art.rows.length;
+    element.width = width + pad * 2;
+    element.height = art.rows.length + pad * 2;
     const context = element.getContext('2d');
+    const filled = (x, y) => Boolean(art.rows[y] && art.palette[art.rows[y][x]]);
+    if (glow) {
+      context.fillStyle = glow;
+      for (let y = -1; y <= art.rows.length; y++) {
+        for (let x = -1; x <= width; x++) {
+          if (!filled(x, y) && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) {
+            context.fillRect(x + pad, y + pad, 1, 1);
+          }
+        }
+      }
+    }
     art.rows.forEach((row, y) => [...row].forEach((code, x) => {
       if (!art.palette[code]) return;
       context.fillStyle = art.palette[code];
-      context.fillRect(x, y, 1, 1);
+      context.fillRect(x + pad, y + pad, 1, 1);
     }));
-    cache.set(key, element);
+    cache.set(cacheKey, element);
     return element;
+  }
+
+  /**
+   * The canvas for the `index`th piece of a quest item: one with `variants` (garbage, robot
+   * parts) takes turns through them, and one with `glow` gets its outline.
+   */
+  function pieceCanvas(key, index = 0) {
+    const art = ITEMS[key];
+    if (!art) return canvas(key);
+    const variants = art.variants && art.variants.length ? art.variants : [key];
+    const picture = variants[((index % variants.length) + variants.length) % variants.length];
+    return canvas(picture, art.glow || null);
   }
 
   /** Quest items by what touching them does ('collect', 'hit', 'trail', 'catch'). */
   const itemsFor = use => Object.keys(ITEMS).filter(key => ITEMS[key].use === use);
 
-  Forest.QuestArt = Object.freeze({ ITEMS, canvas, itemsFor });
+  Forest.QuestArt = Object.freeze({ ITEMS, canvas, pieceCanvas, itemsFor });
 })(window.Forest);

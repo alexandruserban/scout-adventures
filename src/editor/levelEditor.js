@@ -693,7 +693,7 @@
     if (platform.bouncy) fill = BOUNCE_COLORS[(platform.bounce || 1) - 1] || BOUNCE_COLORS[0];
     drawLedgeBody(platform, platform.x, platform.y, fill);
     // Story ledges: fake (a hallucination), glitching or shattering on the beat (see Forest.Impediments)
-    const story = ['fake', 'glitch', 'shatter'].filter(key => platform[key]);
+    const story = ['fake', 'glitch', 'shatter', 'shade'].filter(key => platform[key]);
     if (story.length) text(story.join(' + ').toUpperCase(), platform.x + platform.width / 2, platform.y + 0.35, '#ff9af0', 'center', 10);
     if (platform.bouncy && platform.bounce > 1) text(`x${platform.bounce}`, platform.x + platform.width / 2, platform.y + 0.15, fill, 'center', Math.max(9, state.zoom * 0.4));
     if (platform.move) {
@@ -1071,7 +1071,7 @@
           if (difficulty.value === usual) delete level().bossDifficulty;
           else level().bossDifficulty = difficulty.value;
         }));
-        propertiesElement.append(field('boss fight', difficulty));
+        propertiesElement.append(field('boss difficulty', difficulty));
         // How big this level's boss is (its world's usual size unless set)
         propertiesElement.append(field('boss size', numberInput(level().bossSize ?? boss.sizeScale, value => {
           if (value > 0) level().bossSize = Math.round(value * 100) / 100;
@@ -1099,7 +1099,7 @@
       Object.entries(item).forEach(([key, value]) => {
         if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
         if (type === 'quest' && key === 'item') return;
-        if (type === 'platform' && ['fake', 'glitch', 'shatter'].includes(key)) return;
+        if (type === 'platform' && ['fake', 'glitch', 'shatter', 'shade'].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
         if (['switch', 'door', 'block'].includes(type) && key !== 'x' && key !== 'y') return;
         if (type === 'special' && key === 'kind') return;
@@ -1182,7 +1182,7 @@
         });
         // The story's ledges (see Forest.Impediments): fake ones the boy falls through, ones that
         // glitch in and out, ones that shatter on the beat
-        [['fake', 'fake (falls through)'], ['glitch', 'glitch (blinks out)'], ['shatter', 'shatter (on the beat)']].forEach(([key, label]) => {
+        [['fake', 'fake (falls through)'], ['glitch', 'glitch (blinks out)'], ['shatter', 'shatter (on the beat)'], ['shade', 'shade (cools him in the heat)']].forEach(([key, label]) => {
           propertiesElement.append(field(label, checkbox(item[key], checked => {
             if (checked) item[key] = true;
             else delete item[key];

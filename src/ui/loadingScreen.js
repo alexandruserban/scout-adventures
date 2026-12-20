@@ -36,7 +36,7 @@
     'Attack while falling to slam down on the creatures below.',
     'Every coin is worth 20 points once the boss is beaten.',
     'Meeting a new species puts it in your scrapbook, and earns points.',
-    'Boss fights have three stages, and every stage brings more minions!',
+    'Every boss has three stages, and every stage brings more minions!',
     'Every boss arena has small ledges: get up high to dodge its attacks!',
     'Every boss has its own special power. Watch for the blinking warning!',
     'Hearts picked up at full health turn into bonus points.',

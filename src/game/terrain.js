@@ -36,7 +36,7 @@
   const BODY_HEIGHT = 1.4;
 
   /** A platform's surface, from its level data. */
-  function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0, fake = false, glitch = false, shatter = false }) {
+  function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0, fake = false, glitch = false, shatter = false, shade = false }) {
     return {
       left: x,
       right: x + width,
@@ -57,6 +57,8 @@
       /** A fake ledge (a hallucination) is drawn but never there to stand on. */
       isFake: fake,
       isGone: fake,
+      /** Its shade cools the boy down (the heat impediment; see Forest.Impediments). */
+      isShade: shade,
       /** Comes and goes while its level's impediment runs (see setFlicker): 'glitch' or 'shatter'. */
       flicker: glitch ? 'glitch' : shatter ? 'shatter' : null,
       flickerPhase: ((x * 0.37) % 1 + 1) % 1,

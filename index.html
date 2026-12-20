@@ -128,7 +128,7 @@
       </div>
     </div>
 
-    <!-- The level's quest, on its own line under the stats so they still fit on a phone -->
+    <!-- The level's quest: a small line at the bottom of the screen (see .hud-quest in style.css) -->
     <div class="hud-card hud-quest" style="display: none">
       <div id="hud-quest" class="hud-score"></div>
     </div>
@@ -142,7 +142,7 @@
       <label class="test-level-field">BOSS DIFFICULTY <select id="test-level-boss-difficulty"></select></label>
       <div class="test-level-actions">
         <button id="test-level-play" class="pixel-btn">▶ RESUME</button>
-        <button id="test-level-boss" class="pixel-btn">⚔ BOSS FIGHT</button>
+        <button id="test-level-boss" class="pixel-btn">⚔ TO THE BOSS</button>
       </div>
       <div class="overlay-buttons">
         <button id="test-level-cancel" class="pixel-btn">◀ CANCEL</button>
@@ -205,9 +205,6 @@
 
   <!-- Level, boss and wave announcements (fade in and out by themselves) -->
   <div id="wave-banner"></div>
-
-  <!-- The big BOSS FIGHT title when the boy walks into a boss arena -->
-  <div id="boss-title" aria-hidden="true"></div>
 
   <!-- The boss's health, with marks where its next stages start -->
   <div id="boss-bar">

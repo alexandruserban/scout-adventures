@@ -2789,6 +2789,25 @@
       return hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : Levels.createRun();
     },
 
+    /**
+     * TESTING ONLY: the interlude worlds (not levels) of the campaign, as { after, name }: `after`
+     * is the position (0-based) of the dome each follows.
+     */
+    get testInterludes() {
+      const levels = hasCampaignLevels() ? loadCampaignLevels() : [];
+      return levels.map((entry, after) => ({ after, name: entry.cutsceneTitle || 'INTERLUDE', has: hasInterlude(entry) }))
+        .filter(item => item.has)
+        .map(({ after, name }) => ({ after, name }));
+    },
+
+    /** TESTING ONLY: watch the interlude after dome `after` (its title card and scene), then back to the title screen. */
+    playTestInterlude(after) {
+      const levels = loadCampaignLevels();
+      if (!hasInterlude(levels[after])) return;
+      closeMainMenu();
+      playInterlude(levels[after], () => this.exitToTitle());
+    },
+
     /** TESTING ONLY: the unfinished test level ({worldId, seed, name, icon}), or null. */
     get savedTestLevel() {
       return loadTestLevel();

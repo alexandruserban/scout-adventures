@@ -25,22 +25,41 @@
     // In the adventure's order (the campaign's, read again each time: the level file may have
     // changed), numbered as the level each one is
     worldSelect.length = 0;
+    const interludes = Forest.Game.testInterludes;
     Forest.Game.adventureOrder.forEach((themeIndex, position) => {
       const theme = Forest.Levels.themes[themeIndex];
-      worldSelect.add(new Option(`${position + 1}. ${theme.icon} ${theme.name}`, theme.id));
+      const option = new Option(`${position + 1}. ${theme.icon} ${theme.name}`, theme.id);
+      option.dataset.number = String(position + 1);
+      worldSelect.add(option);
+      // An interlude world after it (no level, no number): just its title card and scene
+      interludes.filter(item => item.after === position).forEach(item => {
+        worldSelect.add(new Option(`   👁 ${item.name} (interlude)`, `interlude:${item.after}`));
+      });
     });
     if (bossSelect.options.length === 0) Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
   }
 
-  /** The boss difficulty the picked world gets in the adventure. */
+  /** The picked interlude (the position of the dome it follows), or -1 when a level is picked. */
+  function pickedInterlude() {
+    const match = /^interlude:(\d+)$/.exec(worldSelect.value);
+    return match ? Number(match[1]) : -1;
+  }
+
+  /** The boss difficulty the picked world gets in the adventure (an interlude has no boss). */
   function matchBossToWorld() {
-    bossSelect.value = Forest.Game.bossSettingFor(worldSelect.selectedIndex + 1, worldSelect.options.length);
+    const isInterlude = pickedInterlude() >= 0;
+    bossSelect.disabled = isInterlude;
+    bossButton.disabled = isInterlude;
+    if (isInterlude) return;
+    const option = worldSelect.options[worldSelect.selectedIndex];
+    const total = [...worldSelect.options].filter(item => item.dataset.number).length;
+    bossSelect.value = Forest.Game.bossSettingFor(Number(option.dataset.number), total);
   }
 
   /** RESUME when the picked world has an unfinished course to go back to, PLAY for a fresh one. */
   function refreshPlayLabel() {
     const saved = Forest.Game.savedTestLevel;
-    playButton.textContent = saved && saved.worldId === worldSelect.value ? '▶ RESUME' : '▶ PLAY';
+    playButton.textContent = pickedInterlude() >= 0 ? '▶ WATCH' : saved && saved.worldId === worldSelect.value ? '▶ RESUME' : '▶ PLAY';
   }
 
   function open() {
@@ -60,6 +79,11 @@
 
   function play(toBoss) {
     close();
+    const interlude = pickedInterlude();
+    if (interlude >= 0) {
+      Forest.Game.playTestInterlude(interlude);
+      return;
+    }
     Forest.Game.playTestLevel(worldSelect.value, { toBoss, boss: bossSelect.value });
   }
 

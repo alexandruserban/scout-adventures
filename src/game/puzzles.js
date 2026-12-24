@@ -352,7 +352,9 @@
         this.tryBringBack(block, deltaSeconds, player);
         return;
       }
-      const support = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
+      // On a rising lift, look for it where it has risen to (a slow frame mustn't leave the crate behind)
+      const riding = block.isGrounded && block.support && block.support.move ? Math.max(0, block.support.deltaY || 0) : 0;
+      const support = this.terrain.surfaceBelow(block.x, block.y + 0.05 + riding, 0);
       if (block.isGrounded) {
         if (support && block.y - support.top < 0.06) {
           // Riding a moving ledge along

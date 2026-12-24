@@ -571,6 +571,13 @@
       return true;
     }
 
+    /** Pushed by something other than his own walking (a sneeze, wind, a blast): walls still stop him. */
+    shoveBy(distance) {
+      const fromX = this.x;
+      this.x += distance;
+      this.stopAtWalls(fromX);
+    }
+
     /** Hills and cliff faces taller than his feet stop him (and his momentum, so ice can't push him through). */
     stopAtWalls(fromX) {
       const terrain = this.world.terrain;

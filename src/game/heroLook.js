@@ -229,7 +229,7 @@
     update(deltaSeconds, player, { bowlCracks = 0 } = {}) {
       this.time += deltaSeconds;
       if (this.shove) {
-        player.x += this.shove * deltaSeconds;
+        player.shoveBy(this.shove * deltaSeconds);
         this.shove *= Math.pow(0.02, deltaSeconds);
         if (Math.abs(this.shove) < 0.1) this.shove = 0;
       }
@@ -253,7 +253,7 @@
       if (helmet) {
         helmet.visible = visible;
         place(helmet, headX, headY);
-        const cracks = this.look.helmet === 'bubble' ? Math.round(bowlCracks * 3) : 0;
+        const cracks = this.look.helmet === 'bubble' ? Math.ceil(bowlCracks * 3) : 0;
         if (cracks !== this.bowlCracks && this.bowlSprites) {
           this.bowlCracks = cracks;
           helmet.material.map = this.bowlSprites[cracks].texture;

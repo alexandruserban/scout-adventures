@@ -31,7 +31,7 @@
     lowGravity: { label: 'Low gravity', settings: { gravity: [0.55, 0.05, 'share of normal gravity'] } },
     fireballs: { label: 'Fireball rain', settings: { interval: [2.6, 0.1, 'seconds between fireballs'] } },
     asteroids: { label: 'Asteroid rain', settings: { interval: [2.2, 0.1, 'seconds between asteroids'] } },
-    underwater: { label: 'Underwater + cracking air bowl', settings: { cracks: [3, 1, 'hits until it leaks'], seconds: [45, 5, 'air once it leaks'] } },
+    underwater: { label: 'Underwater + cracking air bowl', settings: { cracks: [10, 1, 'hits until it leaks'], seconds: [45, 5, 'air once it leaks'] } },
     airTimer: { label: 'Air runs out', settings: { seconds: [300, 10, 'seconds of air'], heartEvery: [60, 5, 'then a heart lost every N seconds'] } },
     hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'] } },
     glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'] } },
@@ -350,7 +350,7 @@
       });
       // A shove (gust, bass drop) carries him along, dying away
       if (this.shove && active) {
-        player.x += this.shove * deltaSeconds;
+        player.shoveBy(this.shove * deltaSeconds);
         this.shove *= Math.pow(0.08, deltaSeconds);
         if (Math.abs(this.shove) < 0.05) this.shove = 0;
       }
@@ -369,7 +369,7 @@
       // On the ground a gust only slows him when he walks into it: it never moves him while he stands
       // still (that looked like a stuck button). In the air it carries him (see Player, windSpeed).
       if (player.isGrounded && player.velocityX * physics.windSpeed < 0 && Math.abs(player.velocityX) > 0.2) {
-        player.x += physics.windSpeed * 0.35 * deltaSeconds;
+        player.shoveBy(physics.windSpeed * 0.35 * deltaSeconds);
       }
       if (strength > 0.6 && Math.random() < deltaSeconds * 10) {
         this.c.particles.burst(player.x - s.gustDirection * 3, player.y + randomBetween(0.3, 2.5), 1, '#e8f4ff', 1.2, 0.5);
@@ -390,7 +390,7 @@
       physics.windSpeed = -2 * force;
       // Walking into it is slow going; walking with it is quick
       // (only while he walks into it: standing still he stays put, so it never looks like a stuck button)
-      if (blowing && player.velocityX > 0.2) player.x -= 1.1 * force * deltaSeconds;
+      if (blowing && player.velocityX > 0.2) player.shoveBy(-1.1 * force * deltaSeconds);
       if (this.state.grit) this.state.grit.style.opacity = String(Math.min(0.85, 0.6 * force));
     }
 

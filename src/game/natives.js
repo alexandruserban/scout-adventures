@@ -177,7 +177,7 @@
       lines: [
         'You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don\'t mention it.',
         'No gills, no scales... honestly, how do land-dwellers survive a light drizzle?',
-        'Protect that glass! Every hit cracks the bowl—three cracks and you\'re breathing ocean!',
+        'Protect that glass! Every hit cracks the bowl—ten cracks and you\'re breathing ocean!',
         'Trash is raining from the upper currents! Catch at least 10 pieces before they burst open across our streets!'
       ]
     },

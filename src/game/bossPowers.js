@@ -204,7 +204,7 @@
     pushPlayer(distance) {
       const { player } = this;
       if (player.isDefeated) return;
-      player.x = clamp(player.x + distance, player.minX, player.maxX);
+      player.shoveBy(clamp(player.x + distance, player.minX, player.maxX) - player.x);
     }
 
     // ------------------------------------------

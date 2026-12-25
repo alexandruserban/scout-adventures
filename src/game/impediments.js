@@ -45,7 +45,7 @@
     bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
     quakes: {
       label: 'Earthquakes (the hammer robot pounds the ground)',
-      settings: { interval: [7, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers if on the ground'] },
+      settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers if on the ground'] },
       // Shown on the level's start card instead of the world's trap warning
       hint: 'A hammer robot is shaking the moon. When it rumbles, jump before the blow lands!'
     },
@@ -73,6 +73,8 @@
   const HAMMER_FALL_SECONDS = 0.12;
   const HAMMER_DOWN_SECONDS = 0.6;
   const HAMMER_HEAVE_SECONDS = 1.4;
+  /** A blow that catches him on the ground knocks him back about this far. */
+  const QUAKE_KNOCKBACK = 1;
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['quakes', 'gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
@@ -651,6 +653,11 @@
       const surface = player.groundSurface;
       if (player.isGrounded && surface && surface.isGround && player.stumble(entry.stumble)) {
         this.c.say('WHOA!', player.x, player.y + 2.2, '#ff5a5a');
+        // Thrown back a step, though never off an edge into a pit (a shove fades at 0.08 a second)
+        const back = player.x - player.facing * (QUAKE_KNOCKBACK + 0.4);
+        if (this.c.world.terrain.floorBelow(back, player.y + 0.3) >= player.y - 0.1) {
+          this.shove = -player.facing * QUAKE_KNOCKBACK * -Math.log(0.08);
+        }
       }
     }
 

@@ -5436,7 +5436,7 @@
           {"x":281.356,"y":6.924}
         ],
         "storyStart": ["Bloob... No air—freezing water rushing straight up my nose—bloo-bloo—"],
-        "storyEnd": ["Good news: I finally got that bath. Bad news: it lasted half an hour inside a cracking fishbowl while I caught soggy tin cans and fought a jet-propelled squid. I feel sparkling clean and deeply polluted at the same time. Next dome, please: normal air, solid ground, mild weather. I'm begging."],
+        "storyEnd": ["Good news: I finally got that bath. Bad news: it lasted half an hour inside a stuffy fishbowl while I caught soggy tin cans and fought a jet-propelled squid. I feel sparkling clean and deeply polluted at the same time. Next dome, please: normal air, solid ground, mild weather. I'm begging."],
         "speech": {"arrival":["Scott (gasping inside his glass bowl): Oh, thank Bob, oxygen! Wait—why does my breath taste like salty mackerel?!"]},
         "look": {"helmet":"bubble"},
         "impediments": [

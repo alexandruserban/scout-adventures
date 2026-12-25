@@ -6,8 +6,7 @@
  *   - skin:   his skin tone (every frame of him is recoloured)
  *   - cold:   a runny nose, and a chance (`sneeze`, in percent, 20 if left out) that swinging the
  *             sword makes him sneeze instead: he's blown a step backwards and doesn't attack
- *   - helmet: 'space' (a glass fishbowl over his head) or 'bubble' (the Tidefolk's air bowl, which
- *             shows its cracks, see Forest.Impediments underwater)
+ *   - helmet: 'space' (a glass fishbowl over his head) or 'bubble' (the Tidefolk's air bowl)
  *   - kisses: lipstick marks on his face: true (all level long) or 'quest' (once the quest is done)
  */
 (function (Forest) {
@@ -46,8 +45,8 @@
     return found;
   }
 
-  /** A glass bowl over his head: clear for space, sea-blue for the Tidefolk's, with `cracks` (0-3) in it. */
-  function paintBowl(kind, cracks) {
+  /** A glass bowl over his head: clear for space, sea-blue for the Tidefolk's. */
+  function paintBowl(kind) {
     const size = 20;
     const canvas = document.createElement('canvas');
     canvas.width = size;
@@ -70,15 +69,6 @@
     [[5, 5], [6, 4], [5, 6], [7, 4]].forEach(([x, y]) => context.fillRect(x, y, 1, 1));
     context.fillStyle = kind === 'bubble' ? '#3a7a9a' : '#8a96a8';
     context.fillRect(3, 17, 14, 2);
-    if (cracks > 0) {
-      context.fillStyle = 'rgba(255,255,255,0.95)';
-      const lines = [
-        [[13, 3], [12, 5], [14, 6], [13, 8]],
-        [[4, 10], [6, 11], [5, 13], [7, 14]],
-        [[15, 11], [13, 12], [14, 14], [12, 15]]
-      ];
-      lines.slice(0, cracks).forEach(points => points.forEach(([x, y]) => context.fillRect(x, y, 1, 1)));
-    }
     return canvas;
   }
 
@@ -136,9 +126,8 @@
       this.shove = 0;
       this.setSkin(this.look.skin || null);
       if (HELMETS.includes(this.look.helmet)) {
-        this.bowlSprites = [0, 1, 2, 3].map(cracks => createSprite(paintBowl(this.look.helmet, cracks)));
-        this.meshes.helmet = this.addMesh(this.bowlSprites[0], UNITS_PER_PIXEL * 1.05);
-        this.bowlCracks = 0;
+        this.bowlSprite = createSprite(paintBowl(this.look.helmet));
+        this.meshes.helmet = this.addMesh(this.bowlSprite, UNITS_PER_PIXEL * 1.05);
       }
       if (this.look.cold) {
         this.dripSprite = createSprite(paintDrip());
@@ -160,10 +149,10 @@
     clearMeshes() {
       Object.values(this.meshes).forEach(mesh => removeMesh(this.scene, mesh, { disposeGeometry: true }));
       this.meshes = {};
-      [this.dripSprite, this.kissSprite, ...(this.bowlSprites || [])].forEach(sprite => { if (sprite) sprite.texture.dispose(); });
+      [this.dripSprite, this.kissSprite, this.bowlSprite].forEach(sprite => { if (sprite) sprite.texture.dispose(); });
       this.dripSprite = null;
       this.kissSprite = null;
-      this.bowlSprites = null;
+      this.bowlSprite = null;
     }
 
     /** Recolour every picture of him to this skin tone (null: his own). */
@@ -226,7 +215,7 @@
     }
 
     /** Keep his helmet, drip and kisses on his head, and carry out a sneeze. */
-    update(deltaSeconds, player, { bowlCracks = 0 } = {}) {
+    update(deltaSeconds, player) {
       this.time += deltaSeconds;
       if (this.shove) {
         player.shoveBy(this.shove * deltaSeconds);
@@ -253,12 +242,6 @@
       if (helmet) {
         helmet.visible = visible;
         place(helmet, headX, headY);
-        const cracks = this.look.helmet === 'bubble' ? Math.ceil(bowlCracks * 3) : 0;
-        if (cracks !== this.bowlCracks && this.bowlSprites) {
-          this.bowlCracks = cracks;
-          helmet.material.map = this.bowlSprites[cracks].texture;
-          helmet.material.needsUpdate = true;
-        }
       }
       if (drip) {
         drip.visible = visible;

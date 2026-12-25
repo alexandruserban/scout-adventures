@@ -31,7 +31,7 @@
     lowGravity: { label: 'Low gravity', settings: { gravity: [0.55, 0.05, 'share of normal gravity'] } },
     fireballs: { label: 'Fireball rain', settings: { interval: [2.6, 0.1, 'seconds between fireballs'] } },
     asteroids: { label: 'Asteroid rain', settings: { interval: [2.2, 0.1, 'seconds between asteroids'] } },
-    underwater: { label: 'Underwater + cracking air bowl', settings: { cracks: [10, 1, 'hits until it leaks'], seconds: [45, 5, 'air once it leaks'] } },
+    underwater: { label: 'Underwater + air bubbles', settings: { seconds: [30, 5, 'seconds of air in a full tank'], bubble: [10, 1, 'seconds of air per bubble'], every: [4, 0.5, 'seconds between bubbles'] } },
     airTimer: { label: 'Air runs out', settings: { seconds: [300, 10, 'seconds of air'], heartEvery: [60, 5, 'then a heart lost every N seconds'] } },
     hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'] } },
     glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'] } },
@@ -50,17 +50,39 @@
   const HEADWIND_BLAST_SECONDS = 4.5;
   const HEADWIND_LULL_SECONDS = 4;
 
+  /**
+   * Underwater air: big bubbles rise from the floor near him, this far off, this fast, and pop after
+   * this long. Out of air, he loses a heart every AIR_HEART_SECONDS.
+   */
+  const BUBBLE_DISTANCE = [1.5, 5];
+  const BUBBLE_RISE_SPEED = 0.6;
+  const BUBBLE_LIFE_SECONDS = 7;
+  const AIR_HEART_SECONDS = 8;
+
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
   /** These can stay on in the boss fight too (`inArena`, ticked in the level editor); the rest stop there. */
   const ARENA_KEEPABLE = ['heat'];
 
-  /** The helmet's crack meter: a cell per hit it takes, filling up until it leaks. */
-  function crackMeter({ label, cells, filled }) {
-    const full = Math.min(cells, filled);
-    const level = full >= cells ? 'leaking' : full >= cells * 0.6 ? 'bad' : '';
-    const boxes = Array.from({ length: cells }, (_, i) => (i < full ? '<s class="on"></s>' : '<s></s>')).join('');
-    return `<div class="meter cracks ${level}"><span>${label}</span><em>${boxes}</em><i>${full}/${cells}</i></div>`;
+  /** A big pixel bubble of air. */
+  function paintAirBubble() {
+    const size = 12;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    const center = (size - 1) / 2;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const distance = Math.hypot(x - center, y - center);
+        if (distance > 5.8) continue;
+        context.fillStyle = distance > 4.4 ? '#e6faff' : 'rgba(150,220,255,0.45)';
+        context.fillRect(x, y, 1, 1);
+      }
+    }
+    context.fillStyle = '#ffffff';
+    [[3, 3], [4, 3], [3, 4]].forEach(([x, y]) => context.fillRect(x, y, 1, 1));
+    return canvas;
   }
 
   /** An impediment with every setting filled in. */
@@ -174,10 +196,10 @@
           s.sinkSeconds = 0;
           break;
         case 'underwater':
-          s.cracks = 0;
-          s.leaking = false;
           s.air = entry.seconds;
           s.bubbleTimer = 0;
+          s.bubbles = [];
+          s.airBubbleTimer = 1.5;
           break;
         case 'airTimer':
           s.air = entry.seconds;
@@ -272,6 +294,10 @@
         case 'spotlights':
           (s.spots || []).forEach(spot => { this.dropMesh(spot.mesh); this.dropMesh(spot.beam); });
           s.spots = [];
+          break;
+        case 'underwater':
+          (s.bubbles || []).forEach(bubble => this.dropMesh(bubble.mesh));
+          s.bubbles = [];
           break;
         case 'spatula':
           (s.spatulas || []).forEach(spatula => this.dropMesh(spatula.mesh));
@@ -587,16 +613,65 @@
       Sfx.skyWhistle();
     }
 
-    /** Underwater: slow and floaty, with bubbles; the bowl cracks with every hit and then leaks. */
+    /** Underwater: slow and floaty, and his air runs out unless he keeps catching the big bubbles. */
     update_underwater(entry, deltaSeconds, player, { active }) {
       const s = this.state;
+      if (!active) return;
       s.bubbleTimer -= deltaSeconds;
-      if (s.bubbleTimer <= 0 && active) {
+      if (s.bubbleTimer <= 0) {
         s.bubbleTimer = randomBetween(0.3, 0.9);
         this.c.particles.burst(player.x + player.facing * 0.2, player.y + player.height * 0.95, 1, '#bfeaff', 0.3, 1.2);
       }
-      if (!s.leaking) return;
-      this.loseAir(entry, deltaSeconds, player, { heartEvery: 20 });
+      s.airBubbleTimer -= deltaSeconds;
+      if (s.airBubbleTimer <= 0) {
+        s.airBubbleTimer = entry.every * randomBetween(0.8, 1.2);
+        this.releaseBubble(player);
+      }
+      this.updateBubbles(entry, deltaSeconds, player);
+      const wasLow = s.air <= entry.seconds * 0.25;
+      this.loseAir(entry, deltaSeconds, player, { heartEvery: AIR_HEART_SECONDS });
+      if (!wasLow && s.air > 0 && s.air <= entry.seconds * 0.25) this.c.say('LOW AIR!', player.x, player.y + 2.2, '#ff5a5a');
+    }
+
+    /** A bubble of air comes up from the floor near him, mostly on the side he's facing. */
+    releaseBubble(player) {
+      const s = this.state;
+      const side = Math.random() < 0.75 ? player.facing : -player.facing;
+      const x = player.x + side * randomBetween(...BUBBLE_DISTANCE);
+      const floor = this.c.world.terrain.floorBelow(x, player.y + 4);
+      // (Over a pit, or a long way down, it comes by at his own height so he can still reach it)
+      const y = (Number.isFinite(floor) ? Math.max(floor, player.y - 1) : player.y - 0.5) + 0.5;
+      this.airBubbleCanvas = this.airBubbleCanvas || paintAirBubble();
+      const mesh = this.addCanvasMesh(this.airBubbleCanvas, 1.25, 0.42);
+      mesh.position.set(x, y, 0.42);
+      s.bubbles.push({ x, y, age: 0, phase: Math.random() * 6, mesh });
+      if (!s.toldAboutBubbles) {
+        s.toldAboutBubbles = true;
+        this.c.say('CATCH THE BUBBLES FOR AIR!', player.x, player.y + 2.6, '#bfeaff');
+      }
+    }
+
+    updateBubbles(entry, deltaSeconds, player) {
+      const s = this.state;
+      const bodyY = player.y + player.height / 2;
+      for (let i = s.bubbles.length - 1; i >= 0; i--) {
+        const bubble = s.bubbles[i];
+        bubble.age += deltaSeconds;
+        bubble.y += BUBBLE_RISE_SPEED * deltaSeconds;
+        const x = bubble.x + Math.sin(this.time * 2.4 + bubble.phase) * 0.12;
+        bubble.mesh.position.set(x, bubble.y, bubble.mesh.position.z);
+        const caught = Math.abs(x - player.x) < 0.65 && Math.abs(bubble.y - bodyY) < 0.95;
+        if (!caught && bubble.age < BUBBLE_LIFE_SECONDS) continue;
+        this.c.particles.burst(x, bubble.y, caught ? 14 : 5, '#bfeaff', caught ? 1.2 : 0.6, 0.5);
+        if (caught) {
+          const gained = Math.round(Math.min(entry.seconds - s.air, entry.bubble));
+          s.air = Math.min(entry.seconds, s.air + entry.bubble);
+          if (gained > 0) this.c.say(`+${gained}s AIR`, player.x, player.y + 2.2, '#9ad0ff');
+          Sfx.coin();
+        }
+        this.dropMesh(bubble.mesh);
+        s.bubbles.splice(i, 1);
+      }
     }
 
     update_airTimer(entry, deltaSeconds, player, { inArena, active }) {
@@ -621,24 +696,6 @@
         s.heartTimer = heartEvery;
         player.takeDamage(1, player.x - player.facing);
       }
-    }
-
-    /** He was hurt: underwater, his bowl cracks (and leaks after enough cracks). */
-    onPlayerHurt(player) {
-      const entry = this.get('underwater');
-      if (!entry || this.state.leaking) return;
-      this.state.cracks++;
-      this.c.say(`CRACK! (${this.state.cracks}/${entry.cracks})`, player.x, player.y + 2.2, '#bfeaff');
-      if (this.state.cracks >= entry.cracks) {
-        this.state.leaking = true;
-        this.c.say('THE BOWL IS LEAKING!', player.x, player.y + 2.6, '#ff5a5a');
-      }
-    }
-
-    /** How cracked the air bowl is (0 to 1), for how it's drawn. */
-    get bowlCracks() {
-      const entry = this.get('underwater');
-      return entry ? Math.min(1, this.state.cracks / Math.max(1, entry.cracks)) : 0;
     }
 
     update_hallucination(entry) {
@@ -945,16 +1002,14 @@
     }
 
     // ==========================================
-    // The meters on screen (heat, helmet cracks, air)
+    // The meters on screen (heat, air)
     // ==========================================
     updateMeters(player) {
       const s = this.state;
       const rows = [];
       if (this.get('heat') && s.heat > 0.02) rows.push({ label: '🔥', value: s.heat, color: s.heat >= 1 ? '#ff4a2a' : '#ffb347' });
-      const bowl = this.get('underwater');
-      if (bowl) rows.push({ label: 'HELMET', cells: Math.max(1, Math.round(bowl.cracks)), filled: s.cracks });
-      const air = this.get('airTimer') || (this.get('underwater') && s.leaking ? this.get('underwater') : null);
-      if (air) rows.push({ label: '🫧', value: s.air / air.seconds, color: s.air > air.seconds * 0.25 ? '#9ad0ff' : '#ff5a5a', text: `${Math.ceil(s.air)}s` });
+      const air = this.get('airTimer') || this.get('underwater');
+      if (air) rows.push({ label: air.kind === 'underwater' ? 'AIR' : '🫧', value: s.air / air.seconds, color: s.air > air.seconds * 0.25 ? '#9ad0ff' : '#ff5a5a', text: `${Math.ceil(s.air)}s` });
       if (!rows.length) {
         if (this.meterElement) this.meterElement.hidden = true;
         return;
@@ -965,7 +1020,7 @@
         document.body.append(this.meterElement);
       }
       this.meterElement.hidden = false;
-      const html = rows.map(row => row.cells ? crackMeter(row) : `<div class="meter"><span>${row.label}</span><b style="width:${Math.round(clamp(row.value, 0, 1) * 110)}px;background:${row.color}"></b>${row.text ? `<i>${row.text}</i>` : ''}</div>`).join('');
+      const html = rows.map(row => `<div class="meter"><span>${row.label}</span><b style="width:${Math.round(clamp(row.value, 0, 1) * 110)}px;background:${row.color}"></b>${row.text ? `<i>${row.text}</i>` : ''}</div>`).join('');
       if (html !== this.lastMeters) {
         this.lastMeters = html;
         this.meterElement.innerHTML = html;

@@ -346,9 +346,6 @@
 
   const player = new Forest.Player(world, {
     onHealthChanged: hp => {
-      // Hurt: underwater, his air bowl cracks (see Forest.Impediments)
-      if (impediments && hp < lastKnownHp) impediments.onPlayerHurt(player);
-      lastKnownHp = hp;
       refreshHealth();
     },
     onDefeated: showGameOver,
@@ -371,7 +368,6 @@
   let quests = null;
   let impediments = null;
   /** His health as last seen (to notice him being hurt). */
-  let lastKnownHp = 0;
   /** Story moments already played in this level (each speech once), and the last native a quest counted. */
   let storyMoments = {};
   let lastQuestNative = null;
@@ -689,7 +685,6 @@
     player.setBounds(leftEdge === 0 ? 0 : leftEdge + 0.4, level.arena.end);
     cameraController.setBounds(leftEdge, level.arena.end);
     cameraController.snapTo(player);
-    lastKnownHp = player.hp;
     refreshHealth();
   }
 
@@ -847,7 +842,7 @@
         background.setWind(world.levelPhysics.windSpeed);
       }
     }
-    heroLook.update(deltaSeconds, player, { bowlCracks: impediments ? impediments.bowlCracks : 0 });
+    heroLook.update(deltaSeconds, player);
     speech.update(deltaSeconds);
     if (!isTraining) checkGoingBack(deltaSeconds);
   }

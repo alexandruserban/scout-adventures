@@ -1923,7 +1923,7 @@
       questPanel.append(field('· sneeze chance %', numberInput(look.sneeze ?? 20, value => setLook('sneeze', value === 20 ? null : Math.max(0, Math.min(100, Math.round(value)))), 5)));
     }
     const helmet = document.createElement('select');
-    [['', 'none'], ['space', 'space fishbowl'], ['bubble', 'air bowl (cracks under water)']].forEach(([id, label]) => helmet.add(new Option(label, id)));
+    [['', 'none'], ['space', 'space fishbowl'], ['bubble', 'air bowl (under water)']].forEach(([id, label]) => helmet.add(new Option(label, id)));
     helmet.value = look.helmet || '';
     helmet.addEventListener('change', () => edit(() => setLook('helmet', helmet.value)));
     questPanel.append(field('helmet', helmet));

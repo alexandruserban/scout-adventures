@@ -45,9 +45,9 @@
     bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
     quakes: {
       label: 'Earthquakes (the hammer robot pounds the ground)',
-      settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers if on the ground'] },
+      settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers when on his feet'] },
       // Shown on the level's start card instead of the world's trap warning
-      hint: 'A hammer robot is shaking the moon. When it rumbles, jump before the blow lands!'
+      hint: 'A hammer robot is shaking the moon. When it rumbles, brace: each blow throws you back!'
     },
     calm: { label: 'Just no world hazard (any impediment turns off its own wind / bombs)', settings: {} }
   };
@@ -73,7 +73,7 @@
   const HAMMER_FALL_SECONDS = 0.12;
   const HAMMER_DOWN_SECONDS = 0.6;
   const HAMMER_HEAVE_SECONDS = 1.4;
-  /** A blow that catches him on the ground knocks him back about this far. */
+  /** A hammer blow knocks him back about this far, wherever he is. */
   const QUAKE_KNOCKBACK = 1;
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
@@ -622,8 +622,9 @@
     }
 
     /**
-     * The hammer robot's earthquakes: a rumble to warn him, then the blow shakes the world, and if
-     * he's standing on the ground he staggers (in the air or up on a ledge he's safe).
+     * The hammer robot's earthquakes: a rumble to warn him, then the blow shakes the world and
+     * knocks him back, whether he's on the ground, up on a ledge or in the air. On his feet he
+     * staggers too (not on a crumbling ledge, which would drop away under him).
      */
     update_quakes(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
@@ -650,15 +651,22 @@
         const floor = this.c.world.terrain.floorBelow(x, player.y + 1);
         if (Number.isFinite(floor)) this.c.particles.burst(x, floor + 0.1, 4, '#c8c4bc', 1, 0.6);
       }
+      this.quakeKnockback(entry, player);
+    }
+
+    quakeKnockback(entry, player) {
       const surface = player.groundSurface;
-      if (player.isGrounded && surface && surface.isGround && player.stumble(entry.stumble)) {
-        this.c.say('WHOA!', player.x, player.y + 2.2, '#ff5a5a');
-        // Thrown back a step, though never off an edge into a pit (a shove fades at 0.08 a second)
-        const back = player.x - player.facing * (QUAKE_KNOCKBACK + 0.4);
-        if (this.c.world.terrain.floorBelow(back, player.y + 0.3) >= player.y - 0.1) {
-          this.shove = -player.facing * QUAKE_KNOCKBACK * -Math.log(0.08);
-        }
+      const onFeet = player.isGrounded && surface;
+      let distance = QUAKE_KNOCKBACK;
+      if (onFeet) {
+        if (!surface.isCrumbly) player.stumble(entry.stumble);
+        // From his feet he's never thrown into a pit: only as far as there's something under him
+        const floor = x => this.c.world.terrain.floorBelow(x, player.y + 0.3);
+        while (distance > 0 && !Number.isFinite(floor(player.x - player.facing * (distance + 0.3)))) distance -= 0.1;
       }
+      this.c.say('WHOA!', player.x, player.y + 2.2, '#ff5a5a');
+      // (A shove fades at 0.08 a second: this speed carries him `distance` in all)
+      if (distance > 0) this.shove = -player.facing * distance * -Math.log(0.08);
     }
 
     /** How high the robot holds its hammer (0 to 1, see Forest.Quests.setHammer). */

@@ -43,6 +43,12 @@
     spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
     caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
     bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
+    quakes: {
+      label: 'Earthquakes (the hammer robot pounds the ground)',
+      settings: { interval: [7, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers if on the ground'] },
+      // Shown on the level's start card instead of the world's trap warning
+      hint: 'A hammer robot is shaking the moon. When it rumbles, jump before the blow lands!'
+    },
     calm: { label: 'Just no world hazard (any impediment turns off its own wind / bombs)', settings: {} }
   };
 
@@ -59,8 +65,12 @@
   const BUBBLE_LIFE_SECONDS = 7;
   const AIR_HEART_SECONDS = 8;
 
+  /** An earthquake rumbles this long before the hammer lands, and the hammer stays down this long. */
+  const QUAKE_WARNING_SECONDS = 1.1;
+  const HAMMER_DOWN_SECONDS = 0.6;
+
   /** Kinds that can stop once the quest is done (a tick in the editor). */
-  const STOPPABLE = ['gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
+  const STOPPABLE = ['quakes', 'gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
   /** These can stay on in the boss fight too (`inArena`, ticked in the level editor); the rest stop there. */
   const ARENA_KEEPABLE = ['heat'];
 
@@ -118,6 +128,7 @@
      * @param {object} c.particles
      * @param {object} c.effects
      * @param {function(string, number, number, string=)} c.say floating text
+     * @param {function(number, number)} c.shake shake the screen (magnitude, seconds)
      * @param {function(number)} c.spawnGhost a ghost copy of the boy's foes drops in near x
      * @param {function(): (string|null)} c.steal a robot bird takes something; returns what (or null)
      * @param {function(string)} c.giveBack and he gets it back
@@ -230,6 +241,10 @@
           s.spotTimer = entry.interval / 2;
           s.spots = [];
           break;
+        case 'quakes':
+          s.quakeTimer = entry.interval;
+          s.hammerDown = 0;
+          break;
         case 'spatula':
           s.spatulaTimer = entry.interval;
           s.spatulas = [];
@@ -298,6 +313,9 @@
         case 'underwater':
           (s.bubbles || []).forEach(bubble => this.dropMesh(bubble.mesh));
           s.bubbles = [];
+          break;
+        case 'quakes':
+          s.hammerDown = 0;
           break;
         case 'spatula':
           (s.spatulas || []).forEach(spatula => this.dropMesh(spatula.mesh));
@@ -597,6 +615,46 @@
 
     update_asteroids(entry, deltaSeconds, player, where) {
       this.rain(entry, deltaSeconds, player, where, 'asteroidsTimer', { trail: ['#d8d0c8', '#9a948c', '#6a645c'], tint: 0xb0a898 });
+    }
+
+    /**
+     * The hammer robot's earthquakes: a rumble to warn him, then the blow shakes the world, and if
+     * he's standing on the ground he staggers (in the air or up on a ledge he's safe).
+     */
+    update_quakes(entry, deltaSeconds, player, { inArena, active }) {
+      const s = this.state;
+      s.hammerDown = Math.max(0, s.hammerDown - deltaSeconds);
+      if (!active || inArena) return;
+      s.quakeTimer -= deltaSeconds;
+      if (s.quakeTimer <= QUAKE_WARNING_SECONDS) {
+        if (!s.quakeWarned) {
+          s.quakeWarned = true;
+          this.c.say('RUMBLE...', player.x, player.y + 2.4, '#ffd84a');
+          Sfx.crumble();
+        }
+        this.c.shake(0.05, 0.1);
+      }
+      if (s.quakeTimer > 0) return;
+      s.quakeTimer = entry.interval * randomBetween(0.85, 1.15);
+      s.quakeWarned = false;
+      s.hammerDown = HAMMER_DOWN_SECONDS;
+      this.c.shake(0.35, 0.8);
+      Sfx.slamImpact();
+      // Dust jumps off the ground all around him
+      for (let offset = -8; offset <= 9; offset += 1.4) {
+        const x = player.x + offset + randomBetween(-0.5, 0.5);
+        const floor = this.c.world.terrain.floorBelow(x, player.y + 1);
+        if (Number.isFinite(floor)) this.c.particles.burst(x, floor + 0.1, 4, '#c8c4bc', 1, 0.6);
+      }
+      const surface = player.groundSurface;
+      if (player.isGrounded && surface && surface.isGround && player.stumble(entry.stumble)) {
+        this.c.say('WHOA!', player.x, player.y + 2.2, '#ff5a5a');
+      }
+    }
+
+    /** The hammer is on the ground (for the robot's picture, see Forest.Quests.setStriking). */
+    get isHammerDown() {
+      return this.state.hammerDown > 0;
     }
 
     /** Fireballs or asteroids raining down near him, with a mark where each one lands. */

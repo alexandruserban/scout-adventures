@@ -571,6 +571,15 @@
       return true;
     }
 
+    /** The ground jolts under him (an earthquake): he staggers on the spot for `seconds`. */
+    stumble(seconds) {
+      if (this.isDefeated || this.isIncapacitated || !this.isGrounded) return false;
+      this.enterState(PlayerState.SLIP, seconds);
+      this.velocityX = 0;
+      this.showFrame(this.sprites.hitStagger);
+      return true;
+    }
+
     /** Pushed by something other than his own walking (a sneeze, wind, a blast): walls still stop him. */
     shoveBy(distance) {
       const fromX = this.x;

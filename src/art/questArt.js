@@ -223,20 +223,31 @@
       ]
     },
     machine: {
-      name: 'Asteroid machine', plural: 'Machines stopped', icon: '☄', use: 'hit',
-      palette: { k: '#14141c', m: '#6a6a7a', l: '#a8a8b8', r: '#ff3b3b', y: '#ffd84a', g: '#3a3a48' },
+      name: 'Hammer robot', plural: 'Robots stopped', icon: '🔨', use: 'hit',
+      // It stands still (no bobbing), drawn big; `down` is its picture as the hammer lands
+      scale: 2.3, still: true, down: 'machineDown',
+      palette: { k: '#14141c', m: '#6a6a7a', l: '#a8a8b8', r: '#ff3b3b', y: '#ffd84a', h: '#4a4a5c', w: '#a8703a' },
       rows: [
-        '.....kk.....',
-        '....kllk....',
-        '...kmllmk...',
-        '..kkkkkkkk..',
-        '.kmmmmmmmmk.',
-        '.kmryrmyrmk.',
-        '.kmmmmmmmmk.',
-        '.kmggggggmk.',
-        '.kmgllllgmk.',
-        '.kmggggggmk.',
-        'kkkkkkkkkkkk'
+        '............kkkkkkkkk...',
+        '...........khhhhhhhhhk..',
+        '...........khllhhhhhhk..',
+        '...........khhhhhhhhhk..',
+        '............kkkkwkkkk...',
+        '...............kwk......',
+        '....kkkkkk.....kwk......',
+        '...kllllllk....kwk......',
+        '...klrrllrk...kmmk......',
+        '...kllllllk..kmmk.......',
+        '....kkkkkk..kmmk........',
+        '..kkmmmmmmkkmmk.........',
+        '..kmmmyymmmmmk..........',
+        '..kmkmyymmkkk...........',
+        '..kmkmmmmmk.............',
+        '..kk.kkkkk..............',
+        '.....kmk.kmk............',
+        '.....kmk.kmk............',
+        '....kmmk.kmmk...........',
+        '....kkkk.kkkk...........'
       ]
     },
     fan: {
@@ -274,6 +285,32 @@
 
   /** Things that aren't quest items but belong with them. */
   const EXTRAS = {
+    // The hammer robot with its hammer on the ground (see ITEMS.machine)
+    machineDown: {
+      palette: { k: '#14141c', m: '#6a6a7a', l: '#a8a8b8', r: '#ff3b3b', y: '#ffd84a', h: '#4a4a5c', w: '#a8703a' },
+      rows: [
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+        '....kkkkkk..............',
+        '...kllllllk.............',
+        '...klrrllrk.............',
+        '...kllllllk.............',
+        '....kkkkkk..............',
+        '..kkmmmmmmkk............',
+        '..kmmmyymmmmkk..........',
+        '..kmkmyymmkmmmkk........',
+        '..kmkmmmmmk.kkmwkkkkkkk.',
+        '..kk.kkkkk....kwkhhhhhk.',
+        '.....kmk.kmk...kkhllhhk.',
+        '.....kmk.kmk....khhhhhk.',
+        '....kmmk.kmmk...khhhhhk.',
+        '....kkkk.kkkk...kkkkkkk.'
+      ]
+    },
     // The rest of the garbage raining on Techno-Atlantis (see ITEMS.garbage.variants)
     junkCan: {
       palette: { k: '#1a1a1a', s: '#c8ccd0', r: '#d8362a', w: '#ffffff', d: '#8a1a14' },

@@ -651,7 +651,8 @@
       scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
       world, particles, effects, player,
       say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
-      spawnGhost, steal: stealFromBoy, giveBack: giveBackToBoy
+      spawnGhost, steal: stealFromBoy, giveBack: giveBackToBoy,
+      shake: (magnitude, seconds) => cameraController.shake(magnitude, seconds)
     });
     heroLook.apply(isTraining ? null : level.look);
     background.setTheme(level.theme);
@@ -837,6 +838,7 @@
     if (quests) quests.update(deltaSeconds, player, { inArena });
     if (impediments && !isTraining) {
       impediments.update(deltaSeconds, player, { inArena });
+      if (quests) quests.setStriking(impediments.isHammerDown);
       if (impediments.controlsWind) {
         ambientLeaves.setWind(world.levelPhysics.windSpeed);
         background.setWind(world.levelPhysics.windSpeed);
@@ -880,6 +882,9 @@
       // A campaign level's own text from the level editor, if it has some
       custom: isCampaign && campaignLevels[index] ? campaignLevels[index].storyStart : null
     });
+    // An impediment with a warning of its own (the hammer robot) takes the place of the trap's
+    const levelImpediments = (isCampaign && campaignLevels[index] && campaignLevels[index].impediments) || [];
+    const warning = levelImpediments.map(entry => (Forest.Impediments.KINDS[entry.kind] || {}).hint).find(Boolean) || worldTheme.trapHint;
     loadBehindScreen({
       icon: worldTheme.icon,
       heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
@@ -890,7 +895,7 @@
       // Every world warns about its own trap
       note: isRevisit
         ? 'This dome is already free: a dry run. Monsters and coins are here, but nothing counts. The portal waits where the guardian fell.'
-        : [note, worldTheme.trapHint ? `⚠ ${worldTheme.trapHint}` : ''].filter(Boolean).join('<br>'),
+        : [note, warning ? `⚠ ${warning}` : ''].filter(Boolean).join('<br>'),
       minSeconds: course || isRevisit ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed

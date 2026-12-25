@@ -202,7 +202,23 @@
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * (art.scale || 1));
       mesh.position.set(x, y, ITEM_Z);
       this.scene.add(mesh);
-      return { key, use: art.use, mesh, sprite, x, y, baseY: y, phase: index * 0.7, taken: false, hidden: false, glows: Boolean(art.glow) };
+      // (A second picture, swapped in by setStriking)
+      const downSprite = art.down ? createSprite(Art.canvas(art.down)) : null;
+      return {
+        key, use: art.use, mesh, sprite, downSprite, scale: art.scale || 1, still: Boolean(art.still),
+        x, y, baseY: y, phase: index * 0.7, taken: false, hidden: false, glows: Boolean(art.glow)
+      };
+    }
+
+    /** The hammer robot's blow: show its hammer on the ground (or raised again). */
+    setStriking(striking) {
+      this.items.forEach(item => {
+        if (!item.downSprite) return;
+        const sprite = striking && !item.taken ? item.downSprite : item.sprite;
+        if (item.mesh.material.map === sprite.texture) return;
+        item.mesh.material.map = sprite.texture;
+        item.mesh.material.needsUpdate = true;
+      });
     }
 
     makeRunner() {
@@ -283,9 +299,9 @@
       let hits = 0;
       this.items.forEach(item => {
         if (item.use !== 'hit' || item.taken || item.hidden) return;
-        const half = (item.sprite.width * PIXEL_SCALE) / 2;
+        const half = (item.sprite.width * PIXEL_SCALE * item.scale) / 2;
         const overlaps = Math.abs(item.x - area.centerX) < area.halfWidth + half
-          && Math.abs(item.y - area.centerY) < area.halfHeight + (item.sprite.height * PIXEL_SCALE) / 2;
+          && Math.abs(item.y - area.centerY) < area.halfHeight + (item.sprite.height * PIXEL_SCALE * item.scale) / 2;
         if (!overlaps) return;
         hits++;
         this.strike(item);
@@ -318,7 +334,7 @@
           item.y = item.dropping.fromY + (item.baseY - item.dropping.fromY) * t * t;
           if (t >= 1) item.dropping = null;
         } else if (!item.taken || item.use === 'hit') {
-          item.y = item.baseY + (item.taken ? 0 : Math.sin(this.time * BOB_SPEED + item.phase) * BOB_HEIGHT);
+          item.y = item.baseY + (item.taken || item.still ? 0 : Math.sin(this.time * BOB_SPEED + item.phase) * BOB_HEIGHT);
         }
         item.mesh.position.y = item.y;
         // Glowing pieces (robot parts) pulse, so they catch the eye

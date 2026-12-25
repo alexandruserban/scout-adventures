@@ -3960,11 +3960,11 @@
         "look": {"helmet":"space"},
         "impediments": [
           {"kind":"lowGravity"},
-          {"kind":"asteroids","untilQuest":true}
+          {"kind":"quakes","untilQuest":true}
         ],
-        "quest": {"kind":"hit","item":"machine","count":1,"title":"Stop the asteroid machine"},
+        "quest": {"kind":"hit","item":"machine","count":1,"title":"Stop the hammer robot"},
         "questItems": [
-          {"x":197.779,"y":20.5}
+          {"x":197.45,"y":21.04}
         ],
         "lamps": [],
         "doors": [

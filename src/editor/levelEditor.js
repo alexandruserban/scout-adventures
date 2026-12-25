@@ -864,7 +864,9 @@
     (lv.questItems || []).forEach(spot => {
       const key = spot.item || quest.item || (quest.kind === 'rescue' ? 'kiss' : 'spice');
       const picture = Forest.QuestArt.canvas(key);
-      const h = 0.6 * state.zoom;
+      // (Big ones, like the hammer robot, at their size in the game)
+      const art = Forest.QuestArt.ITEMS[key];
+      const h = (art && art.still ? (picture.height / 16) * art.scale : 0.6) * state.zoom;
       const w = (picture.width / picture.height) * h;
       context.drawImage(picture, toScreenX(spot.x) - w / 2, toScreenY(spot.y) - h / 2, w, h);
       if (!lv.quest) text('no quest!', spot.x, spot.y + 0.5, '#ff5a5a', 'center', 10);

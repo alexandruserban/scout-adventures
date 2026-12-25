@@ -143,7 +143,7 @@
       lines: [
         'Whoa! A double-cyclops! Two eyes right next to each other! Is it painful?',
         'Follow the white rabbit, two-eyes. Don\'t ask why a moon has a rabbit—it\'s the only creature here with keys to the sky garden.',
-        'The asteroid machine went haywire! It\'s pelting our craters with space gravel!',
+        'Our digging robot went haywire! It pounds the ground with its giant hammer and the whole moon shakes!',
         'Jump gently, visitor. Up here, gravity is more of a vague rumor.'
       ]
     },

@@ -55,6 +55,14 @@
   /** These can stay on in the boss fight too (`inArena`, ticked in the level editor); the rest stop there. */
   const ARENA_KEEPABLE = ['heat'];
 
+  /** The helmet's crack meter: a cell per hit it takes, filling up until it leaks. */
+  function crackMeter({ label, cells, filled }) {
+    const full = Math.min(cells, filled);
+    const level = full >= cells ? 'leaking' : full >= cells * 0.6 ? 'bad' : '';
+    const boxes = Array.from({ length: cells }, (_, i) => (i < full ? '<s class="on"></s>' : '<s></s>')).join('');
+    return `<div class="meter cracks ${level}"><span>${label}</span><em>${boxes}</em><i>${full}/${cells}</i></div>`;
+  }
+
   /** An impediment with every setting filled in. */
   function withDefaults(entry) {
     const kind = KINDS[entry.kind];
@@ -937,12 +945,14 @@
     }
 
     // ==========================================
-    // The meters on screen (heat, air)
+    // The meters on screen (heat, helmet cracks, air)
     // ==========================================
     updateMeters(player) {
       const s = this.state;
       const rows = [];
       if (this.get('heat') && s.heat > 0.02) rows.push({ label: '🔥', value: s.heat, color: s.heat >= 1 ? '#ff4a2a' : '#ffb347' });
+      const bowl = this.get('underwater');
+      if (bowl) rows.push({ label: 'HELMET', cells: Math.max(1, Math.round(bowl.cracks)), filled: s.cracks });
       const air = this.get('airTimer') || (this.get('underwater') && s.leaking ? this.get('underwater') : null);
       if (air) rows.push({ label: '🫧', value: s.air / air.seconds, color: s.air > air.seconds * 0.25 ? '#9ad0ff' : '#ff5a5a', text: `${Math.ceil(s.air)}s` });
       if (!rows.length) {
@@ -955,7 +965,7 @@
         document.body.append(this.meterElement);
       }
       this.meterElement.hidden = false;
-      const html = rows.map(row => `<div class="meter"><span>${row.label}</span><b style="width:${Math.round(clamp(row.value, 0, 1) * 100)}%;background:${row.color}"></b>${row.text ? `<i>${row.text}</i>` : ''}</div>`).join('');
+      const html = rows.map(row => row.cells ? crackMeter(row) : `<div class="meter"><span>${row.label}</span><b style="width:${Math.round(clamp(row.value, 0, 1) * 110)}px;background:${row.color}"></b>${row.text ? `<i>${row.text}</i>` : ''}</div>`).join('');
       if (html !== this.lastMeters) {
         this.lastMeters = html;
         this.meterElement.innerHTML = html;

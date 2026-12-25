@@ -1874,13 +1874,14 @@ body.screen-noir .film-overlay {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 140px;
+  white-space: nowrap;
 }
 
 .impediment-meters .meter b {
   display: block;
   height: 8px;
-  max-width: 110px;
+  flex: none;
+  box-sizing: content-box;
   border: 2px solid #000;
   transition: width 0.2s;
 }
@@ -1889,6 +1890,26 @@ body.screen-noir .film-overlay {
   font-style: normal;
   margin-left: 4px;
 }
+
+/* The underwater helmet's crack meter: one cell per crack */
+.impediment-meters .meter em {
+  display: flex;
+  width: 110px;
+  gap: 1px;
+  padding: 1px;
+  border: 2px solid #000;
+  background: #000;
+}
+
+.impediment-meters .meter s {
+  flex: 1;
+  height: 8px;
+  background: #1d4b63;
+}
+
+.impediment-meters .meter s.on { background: #bfeaff; }
+.impediment-meters .meter.bad s.on { background: #ffb347; }
+.impediment-meters .meter.leaking s.on { background: #ff5a5a; }
 
 /* The Neon Dream's hallucinations: colours drift and the picture sways (--wobble: how much) */
 body.hallucinating #game-container canvas {

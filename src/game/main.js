@@ -1961,7 +1961,8 @@
       const isFirstTime = index === levelIndex && !interludeWatched;
       if (index === levelIndex) interludeWatched = true;
       if (isFirstTime && leadsIn(levelData)) onPick();
-      else showWorldMap({ onPick, hp, maxHp });
+      // (Watched again, the domes after it have risen already)
+      else showWorldMap({ onPick, hp, maxHp, settled: !isFirstTime });
     });
   }
 
@@ -2034,7 +2035,7 @@
    * progress is saved as it opens, so leaving the game here and continuing later comes back to the
    * map, not to the level just won. `hp` / `maxHp`: the hearts he goes on with (and is saved with).
    */
-  function showWorldMap({ onPick = advanceToNextLevel, save = true, hp = Math.min(player.hp, player.maxHp), maxHp = player.maxHp } = {}) {
+  function showWorldMap({ onPick = advanceToNextLevel, save = true, hp = Math.min(player.hp, player.maxHp), maxHp = player.maxHp, settled = false } = {}) {
     Forest.Game.setPaused(true, 'map');
     if (save && !isTestLevel && !isCampaignTest) saveRun(hp, maxHp, { atMap: true });
     const cleared = levelIndex + 1;
@@ -2042,6 +2043,7 @@
       domes: domesOf(runOrder),
       cleared,
       interludeWatched,
+      settled,
       onPick: () => {
         Forest.Game.setPaused(false, 'map');
         onPick();

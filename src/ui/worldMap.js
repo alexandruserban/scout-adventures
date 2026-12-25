@@ -51,6 +51,11 @@
   const planeOf = index => Math.min(PLANE_COUNT - 1, Math.floor(index / DOMES_PER_PLANE));
   /** How many planes can be seen once `cleared` domes are done. */
   const planesShown = cleared => REVEAL_AFTER.filter(after => cleared >= after).length;
+  /**
+   * The planes on show now. While an interlude is waiting to be watched, the domes it tells him
+   * about stay out of sight: a plane due at this point rises after it.
+   */
+  const planesOnShow = () => planesShown(pendingInterlude() >= 0 ? view.cleared - 1 : view.cleared);
 
   function isOpen() {
     return screen.style.display === 'flex';
@@ -61,7 +66,7 @@
   // ==========================================
   /** Where each visible plane and dome goes on the canvas (CSS pixels). */
   function computeLayout(width, height) {
-    const shown = planesShown(view.cleared);
+    const shown = planesOnShow();
     const slot = height / shown;
     const planes = [];
     for (let p = 0; p < shown; p++) {
@@ -594,14 +599,13 @@
    *   (a dome's `interlude: { name, icon }`) has been visited: until then the next dome is locked
    * @param {(index:number) => void} [options.onInterlude] the interlude world after dome `index` was chosen (the map has gone)
    */
-  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '', interludeWatched = false, onInterlude = null }) {
-    const shown = planesShown(cleared);
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '', interludeWatched = false, onInterlude = null, settled = false }) {
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, interludeWatched, onInterlude, selected: current >= 0 ? current : cleared, selectedInterlude: -1, revealing: revealing < shown ? revealing : -1, startedAt: performance.now(), picked: false, shake: null };
-    // Opened from the menu, a plane is just there (it rose when its story point was reached); back
-    // from an interlude world, it rose before the interlude
-    if (onBack || (interludeAfter(cleared - 1) && interludeWatched)) view.revealing = -1;
+    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, interludeWatched, onInterlude, selected: current >= 0 ? current : cleared, selectedInterlude: -1, revealing, startedAt: performance.now(), picked: false, shake: null };
+    // Opened from the menu, or back from watching an interlude again (`settled`), a plane is just
+    // there: it has risen already. One held back by an interlude isn't shown yet
+    if (onBack || settled || view.revealing >= planesOnShow()) view.revealing = -1;
     const waiting = pendingInterlude();
     if (current < 0 && waiting >= 0) selectInterlude(waiting);
     else select(view.selected);

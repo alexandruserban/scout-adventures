@@ -865,6 +865,7 @@
       const key = spot.item || quest.item || (quest.kind === 'rescue' ? 'kiss' : 'spice');
       const picture = Forest.QuestArt.canvas(key);
       // (Big ones, like the hammer robot, at their size in the game)
+      // (The robot's picture has room round it for its raised hammer)
       const art = Forest.QuestArt.ITEMS[key];
       const h = (art && art.still ? (picture.height / 16) * art.scale : 0.6) * state.zoom;
       const w = (picture.width / picture.height) * h;

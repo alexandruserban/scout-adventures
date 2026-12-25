@@ -65,9 +65,14 @@
   const BUBBLE_LIFE_SECONDS = 7;
   const AIR_HEART_SECONDS = 8;
 
-  /** An earthquake rumbles this long before the hammer lands, and the hammer stays down this long. */
+  /**
+   * An earthquake rumbles this long before the hammer lands. The blow itself takes this long to come
+   * down, the hammer stays on the ground a moment, then is heaved up again.
+   */
   const QUAKE_WARNING_SECONDS = 1.1;
+  const HAMMER_FALL_SECONDS = 0.12;
   const HAMMER_DOWN_SECONDS = 0.6;
+  const HAMMER_HEAVE_SECONDS = 1.4;
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['quakes', 'gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
@@ -243,7 +248,7 @@
           break;
         case 'quakes':
           s.quakeTimer = entry.interval;
-          s.hammerDown = 0;
+          s.sinceBlow = 99;
           break;
         case 'spatula':
           s.spatulaTimer = entry.interval;
@@ -313,9 +318,6 @@
         case 'underwater':
           (s.bubbles || []).forEach(bubble => this.dropMesh(bubble.mesh));
           s.bubbles = [];
-          break;
-        case 'quakes':
-          s.hammerDown = 0;
           break;
         case 'spatula':
           (s.spatulas || []).forEach(spatula => this.dropMesh(spatula.mesh));
@@ -623,7 +625,7 @@
      */
     update_quakes(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
-      s.hammerDown = Math.max(0, s.hammerDown - deltaSeconds);
+      s.sinceBlow += deltaSeconds;
       if (!active || inArena) return;
       s.quakeTimer -= deltaSeconds;
       if (s.quakeTimer <= QUAKE_WARNING_SECONDS) {
@@ -637,7 +639,7 @@
       if (s.quakeTimer > 0) return;
       s.quakeTimer = entry.interval * randomBetween(0.85, 1.15);
       s.quakeWarned = false;
-      s.hammerDown = HAMMER_DOWN_SECONDS;
+      s.sinceBlow = 0;
       this.c.shake(0.35, 0.8);
       Sfx.slamImpact();
       // Dust jumps off the ground all around him
@@ -652,9 +654,16 @@
       }
     }
 
-    /** The hammer is on the ground (for the robot's picture, see Forest.Quests.setStriking). */
-    get isHammerDown() {
-      return this.state.hammerDown > 0;
+    /** How high the robot holds its hammer (0 to 1, see Forest.Quests.setHammer). */
+    get hammerLift() {
+      const s = this.state;
+      const idle = Forest.RobotArt.IDLE_LIFT;
+      if (!this.has('quakes')) return idle;
+      if (s.sinceBlow < HAMMER_FALL_SECONDS) return 1 - s.sinceBlow / HAMMER_FALL_SECONDS;
+      if (s.sinceBlow < HAMMER_DOWN_SECONDS) return 0;
+      // Winding up for the next blow: all the way back
+      if (s.quakeTimer < QUAKE_WARNING_SECONDS) return idle + (1 - idle) * clamp(1 - s.quakeTimer / QUAKE_WARNING_SECONDS, 0, 1);
+      return idle * clamp((s.sinceBlow - HAMMER_DOWN_SECONDS) / HAMMER_HEAVE_SECONDS, 0, 1);
     }
 
     /** Fireballs or asteroids raining down near him, with a mark where each one lands. */

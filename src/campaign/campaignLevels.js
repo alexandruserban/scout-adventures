@@ -3964,7 +3964,7 @@
         ],
         "quest": {"kind":"hit","item":"machine","count":1,"title":"Stop the hammer robot"},
         "questItems": [
-          {"x":197.45,"y":21.04}
+          {"x":197,"y":20.91}
         ],
         "lamps": [],
         "doors": [

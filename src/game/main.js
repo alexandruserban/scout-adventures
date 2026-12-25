@@ -838,7 +838,7 @@
     if (quests) quests.update(deltaSeconds, player, { inArena });
     if (impediments && !isTraining) {
       impediments.update(deltaSeconds, player, { inArena });
-      if (quests) quests.setStriking(impediments.isHammerDown);
+      if (quests) quests.setHammer(impediments.hammerLift);
       if (impediments.controlsWind) {
         ambientLeaves.setWind(world.levelPhysics.windSpeed);
         background.setWind(world.levelPhysics.windSpeed);

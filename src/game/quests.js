@@ -198,26 +198,48 @@
     makeItem(key, x, y, index) {
       const art = Art.ITEMS[key];
       // Garbage and robot parts come in many shapes; robot parts glow and are drawn bigger
-      const sprite = createSprite(Art.pieceCanvas(key, index));
+      const robot = art.robot ? Forest.RobotArt : null;
+      const sprite = createSprite(robot ? robot.body() : Art.pieceCanvas(key, index));
       const mesh = createSpriteMesh(sprite, PIXEL_SCALE * (art.scale || 1));
+      mesh.userData.artScale = art.scale || 1;
       mesh.position.set(x, y, ITEM_Z);
       this.scene.add(mesh);
-      // (A second picture, swapped in by setStriking)
-      const downSprite = art.down ? createSprite(Art.canvas(art.down)) : null;
       return {
-        key, use: art.use, mesh, sprite, downSprite, scale: art.scale || 1, still: Boolean(art.still),
+        key, use: art.use, mesh, sprite, scale: art.scale || 1, still: Boolean(art.still), arm: robot ? this.makeArm(mesh) : null,
         x, y, baseY: y, phase: index * 0.7, taken: false, hidden: false, glows: Boolean(art.glow)
       };
     }
 
-    /** The hammer robot's blow: show its hammer on the ground (or raised again). */
-    setStriking(striking) {
+    /** The hammer robot's arm, turning about its shoulder (see Forest.RobotArt). */
+    makeArm(body) {
+      const { BODY, SHOULDER, PIVOT, IDLE_LIFT, armAngle, arm } = Forest.RobotArt;
+      const unit = PIXEL_SCALE * body.userData.artScale;
+      const sprite = createSprite(arm());
+      const mesh = createSpriteMesh(sprite, unit);
+      mesh.position.set((sprite.width / 2 - PIVOT.x) * unit, (PIVOT.y - sprite.height / 2) * unit, 0);
+      const shoulder = new THREE.Group();
+      shoulder.position.set((SHOULDER.x - BODY.width / 2) * unit, (BODY.height / 2 - SHOULDER.y) * unit, 0.005);
+      shoulder.rotation.z = armAngle(IDLE_LIFT);
+      shoulder.add(mesh);
+      body.add(shoulder);
+      return { sprite, mesh, shoulder, lift: IDLE_LIFT };
+    }
+
+    /**
+     * How high the hammer robot holds its hammer (0: on the ground, 1: raised). Stopped, its arm
+     * hangs with the hammer resting on the ground.
+     */
+    setHammer(lift) {
       this.items.forEach(item => {
-        if (!item.downSprite) return;
-        const sprite = striking && !item.taken ? item.downSprite : item.sprite;
-        if (item.mesh.material.map === sprite.texture) return;
-        item.mesh.material.map = sprite.texture;
-        item.mesh.material.needsUpdate = true;
+        if (!item.arm) return;
+        const target = item.taken ? 0 : lift;
+        // The blow lands: sparks and dust where the hammer head hits
+        if (!item.taken && item.arm.lift > 0.05 && target <= 0.05) {
+          this.particles.burst(item.x + 1.4, item.y - 1.2, 14, '#ffd84a', 1.6, 0.4);
+          this.particles.burst(item.x + 1.4, item.y - 1.25, 10, '#c8c4bc', 1.2, 0.6);
+        }
+        item.arm.lift = target;
+        item.arm.shoulder.rotation.z = Forest.RobotArt.armAngle(target);
       });
     }
 
@@ -313,6 +335,7 @@
     strike(item) {
       item.taken = true;
       item.mesh.material.color.setRGB(0.4, 0.4, 0.45);
+      if (item.arm) item.arm.mesh.material.color.setRGB(0.4, 0.4, 0.45);
       this.particles.burst(item.x, item.y, 16, '#ffeaa7', 1.4, 0.5);
       this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
       Sfx.leverFlip();
@@ -608,6 +631,11 @@
       [...this.items, ...this.falling, ...this.bags].forEach(item => {
         removeMesh(this.scene, item.mesh, { disposeGeometry: true });
         item.sprite.texture.dispose();
+        if (item.arm) {
+          item.arm.mesh.geometry.dispose();
+          item.arm.mesh.material.dispose();
+          item.arm.sprite.texture.dispose();
+        }
       });
       this.stars.forEach(({ mesh }) => removeMesh(this.scene, mesh, { disposeGeometry: true }));
       if (this.starSprite) this.starSprite.texture.dispose();

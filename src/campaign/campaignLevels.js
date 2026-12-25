@@ -3594,20 +3594,7 @@
           {"x":143.871,"width":1.514,"height":0,"period":3.302,"phase":0.176},
           {"x":191.135,"width":2.012,"height":0,"period":3.564,"phase":0.887}
         ],
-        "specialTraps": [
-          {"x":28.583,"height":0,"left":21.786,"right":30.889,"phase":0.768},
-          {"x":56.698,"height":0,"left":53.225,"right":60.129,"phase":0.407},
-          {"x":97.106,"height":0,"left":85.321,"right":100.219,"phase":0.493},
-          {"x":111.174,"height":0,"left":103.095,"right":116.78,"phase":0.725},
-          {"x":150.043,"height":0,"left":138.888,"right":152.201,"phase":0.529},
-          {"x":167.767,"height":0,"left":159.286,"right":174.348,"phase":0.991},
-          {"x":222.031,"height":0,"left":215.915,"right":231.727,"phase":0.529},
-          {"x":242.006,"height":0,"left":239.127,"right":245.423,"phase":0.958},
-          {"x":255.85,"height":0,"left":249.593,"right":324.074,"phase":0.51},
-          {"x":337.93,"height":0,"left":331.951,"right":341.167,"phase":0.313},
-          {"x":350.354,"height":0,"left":344.005,"right":355.348,"phase":0.381},
-          {"x":360.495,"height":0,"left":358.318,"right":401,"phase":0.565}
-        ],
+        "specialTraps": [],
         "eggs": [],
         "enemies": [
           {"kind":"thornback","x":23.428},

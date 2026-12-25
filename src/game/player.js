@@ -739,7 +739,7 @@
         const blend = Math.min(1, ICE_ACCELERATION * deltaSeconds);
         this.velocityX += (direction * WALK_SPEED - this.velocityX) * blend;
         this.x += this.velocityX * deltaSeconds;
-        this.advanceLoopingAnimation(this.sprites.walk, WALK_FRAME_SECONDS, deltaSeconds);
+        this.animateStride(deltaSeconds);
         return;
       }
 
@@ -757,7 +757,11 @@
 
       this.velocityX = direction * WALK_SPEED;
       this.x += this.velocityX * deltaSeconds;
-      // Leaning into a crate: hands on it (see Puzzles.pushBlocks, which sets pushSeconds)
+      this.animateStride(deltaSeconds);
+    }
+
+    /** Walking, or leaning into a crate with both hands on it (see Puzzles.pushBlocks, which sets pushSeconds). */
+    animateStride(deltaSeconds) {
       if (this.pushSeconds > 0) {
         this.pushSeconds -= deltaSeconds;
         this.advanceLoopingAnimation(this.sprites.push, PUSH_FRAME_SECONDS, deltaSeconds);

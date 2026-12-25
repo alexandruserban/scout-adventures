@@ -35,6 +35,20 @@
   /** How tall a body is for bumping into solid pieces from the side (the boy's height, about). */
   const BODY_HEIGHT = 1.4;
 
+  /** Like a moving ledge's usual way there and back (in `period`), but standing `wait` seconds at each end. */
+  function travelWithWaits(time, period, phase, wait) {
+    const cycle = period + 2 * wait;
+    const half = period / 2;
+    const eased = part => 0.5 - 0.5 * Math.cos(part * Math.PI);
+    let t = ((time + phase * cycle) % cycle + cycle) % cycle;
+    if (t < wait) return 0;
+    t -= wait;
+    if (t < half) return eased(t / half);
+    t -= half;
+    if (t < wait) return 1;
+    return 1 - eased((t - wait) / half);
+  }
+
   /** A platform's surface, from its level data. */
   function createPlatform({ x, y, width, bouncy = false, bounce = 1, move = null, crumble = false, island = false, thickness = 0, fake = false, glitch = false, shatter = false, shade = false }) {
     return {
@@ -77,7 +91,7 @@
      *   every ground segment (height above the grass line, 0 when left out). options.walkThrough: only
      *   its top is solid (to stand on); its sides and inside let the boy and monsters through
      * @param {Array<{x:number, y:number, width:number, bouncy?:boolean, crumble?:boolean,
-     *   move?:{dx?:number, dy?:number, period:number, phase?:number, rise?:number}}>} [level.platforms]
+     *   move?:{dx?:number, dy?:number, period:number, phase?:number, rise?:number, wait?:number}}>} [level.platforms]
      *   x is the left edge, y the top. Bouncy ones launch whoever lands on them; moving ones travel
      *   (dx, dy) away from their start and back again every `period` seconds (starting `phase` of
      *   the way through), or with `rise` float up through that height and pop back down
@@ -145,7 +159,7 @@
       this.updateCrumbling(deltaSeconds, player);
       this.updateFlicker(deltaSeconds);
       this.movingPlatforms.forEach(platform => {
-        const { dx = 0, dy = 0, period, phase = 0, rise } = platform.move;
+        const { dx = 0, dy = 0, period, phase = 0, rise, wait = 0 } = platform.move;
         if (rise) {
           // Floats steadily up through `rise` around its spot, then pops back to the bottom.
           // The drop isn't carried over to a rider (see justWrapped): he drops and lands on it again.
@@ -158,7 +172,9 @@
           return;
         }
         // 0 at the start of the path, 1 at the far end, easing in and out at both ends
-        const travel = 0.5 - 0.5 * Math.cos((this.elapsed / period + phase) * Math.PI * 2);
+        const travel = wait > 0
+          ? travelWithWaits(this.elapsed, period, phase, wait)
+          : 0.5 - 0.5 * Math.cos((this.elapsed / period + phase) * Math.PI * 2);
         const left = platform.start.x + dx * travel;
         const top = platform.start.y + dy * travel;
         platform.deltaX = left - platform.left;

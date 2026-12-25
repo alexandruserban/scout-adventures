@@ -796,6 +796,7 @@
       context.moveTo(toScreenX(platform.x + platform.width / 2), toScreenY(platform.y));
       context.lineTo(toScreenX(toX + platform.width / 2), toScreenY(toY));
       context.stroke();
+      if (platform.move.wait) text(`waits ${platform.move.wait}s`, platform.x + platform.width / 2, platform.y - 0.55, fill, 'center', 10);
     }
   }
 
@@ -2753,6 +2754,12 @@
         else delete item.doorHeight;
       }, 0.5)));
       fields.push(about('5 high is more than the boy can jump, even off a crate (in normal gravity: worlds where he jumps higher need taller gates).'));
+      fields.push(field('closing speed', numberInput(item.closeSpeed || Forest.Puzzles.DOOR_CLOSE_SPEED, number => {
+        const speed = Math.max(0.5, Math.min(40, Math.round(number * 10) / 10));
+        if (speed !== Forest.Puzzles.DOOR_CLOSE_SPEED) item.closeSpeed = speed;
+        else delete item.closeSpeed;
+      }, 0.5)));
+      fields.push(about(`How fast the bars come down, in tiles a second (usual: ${Forest.Puzzles.DOOR_CLOSE_SPEED}). Lower is slower: 1 takes about a second for each tile of height.`));
       fields.push(field('inverted (open until its switches are all on)', checkbox(item.invert, checked => {
         if (checked) item.invert = true;
         else delete item.invert;

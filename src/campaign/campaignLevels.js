@@ -594,7 +594,7 @@
           {"x":377.8,"y":0.7,"width":3.7,"essential":true,"arenaLedge":true,"bouncy":true},
           {"x":378.8,"y":5.6,"width":1.9,"essential":true,"arenaLedge":true},
           {"x":244.141,"y":4.931,"width":3,"essential":true},
-          {"x":260.691,"y":0.945,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":260.691,"y":0.945,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":280.141,"y":3.881,"width":5,"essential":true}
         ],
         "traps": [
@@ -1800,7 +1800,7 @@
           {"x":65.7,"y":5.5,"width":1.8,"move":{"dx":0,"dy":1.4,"period":3}},
           {"x":66.5,"y":2.6,"width":1.8,"shade":true},
           {"x":68.1,"y":4.5,"width":1.8},
-          {"x":86.206,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":86.206,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":111.156,"y":2.5,"width":1.6,"essential":true,"shade":true},
           {"x":132.656,"y":3.836,"width":3,"essential":true,"shade":true}
         ],
@@ -2385,7 +2385,7 @@
           {"x":130.7,"y":11.6,"width":1.226,"essential":true},
           {"x":138.1,"y":21.2,"width":0.974,"essential":true},
           {"x":159.534,"y":3.983,"width":5,"essential":true},
-          {"x":178.134,"y":1.047,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":178.134,"y":1.047,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":181.284,"y":5.033,"width":3,"essential":true},
           {"x":199.534,"y":5.033,"width":3,"essential":true}
         ],
@@ -3585,10 +3585,10 @@
           {"x":200.1,"y":19.5,"width":2.558,"bouncy":false,"island":true},
           {"x":143.1,"y":11.9,"width":4.025,"thickness":0.9,"island":true,"essential":true,"move":{"dx":0,"dy":5,"period":4,"phase":0}},
           {"x":138.4,"y":18.9,"width":4.025,"thickness":0.9,"island":true,"essential":true},
-          {"x":265.093,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":7.056,"period":8,"phase":0}},
+          {"x":265.093,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":7.056,"period":8,"phase":0,"wait":3}},
           {"x":268.243,"y":6.606,"width":3,"essential":true},
           {"x":282.493,"y":5.556,"width":5,"essential":true},
-          {"x":301.043,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}}
+          {"x":301.043,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}}
         ],
         "traps": [
           {"x":143.871,"width":1.514,"height":0,"period":3.302,"phase":0.176},
@@ -4586,7 +4586,7 @@
           {"x":356.345,"y":7.163,"width":1.8,"move":{"dx":0,"dy":1.4,"period":3}},
           {"x":360.344,"y":8.552,"width":1.687,"crumble":false},
           {"x":364.163,"y":8.552,"width":3.6},
-          {"x":180.352,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":180.352,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":203.802,"y":3.836,"width":4,"essential":true},
           {"x":225.802,"y":3.836,"width":3,"essential":true}
         ],
@@ -5101,7 +5101,7 @@
           {"x":181.165,"y":6.627,"width":1.8,"move":{"dx":4,"dy":0,"period":3.2}},
           {"x":189.377,"y":6.311,"width":1.8,"move":{"dx":4,"dy":0,"period":3.2}},
           {"x":197.421,"y":6.311,"width":3.6},
-          {"x":239.456,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":8.424,"period":10.667,"phase":0}},
+          {"x":239.456,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":8.424,"period":10.667,"phase":0,"wait":4}},
           {"x":242.606,"y":7.974,"width":3,"essential":true},
           {"x":262.356,"y":2.5,"width":1.6,"essential":true},
           {"x":279.856,"y":6.924,"width":5,"essential":true}
@@ -5567,7 +5567,7 @@
           {"x":49.552,"y":7.705,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":56.568,"y":7.705,"width":3.6},
           {"x":71.703,"y":3.836,"width":3,"essential":true},
-          {"x":90.253,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":90.253,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":108.203,"y":2.786,"width":9.5,"essential":true},
           {"x":110.703,"y":5.572,"width":5,"essential":true}
         ],
@@ -6085,8 +6085,8 @@
           {"x":288.673,"y":5.388,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":295.232,"y":5.388,"width":3.6},
           {"x":318.673,"y":2.5,"width":1.6,"essential":true},
-          {"x":337.723,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
-          {"x":358.773,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":337.723,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
+          {"x":358.773,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":361.923,"y":3.836,"width":3,"essential":true}
         ],
         "traps": [
@@ -7017,7 +7017,7 @@
           {"x":303.396,"y":10.494,"width":1.974,"crumble":false},
           {"x":309.042,"y":10.494,"width":3.6},
           {"x":243.523,"y":5.043,"width":5,"essential":true},
-          {"x":262.073,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":262.073,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":285.523,"y":6.093,"width":4,"essential":true}
         ],
         "traps": [
@@ -7505,7 +7505,7 @@
           {"x":259.675,"y":6.692,"width":2.15,"crumble":false},
           {"x":263.495,"y":6.628,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":269.936,"y":6.628,"width":3.6},
-          {"x":79.405,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":79.405,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":82.555,"y":3.836,"width":3,"essential":true},
           {"x":100.805,"y":3.836,"width":3,"essential":true},
           {"x":123.305,"y":2.5,"width":1.6,"essential":true}
@@ -8005,7 +8005,7 @@
           {"x":75.884,"y":6.081,"width":3.6},
           {"x":279.391,"y":3.971,"width":9.5,"essential":true},
           {"x":281.891,"y":6.757,"width":5,"essential":true},
-          {"x":301.491,"y":1.035,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":301.491,"y":1.035,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":304.641,"y":5.021,"width":3,"essential":true},
           {"x":318.891,"y":3.971,"width":5,"essential":true}
         ],
@@ -8459,7 +8459,7 @@
           {"x":44.051,"y":10.049,"width":3.6},
           {"x":82.649,"y":4.77,"width":4,"essential":true},
           {"x":106.149,"y":3.434,"width":1.6,"essential":true},
-          {"x":125.199,"y":0.784,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}}
+          {"x":125.199,"y":0.784,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}}
         ],
         "traps": [
           {"x":153.799,"width":1.82,"height":0.934,"period":2.854,"phase":0.878},
@@ -8932,7 +8932,7 @@
           {"x":86.467,"y":10.1,"width":1.616,"crumble":false},
           {"x":89.779,"y":10.1,"width":3.6},
           {"x":254.636,"y":4.801,"width":3,"essential":true},
-          {"x":273.236,"y":0.815,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":273.236,"y":0.815,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":276.386,"y":4.801,"width":3,"essential":true},
           {"x":294.636,"y":4.801,"width":3,"essential":true}
         ],
@@ -9424,7 +9424,7 @@
           {"x":317.002,"y":10.988,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":323.966,"y":10.682,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":330.555,"y":10.682,"width":3.6},
-          {"x":100.506,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":100.506,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":118.456,"y":2.786,"width":9.5,"essential":true},
           {"x":120.956,"y":5.572,"width":5,"essential":true},
           {"x":144.456,"y":2.5,"width":1.6,"essential":true}
@@ -9861,7 +9861,7 @@
           {"x":208.31,"y":9.072,"width":1.8,"move":{"dx":3.75,"dy":0,"period":3.2}},
           {"x":216.872,"y":9.072,"width":3.6,"move":{"rise":1.4,"period":4.519,"phase":0.928}},
           {"x":91.475,"y":4.682,"width":4,"essential":true},
-          {"x":111.075,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":5.132,"period":8,"phase":0}},
+          {"x":111.075,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":5.132,"period":8,"phase":0,"wait":3}},
           {"x":114.225,"y":4.682,"width":3,"essential":true},
           {"x":132.475,"y":4.682,"width":3,"essential":true}
         ],
@@ -10891,9 +10891,9 @@
           {"x":121.143,"y":8.602,"width":3.6,"move":{"dx":0,"dy":0.22,"period":0.857,"phase":0.5}},
           {"x":370.4,"y":4.6,"width":2.49,"essential":true,"arenaLedge":true},
           {"x":381.1,"y":6.5,"width":2.49,"essential":true,"arenaLedge":true},
-          {"x":140.599,"y":1.101,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0}},
+          {"x":140.599,"y":1.101,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":143.749,"y":5.087,"width":3,"essential":true},
-          {"x":159.549,"y":1.101,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0}},
+          {"x":159.549,"y":1.101,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":182.999,"y":5.087,"width":4,"essential":true}
         ],
         "traps": [],

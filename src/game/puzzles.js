@@ -56,6 +56,8 @@
   const PUSH_SPEED = 2.4;
   /** He's pushing when his front is this close to the crate's side. */
   const PUSH_REACH = 0.04;
+  /** The boy this far into a crate's side (more than a touch) is moved out of it. */
+  const CRATE_OVERLAP = 0.04;
   /** He keeps his hands on the crate this long after the last push (so the pose doesn't flicker). */
   const PUSH_POSE_SECONDS = 0.15;
   const BLOCK_GRAVITY = 25;
@@ -192,6 +194,7 @@
       this.scene.add(bars);
       // An inverted gate (`invert`) is the other way round: open while its switches are off, shut once they're all on
       const invert = Boolean(spot.invert);
+      const closeSpeed = Math.max(0.5, Math.min(40, Number(spot.closeSpeed) || DOOR_CLOSE_SPEED));
       const beam = createSpriteMesh(this.beamSprite(color, invert), PIXEL_SCALE);
       // Its picture is the slab with the machinery hanging under it (in front of the bars' tops)
       beam.position.set(spot.x, top - (BEAM_HEIGHT + BEAM_ROOTS_HEIGHT) / 2, z + 0.001);
@@ -204,7 +207,7 @@
         /** How much of the bars is down (0 open, barsHeight closed). An inverted gate starts open. */
         shown: invert ? 0 : barsHeight,
         shownPixels: barsPixels,
-        isOpen: invert, wasEverOpened: invert,
+        isOpen: invert, closeSpeed, wasEverOpened: invert,
         bars, barsSprite, beam
       };
       // The beam can be stood on; the bars are a wall while they're down
@@ -236,6 +239,7 @@
     update(deltaSeconds, player, enemies = []) {
       this.pushBlocks(deltaSeconds, player, enemies);
       this.blocks.forEach(block => this.updateBlock(block, deltaSeconds, player));
+      this.keepClearOfCrates(player);
       this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
       this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player, enemies));
     }
@@ -317,6 +321,21 @@
         this.pushSoundSeconds = PUSH_SOUND_SECONDS;
         Sfx.cratePush();
       }
+    }
+
+    /**
+     * The boy is never left inside a crate standing beside him (one that landed on him, or that he
+     * dropped down against): he's moved out to its side. Jumping up past a crate on a ledge is left alone.
+     */
+    keepClearOfCrates(player) {
+      if (!player || player.isDefeated || player.velocityY > 0.1) return;
+      this.blocks.forEach(block => {
+        if (block.isAway || !block.isGrounded || player.groundSurface === block.solid) return;
+        const { solid } = block;
+        if (Math.abs(player.x - block.x) > BLOCK_HALF + PLAYER_HALF - CRATE_OVERLAP) return;
+        if (player.y < solid.bottom - 0.15 || player.y > solid.top - 0.1) return;
+        this.shoveOut(player, solid.left, solid.right, solid.top);
+      });
     }
 
     /** How far of dx a crate can be pushed before it runs into a monster's body. */
@@ -596,7 +615,7 @@
       // (That only holds them up on the way down: bars already down never lift for someone pressing against them)
       const roomLeft = Math.max(0, Math.min(door.barsHeight, door.beamBottom - lowest));
       const target = door.isOpen ? 0 : Math.max(roomLeft, Math.min(door.shown, door.barsHeight));
-      if (door.shown < target) door.shown = Math.min(target, door.shown + DOOR_CLOSE_SPEED * deltaSeconds);
+      if (door.shown < target) door.shown = Math.min(target, door.shown + door.closeSpeed * deltaSeconds);
       else if (door.shown > target) door.shown = Math.max(target, door.shown - DOOR_OPEN_SPEED * deltaSeconds);
 
       door.barsSolid.bottom = door.beamBottom - door.shown;
@@ -630,6 +649,7 @@
   }
 
   Puzzles.DEFAULT_DOOR_HEIGHT = DEFAULT_DOOR_HEIGHT;
+  Puzzles.DOOR_CLOSE_SPEED = DOOR_CLOSE_SPEED;
   Puzzles.BLOCK_SIZE = BLOCK_SIZE;
   Forest.Puzzles = Puzzles;
 })(window.Forest);

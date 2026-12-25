@@ -1747,7 +1747,7 @@
     hit: 'Strike: hit the quest items with the sword',
     catch: 'Catch: falling pieces before they land',
     pacifist: 'Harm none: never defeat one creature kind',
-    chase: 'Chase: catch the cotton puffs the Pixie Queen drops'
+    chase: 'Chase: catch the pixie dust puffs the Pixie Queen drops'
   };
   /** The story moments that get speech bubbles, in the order they come. */
   const SPEECH_MOMENTS = [
@@ -1848,7 +1848,7 @@
         rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); quest items are a trail.`,
         catch: 'Pieces fall ahead of the boy one after another.',
         pacifist: 'Done as long as no creature of that kind is defeated (it fails on the first one).',
-        chase: 'Now and then she flies in high over the boy, drops a cotton puff and flies off. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
+        chase: 'Now and then she flies in high over the boy, drops a pixie dust puff and flies off. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
       };
       questPanel.append(hintElement(notes[quest.kind] || ''));
     }

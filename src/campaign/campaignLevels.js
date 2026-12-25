@@ -4443,10 +4443,10 @@
           {"x":108.566,"y":5.572},
           {"x":124.066,"y":0}
         ],
-        "storyStart": ["Fifteen worlds. Fifteen! That's it, I resign. I don't want to be a chosen warrior anymore. I want my miserable dome, my lumpy cot, and my sad little bowl of red jello—","Hold on. Why am I grinning like an idiot? What is that heavenly sweet smell? Everything here glows neon pink and electric lime, and suddenly all my mortal problems feel tiny and adorable! I am drunk on sparkles!"],
-        "storyEnd": ["My jaw hurts from smiling for twenty minutes straight, and my boots still aren't sure which way is left. Glad to be out of that glittery fever dream."],
-        "speech": {"arrival":["Scott: Whoa! Look at those gorgeous, shimmering, four-armed bug-eyed folks! Hi, new best friends!"]},
-        "quest": {"kind":"chase","item":"dust","count":15,"every":13,"title":"Catch the Pixie Queen's cotton puffs"},
+        "storyStart": ["Fifteen worlds. Fifteen! That's it, I resign. I don't want to be a chosen warrior anymore. I want my miserable dome, my lumpy cot, and my sad little bowl of red jello—","Hold on. Are those... lanterns floating all by themselves? Everything here glows neon pink and electric lime, the flowers hum like a lullaby, and the mushrooms are taller than my whole dome. This garden is enchanted! Fine. I'll resign tomorrow."],
+        "storyEnd": ["The Queen's hoard is wide open and the whole garden is glowing brighter than ever. Enchanted places are lovely—right up until someone starts hogging all the magic."],
+        "speech": {"arrival":["Scott: Whoa! Shimmering wings, four arms, great big eyes... Hello there! Did I just walk into a fairy tale?"]},
+        "quest": {"kind":"chase","item":"dust","count":15,"every":13,"title":"Catch the Queen's pixie dust puffs"},
         "questItems": [
           {"x":40.65,"y":1.3},
           {"x":61.108,"y":5.077},

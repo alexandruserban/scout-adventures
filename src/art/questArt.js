@@ -163,9 +163,9 @@
         '....k....'
       ]
     },
-    // The Pixie Queen's pixie dust, spun into round white puffs of cotton
+    // The Pixie Queen's pixie dust, in round white puffs
     dust: {
-      name: 'Cotton puff', plural: 'Cotton puffs', icon: '☁', use: 'collect',
+      name: 'Pixie dust puff', plural: 'Pixie dust puffs', icon: '☁', use: 'collect',
       palette: { k: '#9a8cc0', w: '#ffffff', d: '#d9d2ee', s: '#e2dcf4' },
       rows: [
         '.....kkkk.....',

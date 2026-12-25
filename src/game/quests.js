@@ -16,7 +16,7 @@
  *              they hit the ground
  *   - pacifist: don't defeat a single `creature` (a monster kind) of the level
  *   - chase:   the Pixie Queen flies in from off the screen now and then, hovers over the boy and
- *              lets a cotton puff (the quest's item) fall from high up, then flies off again; catch `count`
+ *              lets a pixie dust puff (the quest's item) fall from high up, then flies off again; catch `count`
  *              of them in the air (15 when left out): one that hits the ground bursts. Every third
  *              visit she zaps the colours wild. She stops coming near the arena
  *
@@ -46,7 +46,7 @@
    * The chase: the Pixie Queen's visits. The first comes this long into the level, then she stays
    * away for the quest's `every` seconds (RUNNER_VISIT_SECONDS when left out), a bit more or less. She sweeps in from this far off to the side, hovers this far under the
    * top of the screen (never lower than RUNNER_MIN_HEIGHT over his head) for this long, and lets a
-   * cotton puff fall.
+   * pixie dust puff fall.
    */
   const RUNNER_FIRST_VISIT_SECONDS = 4;
   const RUNNER_VISIT_SECONDS = 13;
@@ -61,7 +61,7 @@
   const RUNNER_FLAP_SECONDS = 0.11;
   /** She stops coming this far before the boss arena. */
   const RUNNER_EXIT_MARGIN = 3;
-  /** Her cotton puffs drift down this fast. */
+  /** Her pixie dust puffs drift down this fast. */
   const PUFF_FALL_SPEED = 2.3;
   const randomSpread = amount => (Math.random() * 2 - 1) * amount;
   /** A trail marker (a kiss) fades as he passes this close. */
@@ -466,7 +466,7 @@
 
     /**
      * The Pixie Queen pays visits: now and then she sweeps in from off the screen, hovers over the
-     * boy for a moment, lets a cotton puff fall from high up for him to catch, and flies off the screen
+     * boy for a moment, lets a pixie dust puff fall from high up for him to catch, and flies off the screen
      * again. Every few visits she zaps the colours wild on her way. Once the quest is done, or he
      * nears the arena, she stops coming.
      */
@@ -571,7 +571,7 @@
       Sfx.jellyZap();
     }
 
-    /** A cotton puff falls from her hands. */
+    /** A pixie dust puff falls from her hands. */
     dropPuff(x, y) {
       const puff = this.makeItem(this.quest.item || 'dust', x, y, this.puffs.length);
       puff.use = 'puff';
@@ -599,7 +599,7 @@
         }
         const below = this.terrain.surfaceBelow(puff.x, puff.y + 0.4, 0);
         if (below && puff.y <= below.top + 0.3) {
-          // Too late: it bursts into wisps of cotton
+          // Too late: it bursts into wisps of dust
           this.effects.shatterCanvas(puff.sprite.canvas, puff.x, puff.y, PIXEL_SCALE);
           this.particles.burst(puff.x, below.top + 0.2, 16, '#ffffff', 1.1, 0.6);
           Sfx.trapPuff();

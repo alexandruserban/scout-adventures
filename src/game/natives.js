@@ -152,9 +152,9 @@
       head: 'tiara', held: 'wand',
       names: ['TWYLA', 'PEB', 'LUMI', 'FENNIK', 'ROSALEE'],
       lines: [
-        'Everything is glorious in the Garden! Isn\'t breathing just the best?!',
-        'Life is pure magic here, darling, except... Queen Dealer locked away the entire supply of pixie dust!',
-        'She flutters by way up high to show off her stash! Catch her cotton puffs in the air, or they burst on the ground!',
+        'Welcome to the Enchanted Garden! Every petal here glows with old magic.',
+        'Life is pure magic here, darling, except... our greedy Queen has hoarded every last speck of pixie dust!',
+        'She flutters by way up high to show off her hoard! Catch the pixie dust puffs she drops before they burst on the ground!',
         'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!'
       ]
     },

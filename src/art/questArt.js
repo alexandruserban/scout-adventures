@@ -163,18 +163,23 @@
         '....k....'
       ]
     },
+    // The Pixie Queen's pixie dust, spun into round white puffs of cotton
     dust: {
-      name: 'Pixie dust bag', plural: 'Pixie dust', icon: '✨', use: 'collect',
-      palette: { k: '#3a1a4a', p: '#ff7ad9', l: '#ffc2f0', y: '#ffe14d', w: '#ffffff' },
+      name: 'Cotton puff', plural: 'Cotton puffs', icon: '☁', use: 'collect',
+      palette: { k: '#9a8cc0', w: '#ffffff', d: '#d9d2ee', s: '#e2dcf4' },
       rows: [
-        'y...w...y',
-        '...kkk...',
-        '..kplpk..',
-        '.kppppplk',
-        'kpplppppk',
-        'kppppyppk',
-        '.kppppppk',
-        '..kkkkkk.'
+        '.....kkkk.....',
+        '..kkkwwwwkkk..',
+        '.kwwwkwwkwwwk.',
+        '.kwwwwwwwwwwk.',
+        '..kwwwwwwwwk..',
+        'kkwdwwwwwwdwkk',
+        'kwwwdwwwwdwwwk',
+        'kwwwwwwwwwwwsk',
+        '.kwwwwwwwwwsk.',
+        '.kswwdwwdwssk.',
+        '.kssssksssssk.',
+        '..kkkk.kkkkk..'
       ]
     },
     garbage: {

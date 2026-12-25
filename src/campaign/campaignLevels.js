@@ -4446,7 +4446,7 @@
         "storyStart": ["Fifteen worlds. Fifteen! That's it, I resign. I don't want to be a chosen warrior anymore. I want my miserable dome, my lumpy cot, and my sad little bowl of red jello—","Hold on. Why am I grinning like an idiot? What is that heavenly sweet smell? Everything here glows neon pink and electric lime, and suddenly all my mortal problems feel tiny and adorable! I am drunk on sparkles!"],
         "storyEnd": ["My jaw hurts from smiling for twenty minutes straight, and my boots still aren't sure which way is left. Glad to be out of that glittery fever dream."],
         "speech": {"arrival":["Scott: Whoa! Look at those gorgeous, shimmering, four-armed bug-eyed folks! Hi, new best friends!"]},
-        "quest": {"kind":"chase","item":"dust","count":8,"zap":8,"title":"Catch the Pixie Queen's dust"},
+        "quest": {"kind":"chase","item":"dust","count":15,"every":13,"title":"Catch the Pixie Queen's cotton puffs"},
         "questItems": [
           {"x":40.65,"y":1.3},
           {"x":61.108,"y":5.077},

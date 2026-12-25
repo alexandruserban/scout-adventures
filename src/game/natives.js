@@ -154,7 +154,7 @@
       lines: [
         'Everything is glorious in the Garden! Isn\'t breathing just the best?!',
         'Life is pure magic here, darling, except... Queen Dealer locked away the entire supply of pixie dust!',
-        'She flutters by now and then to show off her stash! Catch the bags she drops and share the sparkle!',
+        'She flutters by way up high to show off her stash! Catch her cotton puffs in the air, or they burst on the ground!',
         'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!'
       ]
     },

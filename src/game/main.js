@@ -642,6 +642,7 @@
     if (quests) quests.dispose();
     quests = new Forest.Quests({
       scene: stage.scene, particles, effects, terrain: world.terrain, level: isTraining ? { ...level, quest: null } : level, natives,
+      viewTop: () => stage.camera.position.y + stage.viewHeightUnits / 2,
       onProgress: refreshScore,
       onDone: onQuestDone
     });

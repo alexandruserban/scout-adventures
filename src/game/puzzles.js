@@ -64,6 +64,15 @@
   const BLOCK_MAX_FALL_SPEED = 16;
   /** A crate that drops this far below the grass line is lost down a pit and comes back. */
   const BLOCK_LOST_Y = GROUND_Y - 4;
+  /**
+   * A ferry or lift takes a crate that is nearly on it: overlapping it by a quarter of its width or
+   * more, with the deck a little above the crate's bottom or a little below it.
+   */
+  const CATCH_REACH = BLOCK_HALF * 0.5;
+  const CATCH_ABOVE = 0.45;
+  const CATCH_BELOW = 0.35;
+  /** How far inside the deck's ends a caught crate's middle is set. */
+  const CATCH_INSET = BLOCK_HALF * 0.6;
   /** A smashed or lost crate is back at its start this long after (once the spot is clear). */
   const RETURN_SECONDS = 0.5;
   /** The splinters a smashed crate breaks into, by what it's made of. */
@@ -373,17 +382,19 @@
       }
       // On a rising lift, look for it where it has risen to (a slow frame mustn't leave the crate behind)
       const riding = block.isGrounded && block.support && block.support.move ? Math.max(0, block.support.deltaY || 0) : 0;
+      // A ferry carries it first: looking for support before that could find the deck already gone
+      const under = block.isGrounded ? block.support : null;
+      const ride = under && under.move && !under.justWrapped ? under.deltaX : 0;
+      if (ride) this.slideBlock(block, ride);
       const support = this.terrain.surfaceBelow(block.x, block.y + 0.05 + riding, 0);
       if (block.isGrounded) {
         if (support && block.y - support.top < 0.06) {
-          // Riding a moving ledge along
-          const ride = support.move && !support.justWrapped ? support.deltaX : 0;
-          if (ride) this.slideBlock(block, ride);
           block.y = support.top;
           block.support = support;
           this.syncBlock(block, ride);
           return;
         }
+        if (this.catchOnMover(block)) return;
         // Pushed past an edge: it tips off clear of it, and drops
         const last = block.support;
         if (last) {
@@ -393,6 +404,7 @@
         block.isGrounded = false;
         block.velocityY = 0;
       }
+      if (this.catchOnMover(block)) return;
       block.velocityY = Math.max(-BLOCK_MAX_FALL_SPEED, block.velocityY - BLOCK_GRAVITY * deltaSeconds);
       const nextY = block.y + block.velocityY * deltaSeconds;
       const landing = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
@@ -408,6 +420,26 @@
       }
       if (block.y < BLOCK_LOST_Y) this.returnBlock(block);
       this.syncBlock(block, 0);
+    }
+
+    /** Set the crate on a ferry or lift it is nearly on (see CATCH_REACH). True if one took it. */
+    catchOnMover(block) {
+      const deck = (this.terrain.movingPlatforms || []).find(platform => !platform.isGone
+        && block.x > platform.left - CATCH_REACH && block.x < platform.right + CATCH_REACH
+        && platform.top - block.y <= CATCH_ABOVE && block.y - platform.top <= CATCH_BELOW);
+      if (!deck) return false;
+      // Solid ground at least as high under it keeps it there
+      const ground = this.terrain.surfaceBelow(block.x, block.y + 0.05, 0);
+      if (ground && ground !== deck && !ground.move && ground.top >= deck.top - 0.05 && block.y - ground.top < 0.06) return false;
+      const wasFalling = !block.isGrounded && block.velocityY < -2;
+      block.x = Math.min(Math.max(block.x, deck.left + CATCH_INSET), deck.right - CATCH_INSET);
+      block.y = deck.top;
+      block.velocityY = 0;
+      block.isGrounded = true;
+      block.support = deck;
+      if (wasFalling) Sfx.crateLand();
+      this.syncBlock(block, 0);
+      return true;
     }
 
     /** Smashed to splinters by the sword: it comes back where it started. */

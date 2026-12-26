@@ -1848,7 +1848,7 @@
         rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); quest items are a trail.`,
         catch: 'Pieces fall ahead of the boy one after another.',
         pacifist: 'Done as long as no creature of that kind is defeated (it fails on the first one).',
-        chase: 'Now and then she flies in high over the boy, drops a pixie dust puff and flies off. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
+        chase: 'Now and then she flies in high over the boy, drops a pixie dust puff and flies off; only while he keeps moving on, not while he stays on one spot. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
       };
       questPanel.append(hintElement(notes[quest.kind] || ''));
     }
@@ -2009,9 +2009,11 @@
     fields.push(field('name', name));
 
     // Everything they say, one line per row, in order (MORE in the game moves on to the next one)
-    const world = item.tribe || level().world;
-    const usual = Forest.Natives.tribeOf(world).lines;
-    const current = Forest.Natives.linesFor(item, world);
+    // (Their one usual saying: it depends on who else in the level has no words of their own)
+    const spots = level().natives || [item];
+    const bare = { ...item, lines: undefined, says: undefined };
+    const usual = Forest.Natives.linesFor(bare, level().world, spots.map(spot => (spot === item ? bare : spot)));
+    const current = Forest.Natives.linesFor(item, level().world, spots);
     const isOwn = Array.isArray(item.lines) && item.lines.length > 0;
     const sayingsLabel = document.createElement('div');
     sayingsLabel.className = 'native-lines-label';
@@ -2031,7 +2033,7 @@
     }));
     fields.push(sayings);
     const usualButton = document.createElement('button');
-    usualButton.textContent = isOwn || item.says ? "Back to their people's usual sayings" : "Their people's usual sayings";
+    usualButton.textContent = isOwn || item.says ? "Back to their people's usual saying" : "Their people's usual saying";
     usualButton.disabled = !(isOwn || item.says);
     usualButton.addEventListener('click', () => edit(() => {
       delete item.lines;

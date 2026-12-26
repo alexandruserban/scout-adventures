@@ -26,6 +26,9 @@
   /** Breathing: how fast, and half how much taller they stand at the top of a breath (0.02: 4% taller, about a pixel). */
   const BREATH_SPEED = 2.2;
   const BREATH_STRETCH = 0.02;
+  /** Natives this close (along the ground, and in height) stand together and are heard in one go. */
+  const GROUP_GAP = 2.5;
+  const GROUP_HEIGHT = 1.2;
   /** Clicks this far outside a native still count (fingers are big). */
   const HIT_PADDING = 0.35;
   /** Each picture has an outline row under the feet: drawn this much lower, the feet touch the ground. */
@@ -80,6 +83,7 @@
       tribe: 'CANOPY FOLK', skins: ['#d9a066', '#b5814c'], hair: '#5a3a1e', cloths: ['#8a5a2b', '#a3742f'], trim: '#e8d28a',
       head: 'feathers', held: 'basket',
       names: ['PIPWI', 'ALORA', 'TIKKET', 'SURI', 'BRANWEL'],
+      spare: [2],
       lines: [
         'Never seen anything walk up here without wings. How do you even stay on the clouds? Pure stubbornness?',
         'Look at you—terribly bald! Where are your pinfeathers? Did you lose a fight with a molting season?',
@@ -92,6 +96,7 @@
       tribe: 'GLOOMWARDS', skins: ['#9aa3a8', '#7f8a90'], hair: '#2b2b33', cloths: ['#4a3f5c', '#5c4a3a'], trim: '#c9a227',
       head: 'hood', held: 'lantern',
       names: ['MOLLOCK', 'DREE', 'SKITCH', 'VANNA', 'OBB'],
+      spare: [0],
       lines: [
         'Gob save the Queen! Long live the fuzzy regime!',
         'Lower your voice, two-legs! Everything down here echoes, and our ears are bigger than your head!',
@@ -104,6 +109,7 @@
       tribe: 'DUNE STRIDERS', skins: ['#b0703c', '#8f5a30'], hair: '#1e1410', cloths: ['#e3c58a', '#d9a35c'], trim: '#3b7fbf',
       head: 'wrap', held: 'staff',
       names: ['ZAHRI', 'KESSO', 'AMUNE', 'TIRAZ', 'NABU'],
+      spare: [1, 3],
       lines: [
         'Greetings, smooth-skin. You\'re about four minutes from becoming dried jerky.',
         'Welcome to Abbabis! Advice from a local: stop breathing through your teeth.',
@@ -116,6 +122,7 @@
       tribe: 'FROSTLINGS', skins: ['#cfe3f0', '#b4cfe3'], hair: '#ffffff', cloths: ['#3d6fa8', '#5a86b8'], trim: '#ffffff',
       head: 'furHood', held: 'spear',
       names: ['NUKKA', 'SILKI', 'BRRIN', 'AYLA', 'TUVO'],
+      spare: [3, 1],
       lines: [
         'Whoa, furless! Your face is dripping! Want us to pack a snowball in there?',
         'Only two arms? How do you carry groceries, swing a sword, and refresh the market charts?!',
@@ -128,6 +135,7 @@
       tribe: 'EMBERBORN', skins: ['#a8432a', '#8a3320'], hair: '#ffb02e', cloths: ['#3b2a26', '#4f3329'], trim: '#ff7a1a',
       head: 'horns', held: 'staff',
       names: ['PYRO', 'KALDA', 'SCORCH', 'IGNA', 'VULKO'],
+      spare: [4],
       lines: [
         'Welcome to the Core! Sign here on the dotted line—don\'t read the small print, it\'s mostly fire clauses!',
         'Our volcano, Glob, is furious because we missed our Tuesday sales target. See those falling rocks? That\'s middle management.',
@@ -140,6 +148,7 @@
       tribe: 'LUNARI', skins: ['#d8d8f0', '#bcbce0'], hair: '#8a7ad9', cloths: ['#2e2e5c', '#46467a'], trim: '#f0e68a',
       head: 'antennae', held: 'none',
       names: ['SELA', 'QUOR', 'MIMZ', 'ORBIT', 'NUVA'],
+      spare: [0, 1],
       lines: [
         'Whoa! A double-cyclops! Two eyes right next to each other! Is it painful?',
         'Follow the white rabbit, two-eyes. Don\'t ask why a moon has a rabbit—it\'s the only creature here with keys to the sky garden.',
@@ -155,7 +164,8 @@
         'Welcome to the Enchanted Garden! Every petal here glows with old magic.',
         'Life is pure magic here, darling, except... our greedy Queen has hoarded every last speck of pixie dust!',
         'She flutters by way up high to show off her hoard! Catch the pixie dust puffs she drops before they burst on the ground!',
-        'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!'
+        'Watch out for her wand! One zap and the whole garden goes technicolor—try not to stare!',
+        'I saw her stuff a whole sack of dust under her gown. Greedy, greedy, greedy!'
       ]
     },
     crystal: {
@@ -174,6 +184,7 @@
       tribe: 'TIDEFOLK', skins: ['#5fb3a8', '#4a9a94'], hair: '#2a5c8a', cloths: ['#e0c27a', '#3a8ac9'], trim: '#ffffff',
       head: 'fins', held: 'spear',
       names: ['MARINO', 'CORALIE', 'BLUB', 'NERIS', 'KELPTON'],
+      spare: [1, 0],
       lines: [
         'You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don\'t mention it.',
         'No gills, no scales... honestly, how do land-dwellers survive a light drizzle?',
@@ -185,6 +196,7 @@
       tribe: 'GLOWRUNNERS', skins: ['#e0b090', '#8a5a40'], hair: '#ff2bd6', cloths: ['#1a1a2e', '#2a1a3e'], trim: '#2bfff0',
       head: 'mohawk', held: 'none',
       names: ['ZAPP', 'NEO', 'VOLTA', 'PIXIE', 'GLITCH'],
+      spare: [3, 1],
       lines: [
         'Easy, analog traveler! Do not hurt our precious glitch cats—they keep the city\'s frequency aligned.',
         'We\'re a peace-loving cyber-commune. Make love, not war, friend. Well—except that giant neon wyrm at the end of the avenue, wreck that guy.',
@@ -200,7 +212,8 @@
         'Lean into the wind, flesh-arm! The Great Wind Engine is jammed at max RPM!',
         'This metal grit carves right through our brass plating—and don\'t ask what it does to eyeballs!',
         'Everything tastes like licking an old spoon! Shut off the giant fan up ahead before we\'re all ground into confetti!',
-        'Whoa—is that a wooden hilt on your sword? Keep it away from the gears!'
+        'Whoa—is that a wooden hilt on your sword? Keep it away from the gears!',
+        'If that fan ever stops, I am taking a very long, very quiet nap.'
       ]
     },
     mechKeep: {
@@ -218,6 +231,7 @@
       tribe: 'VOIDWALKERS', skins: ['#5a3a7a', '#4a2a6a'], hair: '#c08aff', cloths: ['#1a0a2e', '#2a1a4e'], trim: '#ff8aff',
       head: 'hood', held: 'orb',
       names: ['XYLLA', 'NOTH', 'ESKAR', 'VEYRA', 'UMBO'],
+      spare: [2, 4],
       lines: [
         '...we dug up a strange metal ore... the moment we pointed our examination laser at it, big and tiny rifts tore open everywhere...',
         '...the rifts sucked people right off the street... and dropped them straight inside solid earth and stone...',
@@ -230,6 +244,7 @@
       tribe: 'ORBITERS', skins: ['#e0c0a0', '#a07858'], hair: '#3a2a1a', cloths: ['#e0e0e8', '#f0a030'], trim: '#3a7aff',
       head: 'spaceHelmet', held: 'none',
       names: ['COMMS', 'JUNO', 'VECTOR', 'STELLA', 'DOCKER'],
+      spare: [4, 1, 2],
       lines: [
         'Psst! Hero! Please gather and delete the 15 security tapes scattered across this deck!',
         'The Archmage records everything on this station! Even the bathroom hallways!',
@@ -1267,11 +1282,11 @@
       const random = seededRandom((level.seed || 0) ^ 0xface);
       this.natives = spots.filter(spot => spot && Number.isFinite(spot.x)).map((spot, index) => {
         const top = GROUND_Y + (Number.isFinite(spot.y) ? spot.y : terrain.groundTopAt(spot.x) - GROUND_Y);
-        return this.build(spot, index, top, random, depthShiftAt);
+        return this.build(spot, index, top, random, depthShiftAt, spots);
       });
     }
 
-    build(spot, index, top, random, depthShiftAt) {
+    build(spot, index, top, random, depthShiftAt, spots) {
       const x = spot.x;
       const world = spot.tribe && TRIBES[spot.tribe] ? spot.tribe : this.world;
       const tribe = tribeOf(world);
@@ -1291,15 +1306,14 @@
       bubble.position.set(x + 0.2, top + SPRITE_HEIGHT * PIXEL_SCALE + 0.25, z + 0.001);
       this.scene.add(bubble);
       // What they say: their own lines if the level editor gave them some, else their people's sayings
-      const lines = Natives.linesFor(spot, world);
-      const hasOwnLines = (Array.isArray(spot.lines) && spot.lines.length > 0) || Boolean(String(spot.says || '').trim());
+      const lines = Natives.linesFor(spot, this.world, spots);
       const native = {
         x, top, z, name, tribe, lines, look, frames, mesh, bubble, spot,
         frame: 'idle',
         facing: random() < 0.5 ? -1 : 1,
         phase: random() * Math.PI * 2,
         blinkTimer: 1 + random() * 3,
-        lineIndex: hasOwnLines ? 0 : Math.floor(random() * lines.length),
+        lineIndex: 0,
         hasTalked: false,
         isTrapped: false
       };
@@ -1465,10 +1479,25 @@
       return true;
     }
 
+    /** Those standing together with this one who still have their say to come, itself first. */
+    groupOf(first) {
+      const waiting = this.natives.filter(native => !native.isTrapped && !native.isTalkedOut);
+      const group = new Set([first]);
+      group.forEach(member => waiting.forEach(other => {
+        if (Math.abs(other.x - member.x) <= GROUP_GAP && Math.abs(other.top - member.top) < GROUP_HEIGHT) group.add(other);
+      }));
+      // Along the line from the one he went to, then back round to those before it
+      const inLine = [...group].sort((a, b) => a.x - b.x);
+      const start = inLine.indexOf(first);
+      return [...inLine.slice(start), ...inLine.slice(0, start)];
+    }
+
     open(native) {
       const d = ensureDialog();
-      // The lines this native has said in this talk, so MORE stops before they'd repeat themselves
-      this.heard = new Set();
+      /** Who is still to speak in this talk, and who has. */
+      this.queue = this.groupOf(native).slice(1);
+      this.spoke = new Set();
+      native.lineIndex = 0;
       this.show(native);
       d.next.onclick = () => this.sayMore();
       d.close.onclick = () => this.close();
@@ -1500,26 +1529,28 @@
       d.name.textContent = native.name;
       d.tribe.textContent = `OF THE ${native.tribe.tribe}`;
       this.showLine(native);
-      if (this.heard) this.heard.add(native.lineIndex);
-      // Next time they're asked, they say the next thing
-      native.lineIndex = (native.lineIndex + 1) % native.lines.length;
-      // MORE while they have something new to say, OK once they've said it all
+      this.spoke.add(native);
       d.next.textContent = this.hasMoreToSay(native) ? 'MORE' : 'OK';
     }
 
     hasMoreToSay(native) {
-      return Boolean(this.heard) && !this.heard.has(native.lineIndex);
+      return native.lineIndex + 1 < native.lines.length || this.queue.length > 0;
     }
 
-    /**
-     * MORE: the same native says their next thing; once they've said everything, the pop-up closes.
-     * (It never passes on to the natives standing beside them.)
-     */
+    /** MORE: the rest of what this one says, then whoever stands with them; after the last, the pop-up closes. */
     sayMore() {
       const native = this.talkingTo;
       if (!native) return;
-      if (this.hasMoreToSay(native)) this.show(native);
-      else this.close();
+      if (native.lineIndex + 1 < native.lines.length) {
+        native.lineIndex++;
+        this.show(native);
+      } else if (this.queue.length) {
+        const next = this.queue.shift();
+        next.lineIndex = 0;
+        this.show(next);
+      } else {
+        this.close();
+      }
     }
 
     showLine(native) {
@@ -1532,10 +1563,11 @@
 
     close() {
       if (!this.talkingTo) return;
-      // Every native talks just the once: after that they say nothing, and a swing near them is an attack
-      this.talkingTo.isTalkedOut = true;
+      // Every native talks just the once: after that they say nothing, and a swing near them is an
+      // attack. (Those he closed the pop-up on before their turn keep their bubble.)
+      this.spoke.forEach(native => { native.isTalkedOut = true; });
       this.talkingTo = null;
-      this.heard = null;
+      this.queue = [];
       if (dialog) dialog.root.classList.remove('show');
       if (this.keyHandler) {
         document.removeEventListener('keydown', this.keyHandler, true);
@@ -1602,15 +1634,27 @@
   Natives.tribeChoices = () => Object.entries(TRIBES).map(([world, tribe]) => [world, tribe.tribe]);
   Natives.tribeOf = tribeOf;
   /**
-   * Everything a native says, in order: its own lines (a level's "lines", set in the editor), or else
-   * its people's sayings, after its own words ("says", from before lines could be edited) if it has any.
+   * Everything a native says, in order: its own lines (a level's "lines", set in the editor, or the
+   * older "says"), else one of its people's sayings: each of the level's natives without words of
+   * its own gets the next one along. With fewer natives than sayings, the tribe's `spare` ones are
+   * left out first.
+   * @param {object} spot
+   * @param {string} world the level's world
+   * @param {object[]} [spots] all the level's natives
    */
-  Natives.linesFor = (spot = {}, world) => {
+  Natives.linesFor = (spot = {}, world, spots = [spot]) => {
     const own = Array.isArray(spot.lines) ? spot.lines.map(line => String(line).trim()).filter(Boolean) : [];
     if (own.length) return own;
     const says = String(spot.says || '').trim();
-    const usual = tribeOf(world).lines;
-    return says ? [says, ...usual] : usual;
+    if (says) return [says];
+    const tribeId = entry => (entry.tribe && TRIBES[entry.tribe] ? entry.tribe : world);
+    const tribe = tribeOf(tribeId(spot));
+    const silent = spots.filter(entry => entry && tribeId(entry) === tribeId(spot)
+      && !(Array.isArray(entry.lines) && entry.lines.length) && !String(entry.says || '').trim())
+      .sort((a, b) => a.x - b.x);
+    const spare = (tribe.spare || []).slice(0, Math.max(0, tribe.lines.length - silent.length));
+    const sayings = tribe.lines.filter((_, i) => !spare.includes(i));
+    return [sayings[Math.max(0, silent.indexOf(spot)) % sayings.length]];
   };
   Natives.nameOf = nameOf;
   Natives.TRIBES = TRIBES;

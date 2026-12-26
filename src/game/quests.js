@@ -44,7 +44,7 @@
   const CATCH_FALL_SPEED = [2.2, 3.1];
   /**
    * The chase: the Pixie Queen's visits. The first comes this long into the level, then she stays
-   * away for the quest's `every` seconds (RUNNER_VISIT_SECONDS when left out), a bit more or less. She sweeps in from this far off to the side, hovers this far under the
+   * away (and never comes while he stays put, see RUNNER_MOVE_NEEDED) for the quest's `every` seconds (RUNNER_VISIT_SECONDS when left out), a bit more or less. She sweeps in from this far off to the side, hovers this far under the
    * top of the screen (never lower than RUNNER_MIN_HEIGHT over his head) for this long, and lets a
    * pixie dust puff fall.
    */
@@ -54,6 +54,8 @@
   const RUNNER_OFFSCREEN_X = 13;
   const RUNNER_BELOW_TOP = 1.4;
   const RUNNER_MIN_HEIGHT = 3;
+  /** She only comes once he has gone this far from where he was at her last visit (no waiting on one spot for puffs). */
+  const RUNNER_MOVE_NEEDED = 6;
   const RUNNER_HOVER_SECONDS = 1.1;
   const RUNNER_SCALE = 1.5;
   const RUNNER_VIVID_SECONDS = 3;
@@ -486,7 +488,9 @@
       if (runner.state === 'away') {
         if (finished) return;
         runner.timer -= deltaSeconds;
-        if (runner.timer > 0 || player.isDefeated) return;
+        if (runner.lastSpot === undefined) runner.lastSpot = player.x;
+        if (runner.timer > 0 || player.isDefeated || Math.abs(player.x - runner.lastSpot) < RUNNER_MOVE_NEEDED) return;
+        runner.lastSpot = player.x;
         // In she comes, from high up off one side of the screen
         runner.visits++;
         runner.side = Math.random() < 0.7 ? 1 : -1;

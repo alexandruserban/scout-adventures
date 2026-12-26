@@ -17,7 +17,7 @@
  *   - pacifist: don't defeat a single `creature` (a monster kind) of the level
  *   - chase:   the Pixie Queen flies in from off the screen now and then, hovers over the boy and
  *              lets a pixie dust puff (the quest's item) fall from high up, then flies off again; catch `count`
- *              of them in the air (15 when left out): one that hits the ground bursts. Every third
+ *              of them in the air (10 when left out): one that hits the ground bursts. Every third
  *              visit she zaps the colours wild. She stops coming near the arena
  *
  * Every quest item may name its own picture (`item`), else the quest's. See Forest.QuestArt.
@@ -144,7 +144,7 @@
       const asked = Number.isFinite(count) && count > 0 ? Math.round(count) : null;
       if (kind === 'pacifist') return 0;
       if (kind === 'catch') return asked || 10;
-      if (kind === 'chase') return asked || 15;
+      if (kind === 'chase') return asked || 10;
       if (kind === 'rescue') {
         const marked = this.questNatives().length;
         return asked ? Math.min(asked, Math.max(marked, 1)) : Math.max(marked, 1);

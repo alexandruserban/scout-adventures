@@ -2369,6 +2369,8 @@
   // ==========================================
   /** Which end of a resizable piece is under the pointer (px), if any. */
   function edgeUnder(type, item, px, py) {
+    // A gate's top (its beam's upper edge): drag it to make the gate taller or shorter
+    if (type === 'door') return Math.abs(py - toScreenY(trapTop(item) + doorHeightOf(item))) <= EDGE_GRAB_PX ? 'top' : null;
     let left;
     let right;
     if (type === 'ground') [left, right] = item;
@@ -2440,7 +2442,7 @@
       if (state.tool === 'select') {
         const hit = hitTest(x, y);
         const edge = hit && edgeUnder(hit.type, hit.type === 'start' || hit.type === 'arena' ? null : listOf(hit.type)[hit.index], event.offsetX, event.offsetY);
-        canvas.style.cursor = edge === 'bottom' ? 'ns-resize' : edge ? 'ew-resize' : hit ? 'move' : 'default';
+        canvas.style.cursor = edge === 'bottom' || edge === 'top' ? 'ns-resize' : edge ? 'ew-resize' : hit ? 'move' : 'default';
       }
       refreshStatus();
       return;
@@ -2486,6 +2488,11 @@
 
   /** Where the dragged piece is now: its original place moved (or stretched) by (dx, dy), snapped. */
   function applyDrag(type, item, original, mode, dx, dy) {
+    if (mode === 'resize-top') {
+      // A gate stays where it stands; its top follows the pointer
+      setDoorHeight(item, snap(doorHeightOf(original) + dy));
+      return;
+    }
     if (mode === 'resize-left' || mode === 'resize-right') {
       if (type === 'ground') {
         if (mode === 'resize-left') item[0] = Math.min(snap(original[0] + dx), item[1] - 0.5);
@@ -2582,6 +2589,12 @@
     return puzzlePictures.get(key);
   }
   const doorHeightOf = door => Math.max(1, Number(door.doorHeight) || DOOR_HEIGHT);
+  /** Set a gate's height (from the panel, or by dragging its top): 1.5 to 24, to a tenth; the usual 5 is left unsaid. */
+  function setDoorHeight(door, value) {
+    const height = Math.max(1.5, Math.min(24, Math.round(value * 10) / 10));
+    if (height !== DOOR_HEIGHT) door.doorHeight = height;
+    else delete door.doorHeight;
+  }
 
   /** The box (world units) of a switch, gate or crate standing at `top`. */
   function puzzleBox(type, item, top) {
@@ -2668,6 +2681,8 @@
     drawPicture(puzzlePicture(`bars:${lv.world}:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color, lv.world)), door.x, top);
     context.globalAlpha = 1;
     if (door.invert) text('INVERTED', door.x, top + height + 0.75, '#ff9af0', 'center', 10);
+    // Its height while its top is being dragged
+    if (state.drag && state.drag.mode === 'resize-top' && selected() === door) text(`height ${height}`, door.x, top + height + 1.2, '#9ad0ff', 'center', 11);
     drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}:${Boolean(door.invert)}`, () => PuzzleArt.paintBeam(door.color, lv.world, Boolean(door.invert))), door.x, top + height - (beamPx + PuzzleArt.BEAM_ROOTS) * PIXEL_SCALE);
     if (!(lv.switches || []).some(entry => switchOpensDoor(entry, door))) text('no switch!', door.x, top + height + 0.3, '#ff5a5a', 'center', 10);
   }
@@ -2753,12 +2768,8 @@
       fields.push(linkChecklist('switch', item));
     }
     if (type === 'door') {
-      fields.push(field('height', numberInput(doorHeightOf(item), number => {
-        const height = Math.max(1.5, Math.min(24, Math.round(number * 10) / 10));
-        if (height !== DOOR_HEIGHT) item.doorHeight = height;
-        else delete item.doorHeight;
-      }, 0.5)));
-      fields.push(about('5 high is more than the boy can jump, even off a crate (in normal gravity: worlds where he jumps higher need taller gates).'));
+      fields.push(field('height', numberInput(doorHeightOf(item), number => setDoorHeight(item, number), 0.5)));
+      fields.push(about('Or drag the gate\'s top up or down. 5 high is more than the boy can jump, even off a crate (in normal gravity: worlds where he jumps higher need taller gates).'));
       fields.push(field('closing speed', numberInput(item.closeSpeed || Forest.Puzzles.DOOR_CLOSE_SPEED, number => {
         const speed = Math.max(0.5, Math.min(40, Math.round(number * 10) / 10));
         if (speed !== Forest.Puzzles.DOOR_CLOSE_SPEED) item.closeSpeed = speed;

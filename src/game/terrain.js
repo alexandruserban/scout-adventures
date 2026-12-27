@@ -98,6 +98,8 @@
      */
     constructor({ ground, platforms = [] }) {
       this.ground = ground
+        // A piece with no width would only be an invisible wall where two pieces meet
+        .filter(([left, right]) => right - left > 0.01)
         .map(([left, right, height = 0, options]) => ({
           left, right, top: GROUND_Y + height, isGround: true, walkThrough: Boolean(options && options.walkThrough),
           /** Sticky (caramel): he can't jump while standing on it. */

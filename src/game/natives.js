@@ -1284,6 +1284,9 @@
         const top = GROUND_Y + (Number.isFinite(spot.y) ? spot.y : terrain.groundTopAt(spot.x) - GROUND_Y);
         return this.build(spot, index, top, random, depthShiftAt, spots);
       });
+      // The whispering voices (see Forest.NativeVoice) go round the men and the women in turn, from another one in every level
+      const nextVoice = { male: level.seed || 0, female: level.seed || 0 };
+      this.natives.forEach(native => { native.voice = nextVoice[native.look.gender]++; });
     }
 
     build(spot, index, top, random, depthShiftAt, spots) {

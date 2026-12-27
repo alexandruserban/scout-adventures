@@ -1,23 +1,34 @@
 /**
  * The natives' voices: people whispering in a tongue nobody can make out, while their words are on
- * the screen. Three recordings do for everyone (two men and a woman, made with ElevenLabs from
- * invented words): a native always has the same one, and it lasts about as long as the text.
+ * the screen. Eight recordings do for everyone (five men and three women, each in a mood of their own,
+ * made with ElevenLabs from invented words): a native keeps the same one, those standing together have
+ * different ones, and it lasts about as long as the text.
  *
  *   Forest.NativeVoice.speak('Welcome, traveller!', native);   // cuts off whoever was talking
  *   Forest.NativeVoice.stop();
  */
 (function (Forest) {
   /** `half`: where the second phrase starts (seconds), so that a short saying can use either. */
-  const MEN = [{ src: 'src/natives/whisper-1.mp3', half: 3.8 }, { src: 'src/natives/whisper-3.mp3', half: 3.62 }];
-  const WOMAN = { src: 'src/natives/whisper-2.mp3', half: 3.08 };
-  const VOLUME = 0.9;
+  const MEN = [
+    { src: 'src/natives/whisper-1.mp3', half: 3.8 },  // mumbling
+    { src: 'src/natives/whisper-4.mp3', half: 3.86 }, // grumpy, gravelly
+    { src: 'src/natives/whisper-6.mp3', half: 2.7 },  // nervous, hurried
+    { src: 'src/natives/whisper-3.mp3', half: 3.62 }, // old
+    { src: 'src/natives/whisper-5.mp3', half: 3.45 }  // calm, deep
+  ];
+  const WOMEN = [
+    { src: 'src/natives/whisper-2.mp3', half: 3.08 }, // quick
+    { src: 'src/natives/whisper-7.mp3', half: 3.38 }, // warm, raspy
+    { src: 'src/natives/whisper-8.mp3', half: 3.46 }  // playful, high
+  ];
+  const VOLUME = 0.45;
   /** How long they whisper: a moment, plus a little for every character (or till the recording ends). */
   const BASE_SECONDS = 1;
   const SECONDS_PER_CHARACTER = 0.055;
   const FADE_SECONDS = 0.3;
   const FADE_STEP_MS = 30;
 
-  [...MEN, WOMAN].forEach(sample => {
+  [...MEN, ...WOMEN].forEach(sample => {
     try {
       sample.clip = new Audio(sample.src);
       sample.clip.preload = 'auto';
@@ -30,10 +41,9 @@
   let timer = 0;
   let useHalf = false;
 
-  function sampleFor({ name = '', look = {} } = {}) {
-    if (look.gender === 'female') return WOMAN;
-    const sum = [...String(name)].reduce((total, character) => total + character.codePointAt(0), 0);
-    return MEN[sum % MEN.length];
+  function sampleFor({ voice = 0, look = {} } = {}) {
+    const samples = look.gender === 'female' ? WOMEN : MEN;
+    return samples[voice % samples.length];
   }
 
   /** Hush: whoever is whispering breaks off. */
@@ -54,7 +64,7 @@
     timer = setTimeout(() => fade(clip, volume, left - FADE_STEP_MS / 1000), FADE_STEP_MS);
   }
 
-  /** Whisper along with this text in a native's voice ({name, look}). */
+  /** Whisper along with this text in a native's voice ({voice, look}: see Natives). */
   function speak(text, native) {
     stop();
     const Synth = Forest.Synth;

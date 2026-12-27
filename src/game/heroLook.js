@@ -6,7 +6,8 @@
  *   - skin:   his skin tone (every frame of him is recoloured)
  *   - cold:   a runny nose, and a chance (`sneeze`, in percent, 20 if left out) that swinging the
  *             sword makes him sneeze instead: he's blown a step backwards and doesn't attack
- *   - helmet: 'space' (a glass fishbowl over his head) or 'bubble' (the Tidefolk's air bowl)
+ *   - helmet: 'space' (a glass fishbowl over his head), 'bubble' (the Tidefolk's air bowl) or
+ *             'moto' (a full-face motorcycle-style space helmet with a dark visor)
  *   - kisses: lipstick marks on his face: true (all level long) or 'quest' (once the quest is done)
  */
 (function (Forest) {
@@ -24,7 +25,7 @@
   const MAX_SNEEZES_IN_A_ROW = 2;
   /** His own skin colours (light, shadow) as painted, swapped for the level's. */
   const OWN_SKIN = [PALETTE.s, PALETTE.S];
-  const HELMETS = ['space', 'bubble'];
+  const HELMETS = ['space', 'bubble', 'moto'];
 
   const hexToRgb = hex => {
     const value = parseInt(String(hex).replace('#', ''), 16);
@@ -69,6 +70,45 @@
     [[5, 5], [6, 4], [5, 6], [7, 4]].forEach(([x, y]) => context.fillRect(x, y, 1, 1));
     context.fillStyle = kind === 'bubble' ? '#3a7a9a' : '#8a96a8';
     context.fillRect(3, 17, 14, 2);
+    return canvas;
+  }
+
+  /**
+   * A full-face helmet like a motorcyclist's, drawn facing right: a white shell with a red racing
+   * stripe down the back, a dark visor in front with a shine on it, a vented chin bar and the
+   * seal round his neck.
+   */
+  const MOTO_ROWS = [
+    '....OOOOOOO.....',
+    '..OOWWWWWWWOO...',
+    '.OWWWWRRWWWWWO..',
+    '.OWWWRRWWWWWWWO.',
+    'OWWWRRWWWWWWWWWO',
+    'OWWWRRWWOOOOOOOO',
+    'OWWRRWWOVVVVVvsO',
+    'OwWRRWWOVVVVvssO',
+    'OwwRWWWOVVVvvsVO',
+    'OwwWWWWOVVvvVVVO',
+    'OwwwWWWOOOOOOOOO',
+    'OwwwwWWWWWGWGWWO',
+    '.OwwwwWWWWWGWGWO',
+    '.OOwwwwwwwwwwwO.',
+    '..BBBBBBBBBBBB..'
+  ];
+  const MOTO_COLORS = {
+    O: '#1d2433', W: '#eef2f8', w: '#aeb8c8', R: '#e83a3a', V: '#14213d', v: '#2f5f9a', s: '#cdeeff', G: '#5a6578', B: '#3a4252'
+  };
+
+  function paintMoto() {
+    const canvas = document.createElement('canvas');
+    canvas.width = MOTO_ROWS[0].length;
+    canvas.height = MOTO_ROWS.length;
+    const context = canvas.getContext('2d');
+    MOTO_ROWS.forEach((row, y) => [...row].forEach((key, x) => {
+      if (!MOTO_COLORS[key]) return;
+      context.fillStyle = MOTO_COLORS[key];
+      context.fillRect(x, y, 1, 1);
+    }));
     return canvas;
   }
 
@@ -126,8 +166,11 @@
       this.shove = 0;
       this.setSkin(this.look.skin || null);
       if (HELMETS.includes(this.look.helmet)) {
-        this.bowlSprite = createSprite(paintBowl(this.look.helmet));
-        this.meshes.helmet = this.addMesh(this.bowlSprite, UNITS_PER_PIXEL * 1.05);
+        const isMoto = this.look.helmet === 'moto';
+        this.bowlSprite = createSprite(isMoto ? paintMoto() : paintBowl(this.look.helmet));
+        this.meshes.helmet = this.addMesh(this.bowlSprite, UNITS_PER_PIXEL * (isMoto ? 1 : 1.05));
+        // The bowls are round; the motorcycle helmet has a front, so it turns with him
+        this.helmetFaces = isMoto;
       }
       if (this.look.cold) {
         this.dripSprite = createSprite(paintDrip());
@@ -242,6 +285,7 @@
       if (helmet) {
         helmet.visible = visible;
         place(helmet, headX, headY);
+        helmet.scale.x = this.helmetFaces ? facing : 1;
       }
       if (drip) {
         drip.visible = visible;

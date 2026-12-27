@@ -1988,6 +1988,13 @@
       if (lines.length) lv.cutscene = lines;
       else delete lv.cutscene;
     }));
+    // Which of its lines are recorded (a line whose words change is silent until it's recorded again)
+    const spokenLines = (lv.cutscene || []).filter(line => !line.trim().startsWith('['));
+    if (spokenLines.length) {
+      const recorded = Object.keys(Forest.InterludeVoices || {});
+      const silent = spokenLines.filter(line => !recorded.some(text => line.replace(/\*/g, '').trim().endsWith(`: ${text}`)));
+      questPanel.append(hintElement(`🔊 ${spokenLines.length - silent.length} of ${spokenLines.length} lines have a voice.${silent.length ? ` Silent: ${silent.map(line => `"${line.slice(0, 40)}"`).join(', ')}` : ''}`));
+    }
     questPanel.append(hintElement('"Name (manner): words" or "[what happens]". [..raises the sword..] scans it red; [swoosh] / [flash] flashes white; in the lab, [..the straps snap..] breaks him free.'));
     questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
       if (checked) delete lv.domeSign;

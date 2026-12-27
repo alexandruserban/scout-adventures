@@ -14,6 +14,9 @@
  * (for the number of seconds it gives, shortened to a few), and one with a swoosh ends the scene
  * in a white flash.
  *
+ * A line with a recording (see Forest.InterludeVoices) is spoken aloud, and moves on by itself when
+ * its voice is done.
+ *
  * Settings (a level's `cutsceneSetting`): 'faction' (the above, the default) or 'table': a dark lab
  * where the boy lies strapped face up on a table under a dim lamp, green eyes watching from the
  * dark beside a floating chart and a probe whirring over him; a direction about the straps snapping (or him
@@ -26,6 +29,9 @@
   const SECONDS_PER_CHARACTER = 0.06;
   const MIN_LINE_SECONDS = 2.4;
   const MAX_LINE_SECONDS = 9;
+  /** The pause after a spoken line before the next one. */
+  const VOICE_GAP_SECONDS = 0.45;
+  const VOICE_CHECK_MS = 100;
   /** The picture's size in pixels: wide, so the boy and his lamp look small and far away. */
   const WIDTH = 320;
   const HEIGHT = 180;
@@ -136,6 +142,88 @@
     if (Forest.InterludeMusic) Forest.InterludeMusic.effect(name);
   }
 
+  /**
+   * The speaker of a scene's recorded lines: one player for the whole scene (a phone lets a player
+   * that was started by a tap go on to other clips by itself).
+   */
+  class LineVoice {
+    constructor() {
+      this.isSpeaking = false;
+      try {
+        this.audio = new Audio();
+      } catch (error) {
+        this.audio = null;
+        return;
+      }
+      const over = () => this.letGo();
+      this.audio.addEventListener('ended', over);
+      this.audio.addEventListener('error', over);
+      // Follow the sound button, and hold still while the app is in the background
+      this.timer = setInterval(() => {
+        if (!this.isSpeaking) return;
+        this.followVolume();
+        const away = (Forest.Music && Forest.Music.isInBackground) || document.hidden;
+        if (away && !this.audio.paused) this.audio.pause();
+        else if (!away && this.isHeld) this.start();
+        this.isHeld = Boolean(away);
+      }, VOICE_CHECK_MS);
+    }
+
+    followVolume() {
+      const Synth = Forest.Synth;
+      this.audio.muted = Boolean(Synth && Synth.muted);
+      this.audio.volume = Synth ? Synth.volume : 1;
+    }
+
+    start() {
+      const spoken = this.audio.src;
+      const played = this.audio.play();
+      // (A clip cut short by the next one also ends up here: that's not a failure of the new one)
+      if (played) played.catch(error => {
+        if (error.name !== 'AbortError' && this.audio.src === spoken) this.letGo();
+      });
+    }
+
+    /** Say a line, if it has a recording and the sound is on. */
+    say(line) {
+      this.quiet();
+      const Synth = Forest.Synth;
+      const src = (Forest.InterludeVoices || {})[line.text];
+      if (!this.audio || !src || (Synth && (Synth.muted || Synth.volume <= 0))) return;
+      this.isSpeaking = true;
+      this.isHeld = false;
+      if (Forest.InterludeMusic) Forest.InterludeMusic.duck(true);
+      this.audio.src = src;
+      this.followVolume();
+      this.start();
+    }
+
+    /** Load the next line's clip already, so it starts the moment its words show. */
+    prepare(line) {
+      const src = line && (Forest.InterludeVoices || {})[line.text];
+      if (!src || !this.audio) return;
+      this.upcoming = new Audio();
+      this.upcoming.preload = 'auto';
+      this.upcoming.src = src;
+    }
+
+    /** The line is over (or can't be played). */
+    letGo() {
+      this.isSpeaking = false;
+      if (Forest.InterludeMusic) Forest.InterludeMusic.duck(false);
+    }
+
+    quiet() {
+      if (this.audio && !this.audio.paused) this.audio.pause();
+      this.letGo();
+    }
+
+    close() {
+      this.quiet();
+      clearInterval(this.timer);
+    }
+  }
+
   class Cutscene {
     /**
      * Play a script.
@@ -205,6 +293,7 @@
       if (Forest.Music && Forest.Music.setStoryShowing) Forest.Music.setStoryShowing(true);
       // Its own background music (the game's sounds are frozen meanwhile), and its sound effects
       if (Forest.InterludeMusic) Forest.InterludeMusic.start(this.setting);
+      this.voice = new LineVoice();
       this.last = performance.now();
       this.frame = timestamp => this.tick(timestamp);
       requestAnimationFrame(this.frame);
@@ -213,6 +302,7 @@
 
     next() {
       this.index++;
+      this.voice.quiet();
       if (this.index >= this.lines.length) {
         this.finish();
         return;
@@ -245,6 +335,9 @@
       this.bubble.dataset.speaker = line.hero ? 'SCOTT' : line.speaker.toUpperCase();
       this.bubble.className = `cutscene-bubble show ${line.hero ? 'hero' : 'voice'}`;
       this.bubble.scrollTop = 0;
+      this.voice.say(line);
+      this.voice.prepare(this.lines.slice(this.index + 1).find(later => later.kind === 'say'));
+      this.isSpoken = this.voice.isSpeaking;
     }
 
     tick(timestamp) {
@@ -273,8 +366,14 @@
       } else if (this.flash > 0) {
         this.flash -= deltaSeconds;
         if (this.flash <= 0) this.next();
-      } else if (line && line.kind === 'say' && this.lineTime >= this.lineSeconds) {
-        this.next();
+      } else if (line && line.kind === 'say') {
+        if (this.isSpoken && !this.voice.isSpeaking) {
+          // Its voice is done: on after a breath (or, if it couldn't be played, after the time it takes to read)
+          this.isSpoken = false;
+          const wasHeard = this.voice.audio.ended;
+          this.lineSeconds = wasHeard ? this.lineTime + VOICE_GAP_SECONDS : Math.max(this.lineSeconds, this.lineTime);
+        }
+        if (!this.isSpoken && this.lineTime >= this.lineSeconds) this.next();
       }
       if (this.done) return;
       this.draw();
@@ -595,6 +694,7 @@
       if (this.done) return;
       this.done = true;
       document.removeEventListener('keydown', this.advance, true);
+      this.voice.close();
       if (Forest.InterludeMusic) Forest.InterludeMusic.stop();
       if (Forest.Music && Forest.Music.setStoryShowing) Forest.Music.setStoryShowing(false);
       this.root.remove();

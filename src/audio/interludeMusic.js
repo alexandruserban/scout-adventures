@@ -31,12 +31,15 @@
   /** When the next musical event of each kind is due (context seconds). */
   let due = {};
   let step = 0;
+  /** While a line is spoken the music plays softer, so the voice is heard over it. */
+  const SPEECH_DUCK = 0.4;
+  let isDucked = false;
   /** Sources that hold for the whole scene (drone, hum), stopped on the way out. */
   let held = [];
 
   function musicVolume() {
     const music = Forest.Music;
-    return MUSIC_LEVEL * (music ? music.volume : 1);
+    return MUSIC_LEVEL * (music ? music.volume : 1) * (isDucked ? SPEECH_DUCK : 1);
   }
 
   function effectsVolume() {
@@ -365,5 +368,10 @@
     }
   }
 
-  Forest.InterludeMusic = { start, stop, effect };
+  /** Play the music softer while somebody speaks (`on`), or at its own level again. */
+  function duck(on) {
+    isDucked = Boolean(on);
+  }
+
+  Forest.InterludeMusic = { start, stop, effect, duck };
 })(window.Forest);

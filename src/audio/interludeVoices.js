@@ -1,6 +1,6 @@
 /**
  * The recorded lines of the interludes (see Forest.Cutscene): the words of a line, as shown, and the
- * clip that says them. Made by tools/interludeVoice.js: run it again after recording lines.
+ * clip that says them. Made by .claude/skills/scout-record-voice/voices.py when lines are recorded.
  */
 (function (Forest) {
   Forest.InterludeVoices = {

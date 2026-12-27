@@ -417,13 +417,13 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 **Script**
 > **FAT-V** *(deep, metallic voice echoing from all sides)*: Identify yourself, anomaly. How did you breach this chamber?
 >
-> **Scott** *(teeth chattering)*: I—I'm Scott! From THE WHISPERING FOREST dome! I swear I didn't break anything—a portal just popped open and I walked in!
+> **Scott** *(teeth chattering)*: I—I'm Scott! From THE WHISPERING FOREST dome! I swear I didn't break anything—I opened a portal by accident and walked in!
 >
 > **FAT-V:** A portal. *You* opened a portal? How fascinating. By what arcane mechanism did a forest dweller tear open the Void?
 >
-> **Scott** *(shrinking slightly)*: Nothing arcane, sir. Mostly I just hit a giant lightning jelly with my sword until it exploded, and a glowing door showed up.
+> **Scott** *(shrinking slightly)*: Nothing arcane, sir. Mostly I just hit giant lightning jellies, moth queens, or thorny beetles with my sword until they explode, and a glowing door shows up.
 >
-> **FAT-V** *(leaning closer; a dozen pairs of glowing eyes blink at once)*: Hold on. *Door*? You have opened portals *plural*?
+> **FAT-V** *(leaning closer; a dozen pairs of glowing eyes blink at once)*: Hold on. *Mostly*? You have opened portals... *plural*?
 >
 > **Scott** *(a tiny bit prouder)*: Six, actually! Seven if you count the moon one. I've been hopping from dome to dome looking for real food. Back home we only had red jello, and nobody even knows what flavor "red" is, so—
 >

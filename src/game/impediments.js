@@ -75,6 +75,8 @@
   const HAMMER_HEAVE_SECONDS = 1.4;
   /** A hammer blow knocks him back about this far, wherever he is. */
   const QUAKE_KNOCKBACK = 1;
+  /** A camera's light reaches him when his feet are no more than this below the first surface it falls on (standing on it). */
+  const LIT_FEET = 0.15;
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
   const STOPPABLE = ['quakes', 'gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
@@ -973,18 +975,24 @@
           Sfx.timerTick();
         }
       }
+      // The light stops at the first ledge, ground or gate top under the camera: what's below it is in the dark
+      const { terrain } = this.c.world;
       for (let i = s.spots.length - 1; i >= 0; i--) {
         const spot = s.spots[i];
         spot.age += deltaSeconds;
         spot.x += spot.direction * 2.6 * deltaSeconds;
-        const floorY = player.y;
+        const stop = terrain.surfaceBelow(spot.x, spot.topY);
+        const floorY = stop ? stop.top : Math.min(player.y, spot.topY - 0.5);
         spot.mesh.position.set(spot.x, spot.topY, 0.46);
         spot.mesh.scale.x = spot.direction;
         const height = spot.topY - floorY;
         spot.beam.position.set(spot.x, floorY + height / 2, 0.44);
         spot.beam.scale.set(1.6, Math.max(0.5, height), 1);
         spot.beam.material.opacity = 0.18 + Math.sin(this.time * 20) * 0.04;
-        if (!spot.caught && active && Math.abs(player.x - spot.x) < 0.8) {
+        // He's filmed only with nothing between him and the camera (not sheltering under a ledge)
+        const overHim = terrain.surfaceBelow(player.x, spot.topY);
+        const inLight = !overHim || player.y >= overHim.top - LIT_FEET;
+        if (!spot.caught && active && Math.abs(player.x - spot.x) < 0.8 && inLight) {
           spot.caught = true;
           spot.beam.material.color.setHex(0xff3b3b);
           this.c.say('REPLAY!', player.x, player.y + 2.2, '#ff3b3b');

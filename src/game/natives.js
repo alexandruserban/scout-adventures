@@ -249,7 +249,7 @@
         'Psst! Hero! Please gather and delete the 15 security tapes scattered across this deck!',
         'The Archmage records everything on this station! Even the bathroom hallways!',
         'Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! In slow motion, with commentary!',
-        'Duck out of the spotlights! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!',
+        'Duck out of the spotlights, or hide under a ledge! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!',
         'Oh, and station oxygen runs out in five minutes. Good luck!'
       ]
     },

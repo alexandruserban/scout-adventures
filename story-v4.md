@@ -888,7 +888,7 @@ Each of these worlds still has its own people in the game (their look, names and
 | THE PRISM WIDOW | none (option only: PRISMLINGS, shimmering spider-silk sprites) | none: survive | color-coded sticky webs |
 
 **Start text**
-> So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After waking up on an alien operating table and brawling a silent-film pie thief, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm.
+> So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After surviving a pie fight in a silent movie, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm.
 
 **Arrival line**
 > **Scott:** Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!
@@ -920,7 +920,7 @@ Each of these worlds still has its own people in the game (their look, names and
 | THE GREAT HOT PEPPER | none (option only: CRUMBLINGS, tiny biscuit folk) | none: survive | sweeping giant hand/spatula, hot stovetop tiles |
 
 **Start text**
-> My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn. Seriously, what did those little grey guys *put* in that probe?!
+> My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn.
 
 **Arrival line**
 > **Scott:** Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing in this kitchen makes sense!
@@ -952,7 +952,7 @@ Each of these worlds still has its own people in the game (their look, names and
 | THE GRAVITY THIEF | none (option only: FLOODWATCHERS, upside-down umbrella folk) | none: survive | gravity flips |
 
 **Start text**
-> At this stage, waking up strapped to an alien medical table feels warm, logical, and nostalgic. Because before my heels can touch the grass here, the grass decides *up* is the new *down*. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation.
+> I only ever asked one thing of the ground: stay down there. So of course, before my heels can touch the grass here, the grass decides *up* is the new *down*. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation.
 
 **Arrival line**
 > **Scott** *(clinging to nothing by pure panic)*: Up is down! Down is up! Sure! Why not?!
@@ -983,7 +983,7 @@ Each of these worlds still has its own people in the game (their look, names and
 | THE GIANT TEDDY | none (option only: SUGARKIN, peppermint-striped villagers) | none: survive | sticky caramel floors, melting candy platforms |
 
 **Start text**
-> The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I never got off that alien operating table and my brain is quietly boiling... or the Void itself just started hitting shuffle.
+> The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I'm still asleep on my lumpy cot back home and this is the best dream I've ever had... or the Void itself just started hitting shuffle.
 
 **Arrival line**
 > **Scott:** Wait... is the *floor* made of dessert?! Nobody tell my tribe—they'd chew through the walls before lunch.
@@ -1017,7 +1017,7 @@ Each of these worlds still has its own people in the game (their look, names and
 | THE TENTACLE KING OF ROCK | none (option only: ROCKLINGS, headbanging sea urchins) | none: survive | beat-synced platforms, bass-drop knockback |
 
 **Start text**
-> If you'd told me back on Exam Table 4 that six portals later I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked the little grey interns for a double dose of anesthesia. The twenty-second dome doesn't greet me—it *ambushes* me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore.
+> If you'd told me back when I was rationing red jello that one day I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked what was in your jello. The twenty-second dome doesn't greet me—it *ambushes* me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore.
 
 **Arrival line**
 > **Scott** *(screaming over the amps)*: AN OCTOPUS ROCK CONCERT?! FINE! SURE! I DON'T EVEN QUESTION IT ANYMORE!

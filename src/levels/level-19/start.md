@@ -1,1 +1,1 @@
-My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn. Seriously, what did those little grey guys put in that probe?!
+My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn.

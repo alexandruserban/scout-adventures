@@ -243,10 +243,11 @@ def trim(path, start, end):
     samples[-fade:] *= np.linspace(1, 0, fade)
     write_mp3(path, samples, rate)
     print(f'{path}: now ends at {quiet / rate:.2f}s')
-    # A page's words are timed anew
+    # A page's words are timed anew, for its text as it is now (its last sentence may have been dropped)
     stories = storyVoice.load_data()
     for voice in stories.values():
         if os.path.abspath(full(voice['src'])) == os.path.abspath(path):
+            voice['paragraphs'] = storyVoice.paragraphs_of(open(full(voice['src'][:-3] + 'md'), encoding='utf-8').read())
             voice['words'] = storyVoice.align(voice['paragraphs'], listen(path))[0]
             storyVoice.save_data(stories)
 

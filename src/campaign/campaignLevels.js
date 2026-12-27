@@ -9284,7 +9284,7 @@
         "arena": {"start":392,"end":414},
         "playerStartX": 2,
         "natives": [],
-        "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After waking up on an alien operating table and brawling a silent-film pie thief, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
+        "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After surviving a pie fight in a silent movie, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
         "storyEnd": ["Half my sword is still wrapped in iridescent cobwebs, and I'm fairly certain that giant eight-legged spider cursed my bloodline as she popped. Two domes past what I thought was the ending, and the universe isn't slowing down—it's getting stranger on purpose."],
         "speech": {"arrival":["Scott: Oh, lovely! I'm stuck in a giant neon spiderweb! Who decorates like this?!"]},
         "questItems": [],
@@ -9725,7 +9725,7 @@
         "arena": {"start":397.801,"end":419.801},
         "playerStartX": 2,
         "natives": [],
-        "storyStart": ["My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn. Seriously, what did those little grey guys put in that probe?!"],
+        "storyStart": ["My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn."],
         "storyEnd": ["I just slew a roaring, sentient chili pepper the size of a barn while dodging a skyscraper-sized frying spatula. Nobody back home will believe ten seconds of this—unless I haul back a muffin crumb the size of a sofa cushion. Which, now that I think about it, completely solves the red-jello crisis."],
         "speech": {"arrival":["Scott: Nobody panic! I'm two inches tall, that skillet is an ocean, and nothing in this kitchen makes sense!"]},
         "impediments": [
@@ -10223,7 +10223,7 @@
           {"x":110.275,"y":0},
           {"x":127.975,"y":0}
         ],
-        "storyStart": ["At this stage, waking up strapped to an alien medical table feels warm, logical, and nostalgic. Because before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation."],
+        "storyStart": ["I only ever asked one thing of the ground: stay down there. So of course, before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation."],
         "storyEnd": ["Leaving a dome where gravity changes its mind every ten seconds makes you deeply suspicious of floors. I caught myself gripping the bottom of the portal with both hands just to be certain."],
         "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]},
         "questItems": [],
@@ -10738,7 +10738,7 @@
         "arena": {"start":395.237,"end":417.237},
         "playerStartX": 2,
         "natives": [],
-        "storyStart": ["The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I never got off that alien operating table and my brain is quietly boiling... or the Void itself just started hitting shuffle."],
+        "storyStart": ["The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I'm still asleep on my lumpy cot back home and this is the best dream I've ever had... or the Void itself just started hitting shuffle."],
         "storyEnd": ["Turns out you can have too much sugar. My molars are humming, my cape is sticky enough to trap passing birds, and I just fought an enormous murderous teddy bear to the death. Still—popping one of those sour-lemon drops into my pocket feels like carrying a tiny piece of sunlight. Almost as good as I imagine an apple would taste."],
         "speech": {"arrival":["Scott: Wait... is the floor made of dessert?! Nobody tell my tribe—they'd chew through the walls before lunch."]},
         "impediments": [
@@ -11246,7 +11246,7 @@
           {"x":179.499,"y":1.251},
           {"x":185.999,"y":5.087}
         ],
-        "storyStart": ["If you'd told me back on Exam Table 4 that six portals later I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked the little grey interns for a double dose of anesthesia. The twenty-second dome doesn't greet me—it ambushes me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore."],
+        "storyStart": ["If you'd told me back when I was rationing red jello that one day I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked what was in your jello. The twenty-second dome doesn't greet me—it ambushes me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore."],
         "storyEnd": ["When the last portal spat me out, there were no surgical spotlights. No glowing eyes in the dark. No snow-globe glass walls. Just cool, real grass under my boots, a wide blue sky overhead, and a breeze that didn't taste like sand, sulfur, or mackerel.","Somewhere behind me, twenty-two impossible worlds sit stitched together like a glowing quilt across The Void—linked now, trading air and music and stories instead of starving alone in the dark. Even the weird ones. Especially the weird ones.","As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody on Earth will ever believe.","Right after I find out what an apple tastes like."],
         "speech": {"arrival":["Scott (screaming over the amps): AN OCTOPUS ROCK CONCERT?! FINE! SURE! I DON'T EVEN QUESTION IT ANYMORE!"],"bossDefeated":["Scott (panting, grinning through the ringing in his ears): Shredded the shredder! My ears will be ringing for a week."]},
         "impediments": [

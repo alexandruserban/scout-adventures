@@ -43,7 +43,7 @@ Take the mood from the text itself. Scott is self-ironic: dry and deadpan on jok
     $V trim <clip.mp3> 12.7 13.6   # cut the end off in the pause between these times
     $V fade <clip.mp3> 4.2         # die away from here to the end (once: it adds up)
 
-`install` touches every clip in the results, so leave out sessions whose takes weren't chosen (of two takes of the same words the newest wins). It evens out the loudness (Scott comes out far quieter than FAT-V) and prints `CHECK` where the voice differs from the text. Harmless: "20" for "twenty", "gray", stutters ("I—I'm"), laughs and groans. Not harmless: a sentence said again at the end (it has happened: `trim`), or words missing (record again).
+`install` touches every clip in the results, so leave out sessions whose takes weren't chosen (of two takes of the same words the newest wins). It evens out the loudness (Scott comes out far quieter than FAT-V) and prints `CHECK` where the voice differs from the text. Harmless: "20" for "twenty", "gray", stutters ("I—I'm"), laughs and groans. Not harmless: a sentence said again at the end (it has happened: `trim`), or words missing (record again). `trim` also drops a page's last sentence for free: change the texts first.
 
 ## Finish
 - `$V status` shows nothing silent, and the editor's level panel says "🔊 n of n lines have a voice".

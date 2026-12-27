@@ -441,7 +441,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 >
 > **Scott** *(blinking)*: Wait a second. Are you telling me I didn't have to fight lightning jellies, fire demons, or a star-eating moon monster? I could've stood in my backyard and beaten a boulder with this sword for twenty minutes?!
 >
-> **FAT-V** *(clearing a metallic throat)*: In theory, yes, though it is a *delicate* metallurgical procedure and we officially discourage rock-whacking. More importantly, mortal: we are **The Faction Against The Void**—*FAT-V*. And we require your blade. Continue your pilgrimage. Carve a road linking every world in this Void.
+> **FAT-V** *(clearing a metallic throat)*: In theory, yes, though it is a *delicate* metallurgical procedure and we officially discourage rock-whacking. More importantly, mortal: we require your blade. Continue your pilgrimage. Carve a road linking every world in this Void.
 >
 > **Scott:** Oh! Great news then—I'm already done! All seven domes, linked up. You're welcome. Can I go home now?
 >
@@ -452,8 +452,10 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 > **FAT-V:** Go forth, Scott of the Forest! Forge the path that unites us all!
 >
 > **Scott:** Wait—who even *are* you people?! Why do you have meetings in the dark?!
+>
+> **FAT-V** *(fading away)*: You don't know? We are **the Faction Against The Void**... the *FAT-V*...
 
-**[Before anyone answers, a deafening swoosh rips the yellow spotlight away. Cut straight to the Level 8 start text.]**
+**[A deafening swoosh rips the yellow spotlight away. Cut straight to the Level 8 start text.]**
 
 **Note:** the Faction only knows of **15 worlds**. The campaign has **22**, and the last 7 (Levels 16–22) will be a surprise even to the Faction.
 

@@ -5,6 +5,7 @@ The recorded voices of the game: what is missing, and putting new recordings in.
     ... voices.py install <result.json> [<result.json> ...]
     ... voices.py check <clip.mp3> ...
     ... voices.py trim <clip.mp3> <from> <to>
+    ... voices.py fade <clip.mp3> <from>
 
 status   the interlude lines and level pages without a (matching) recording. Free, changes nothing.
 install  takes saved results of ElevenLabs' creative_get_flow_run_status; finds each clip's line or
@@ -12,6 +13,7 @@ install  takes saved results of ElevenLabs' creative_get_flow_run_status; finds 
          src/audio/interludeVoices.js and storyVoices.js. Only the clips in the results are touched.
 check    what is heard in a clip, with the time of each word.
 trim     cuts a clip's end off, at the quietest moment between the two times (seconds).
+fade     lets a clip die away from that second to its end (a voice fading into the distance).
 """
 import difflib
 import json
@@ -249,6 +251,16 @@ def trim(path, start, end):
             storyVoice.save_data(stories)
 
 
+def fade(path, start):
+    import numpy as np
+    samples, rate = samples_of(path)
+    first = int(start * rate)
+    # Down to a tenth at the end: the last word can still be made out
+    samples[first:] *= np.geomspace(1, 0.1, len(samples) - first)
+    write_mp3(path, samples, rate)
+    print(f'{path}: fades from {start:.2f}s to its end at {len(samples) / rate:.2f}s')
+
+
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     command, rest = (sys.argv[1] if len(sys.argv) > 1 else ''), sys.argv[2:]
@@ -260,5 +272,7 @@ if __name__ == '__main__':
         check(rest)
     elif command == 'trim' and len(rest) == 3:
         trim(rest[0], float(rest[1]), float(rest[2]))
+    elif command == 'fade' and len(rest) == 2:
+        fade(rest[0], float(rest[1]))
     else:
         print(__doc__)

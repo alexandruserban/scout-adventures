@@ -41,11 +41,12 @@ Take the mood from the text itself. Scott is self-ironic: dry and deadpan on jok
     $V install <result.json> ...
     $V check <clip.mp3>            # every word heard, with its time
     $V trim <clip.mp3> 12.7 13.6   # cut the end off in the pause between these times
+    $V fade <clip.mp3> 4.2         # die away from here to the end (once: it adds up)
 
 `install` touches every clip in the results, so leave out sessions whose takes weren't chosen (of two takes of the same words the newest wins). It evens out the loudness (Scott comes out far quieter than FAT-V) and prints `CHECK` where the voice differs from the text. Harmless: "20" for "twenty", "gray", stutters ("I—I'm"), laughs and groans. Not harmless: a sentence said again at the end (it has happened: `trim`), or words missing (record again).
 
 ## Finish
 - `$V status` shows nothing silent, and the editor's level panel says "🔊 n of n lines have a voice".
-- Play what changed: "THE FACTION" / "THE LAB" in the test level picker (`Forest.Game.playTestInterlude(6)` / `(14)`). `run.sh` of `scout-test-level` uses a fake clock, so audio needs a real-time run: serve the repo over http and start Chrome with `--headless=new --autoplay-policy=no-user-gesture-required`. Run one at a time: several at once make voices start seconds late.
+- Play what changed: "THE FACTION" / "THE LAB" in the test level picker (`Forest.Game.playTestInterlude(6)` / `(14)`; a tap on the title card starts the scene). `run.sh` of `scout-test-level` uses a fake clock, so audio needs a real-time run: serve the repo over http and start Chrome with `--headless=new --autoplay-policy=no-user-gesture-required`. Run one at a time: several at once make voices start seconds late.
 - You can't hear the acting: say so, and ask the user to listen.
 - Commit on `main` and push. The phone app gets it only with a sync and a new APK, when asked.

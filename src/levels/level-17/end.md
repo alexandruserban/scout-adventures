@@ -1,0 +1,1 @@
+Taking a monochrome custard pie straight to the bridge of the nose shouldn't hurt this badly, yet here I am, sneezing grey meringue. I swore the alien mothership was the grand finale—instead, reality has stopped following its own script and started improvising. Whatever's waiting past this portal, please just behave like a normal place.

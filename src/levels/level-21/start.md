@@ -1,0 +1,1 @@
+The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I never got off that alien operating table and my brain is quietly boiling... or the Void itself just started hitting shuffle.

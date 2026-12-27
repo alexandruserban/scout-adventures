@@ -1,0 +1,1 @@
+I just slew a roaring, sentient chili pepper the size of a barn while dodging a skyscraper-sized frying spatula. Nobody back home will believe ten seconds of this—unless I haul back a muffin crumb the size of a sofa cushion. Which, now that I think about it, completely solves the red-jello crisis.

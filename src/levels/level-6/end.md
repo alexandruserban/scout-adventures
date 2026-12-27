@@ -1,0 +1,1 @@
+The horned guys sprinted off waving their signed policies at the sky, yelling about deductibles and grace periods. Blob—or Glob—didn't even acknowledge them, just kept chucking flaming boulders like a toddler with an anger issue. Still, if their furious sky-furnace ever chills out, I hope they invite me back for a barbecue. Somewhere with chairs.

@@ -1,0 +1,1 @@
+My mouth tastes like a gravel pit. I am sweating from parts of my body I didn't realize had plumbing. And it isn't even dirt—it's sand. Fine, unforgiving sand. Sand in my boots, sand behind my ears, sand in places no hero's outfit should ever grant entry to. Every gust of wind feels like an angry oven door swinging straight into my face.

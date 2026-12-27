@@ -1,0 +1,1 @@
+Turns out you can have too much sugar. My molars are humming, my cape is sticky enough to trap passing birds, and I just fought an enormous murderous teddy bear to the death. Still—popping one of those sour-lemon drops into my pocket feels like carrying a tiny piece of sunlight. Almost as good as I imagine an apple would taste.

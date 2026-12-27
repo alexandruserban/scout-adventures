@@ -1,0 +1,1 @@
+A high, glassy note rings through the cavern, humming straight inside my ribcage like a tuning fork. It's strangely soothing—right up until I lean against a wall and slice my sleeve wide open. Apparently, the architecture here is made of razor blades.

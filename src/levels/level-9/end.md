@@ -1,0 +1,1 @@
+Well... technically I have been kissed now. Repeatedly. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath.

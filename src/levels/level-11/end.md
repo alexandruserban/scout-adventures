@@ -1,0 +1,1 @@
+My mouth tastes like copper pennies, my eyeballs feel sunburned, and I just tiptoed past forty holographic alley cats while half the floor didn't exist. Lesson learned: never accept mystery snacks in a cyber-alley. Probably.

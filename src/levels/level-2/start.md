@@ -1,0 +1,1 @@
+I hit the ground face-first. No welcome mat, no soft landing—just sky, gale-force wind, and gravity doing its absolute worst. Freezing air whipped my cheeks, thunder rattled my molars, and the entire atmosphere smelled aggressively of wet pigeon.

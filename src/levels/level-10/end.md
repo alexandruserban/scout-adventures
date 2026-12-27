@@ -1,0 +1,1 @@
+Good news: I finally got that bath. Bad news: it lasted half an hour inside a stuffy fishbowl while I caught soggy tin cans and fought a jet-propelled squid. I feel sparkling clean and deeply polluted at the same time. Next dome, please: normal air, solid ground, mild weather. I'm begging.

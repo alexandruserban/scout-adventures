@@ -1,0 +1,3 @@
+The Hive Queen went down screeching, the red ship alarms are howling, and an exit portal just tore open across the bridge.
+
+I did it. I escaped the medical table. I survived the experiment. Take a deep breath, Scott—real grass, blue skies, and home are waiting right on the other side...

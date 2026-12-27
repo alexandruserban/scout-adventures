@@ -1,0 +1,1 @@
+At this stage, waking up strapped to an alien medical table feels warm, logical, and nostalgic. Because before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation.

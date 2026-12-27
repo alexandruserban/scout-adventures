@@ -1,0 +1,1 @@
+The second I stepped out of the portal, my ears popped and my boots barely agreed to stay on the ground. Grey dust, black sky, no ceiling—one careless step and I'm drifting off like a sneeze in slow motion. The good news is that I can breathe just fine. The bad news is that I look ridiculous doing everything else.

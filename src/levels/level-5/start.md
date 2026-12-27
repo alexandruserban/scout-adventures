@@ -1,0 +1,1 @@
+Straight out of the frying pan and into a bucket of ice water. My teeth are rattling so hard I'm genuinely worried I'll chip my own chin. The whole dome is buried under blinding white powder. White sand? Freezing, soggy, miserable white sand! Who is building these places?!

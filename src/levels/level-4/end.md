@@ -1,0 +1,1 @@
+If I never swallow another grain of sand as long as I live, it'll still be too soon. On the bright side, I outran quicksand, chopped down a giant thorny desert monster, and—catching my reflection in the portal—honestly? I got a really good tan.

@@ -1,0 +1,1 @@
+Hang on—did the portal glitch and throw me back to the desert? Roaring gales? Sharp grit stinging my cheeks? Whoever's running these domes must be recycling themes. Wait... no. That isn't sand bouncing off my forehead. It's tiny, razor-sharp shavings of brass and iron. Somehow, that's much worse.

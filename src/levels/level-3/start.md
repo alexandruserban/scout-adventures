@@ -1,0 +1,1 @@
+Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish lamp flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it.

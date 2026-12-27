@@ -38,7 +38,7 @@
     resonance: { label: 'Shattering ledges on the beat (tick "shatter")', settings: { period: [4, 0.1, 'seconds per beat'] } },
     reversed: { label: 'Reversed controls now and then', settings: { interval: [18, 1, 'seconds between'], seconds: [5, 0.5, 'seconds reversed'] } },
     thieves: { label: 'Thieving robot birds', settings: { interval: [14, 1, 'seconds between thieves'] } },
-    spotlights: { label: 'Camera spotlights (ghost copies attack)', settings: { interval: [10, 1, 'seconds between sweeps'] } },
+    spotlights: { label: 'Camera spotlights (a clone of Scott attacks)', settings: { interval: [10, 1, 'seconds between sweeps'] } },
     silentFilm: { label: 'Silent film (no sound, flicker)', settings: { interval: [6, 0.5, 'seconds between flickers'] } },
     spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
     caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
@@ -136,7 +136,7 @@
      * @param {object} c.effects
      * @param {function(string, number, number, string=)} c.say floating text
      * @param {function(number, number)} c.shake shake the screen (magnitude, seconds)
-     * @param {function(number)} c.spawnGhost a ghost copy of the boy's foes drops in near x
+     * @param {function(number)} c.spawnGhost a clone of the boy drops in near x
      * @param {function(): (string|null)} c.steal a robot bird takes something; returns what (or null)
      * @param {function(string)} c.giveBack and he gets it back
      */
@@ -957,7 +957,7 @@
       return hits;
     }
 
-    /** Spotlights sweep the deck; caught in one, a ghost copy of a foe drops in to fight him. */
+    /** Spotlights sweep the deck; caught in one, a clone of him (Forest.ScottClone) drops in to fight him. */
     update_spotlights(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
       const { camera } = this.c;

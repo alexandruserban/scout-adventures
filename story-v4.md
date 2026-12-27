@@ -750,7 +750,9 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Air supply: 5 minutes** (starting value, settable in the editor). After it runs out, Scott loses one heart per minute. Adjust it after a playtest shows how long the level takes.
 
 **Impediment 2: camera spotlights**
-- If a camera's spotlight catches Scott, it **"replays" him**: a **ghost copy** of Scott appears and attacks.
+- If a camera's spotlight catches Scott, it **"replays" him**: a **clone of Scott** drops in and attacks.
+- About every 10 seconds (settable in the editor) a camera slides along the top of the screen with a beam straight down; each one can catch him once. None in the boss arena.
+- The clone is Scott himself drawn in shades of one hologram blue, see-through and flickering. It walks after him, jumps when he jumps, and when it's close it raises his sword behind its head for a moment, then swings it down like he does. It takes 3 hits (one less on easy). It isn't in the scrapbook and doesn't count for the "every monster" bonus.
 
 **End text**
 > Fifteen worlds. Fifteen guardians. Fifteen creative new ways to die, and somehow I survived them all—including getting jumped by a holographic replay of myself on live space television.

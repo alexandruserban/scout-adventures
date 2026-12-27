@@ -792,14 +792,11 @@
   }
 
   /** Caught in a camera's spotlight: a copy of one of the world's creatures drops in near him. */
+  /** A camera caught him: it prints a clone of him (see Forest.ScottClone) that drops in to fight him. */
   function spawnGhost(x) {
-    const theme = Levels.themes.find(entry => entry.id === level.id);
-    const kind = theme && theme.natives && theme.natives.kinds ? theme.natives.kinds[0] : null;
-    if (!kind || !Forest.SkyCreatures[kind]) return;
-    const count = enemies.length;
-    spawnLevelEnemy({ kind, x: Forest.MathUtils.clamp(x, player.minX + 1, level.arena.start - 1), allowLedges: false });
-    // A ghost doesn't count towards (or against) the "every monster" bonus
-    enemies.slice(count).forEach(enemy => { enemy.isLevelMonster = false; });
+    const cloneX = Forest.MathUtils.clamp(x, player.minX + 1, level.arena.start - 1);
+    // A clone doesn't count towards (or against) the "every monster" bonus
+    addEnemy(new Forest.ScottClone(world, { x: cloneX, onDefeated: onEnemyDefeated, allowLedges: false }));
   }
 
   /** A robot bird mugs him: a quest thing he collected, or else a coin. @returns {string|null} what it took */

@@ -65,6 +65,8 @@
      */
     recordEncounter(enemy, wave) {
       const species = Rewards.speciesOf(enemy);
+      // Scott's clone is no species
+      if (!species) return { species: null, isNew: false };
       const isNew = !entries[species.id];
       if (isNew) {
         entries[species.id] = { seen: 0, defeated: 0, firstWave: wave, specimen: specimenOf(enemy.genome) };
@@ -76,7 +78,8 @@
 
     /** Note that the boy has defeated `enemy`. */
     recordDefeat(enemy) {
-      const entry = entries[Rewards.speciesOf(enemy).id];
+      const species = Rewards.speciesOf(enemy);
+      const entry = species && entries[species.id];
       if (!entry) return;
       entry.defeated++;
       save();

@@ -1851,6 +1851,12 @@
         chase: 'Now and then she flies in high over the boy, drops a pixie dust puff and flies off; only while he keeps moving on, not while he stays on one spot. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
       };
       questPanel.append(hintElement(notes[quest.kind] || ''));
+      // The game never asks for more than there are (see Quests.neededCount)
+      const available = quest.kind === 'rescue' ? people : (quest.kind === 'collect' || quest.kind === 'hit') ? items : null;
+      if (available !== null && Number.isFinite(quest.count) && quest.count > available) {
+        const things = quest.kind === 'rescue' ? 'quest natives' : 'quest items';
+        questPanel.append(hintElement(`⚠ "how many" is ${quest.count}, but there are only ${available} ${things}: the game will ask for ${Math.max(available, 1)}. Add more, or lower it.`));
+      }
     }
 
     // --- Impediments

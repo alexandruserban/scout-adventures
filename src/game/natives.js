@@ -1559,6 +1559,8 @@
       d.bubble.classList.remove('pop');
       void d.bubble.offsetWidth; // restart the little pop animation
       d.bubble.classList.add('pop');
+      // They babble along (the first one after the pop-up's chime)
+      if (Forest.NativeVoice) Forest.NativeVoice.speak(native.lines[native.lineIndex], native, d.root.classList.contains('show') ? 0 : 0.2);
     }
 
     close() {
@@ -1568,6 +1570,7 @@
       this.spoke.forEach(native => { native.isTalkedOut = true; });
       this.talkingTo = null;
       this.queue = [];
+      if (Forest.NativeVoice) Forest.NativeVoice.stop();
       if (dialog) dialog.root.classList.remove('show');
       if (this.keyHandler) {
         document.removeEventListener('keydown', this.keyHandler, true);

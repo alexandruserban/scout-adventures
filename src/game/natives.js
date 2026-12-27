@@ -1559,8 +1559,8 @@
       d.bubble.classList.remove('pop');
       void d.bubble.offsetWidth; // restart the little pop animation
       d.bubble.classList.add('pop');
-      // They babble along (the first one after the pop-up's chime)
-      if (Forest.NativeVoice) Forest.NativeVoice.speak(native.lines[native.lineIndex], native, d.root.classList.contains('show') ? 0 : 0.2);
+      // They whisper along
+      if (Forest.NativeVoice) Forest.NativeVoice.speak(native.lines[native.lineIndex], native);
     }
 
     close() {

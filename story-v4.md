@@ -714,7 +714,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Impediment: glitching platforms and time skips**
 - Some platforms **flicker in and out**.
-- Every so often Scott is **snapped back** to where he was **2–3 seconds ago**.
+- Every so often Scott is **snapped back** to where he was **2–3 seconds ago**. The picture looks like a tape being rewound (violet, with torn bands), unlike the Neon City's drifting colors and the Pixie Queen's sweep of rainbow light.
 
 **End text**
 > So *that's* what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.

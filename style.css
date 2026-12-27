@@ -1897,20 +1897,65 @@ body.hallucinating #game-container canvas {
   transform: skewX(calc(var(--wobble-phase, 0) * 1.5deg)) scale(1.02);
 }
 
-/* A time skip in the Quantum Rift: a sharp glitchy flash (once; the class stays until the next skip) */
+/* The three colour tricks look nothing alike: only the Neon Dream's shifts the hues */
+
+/* A time skip in the Quantum Rift: the picture is a tape being rewound, drained to a cold violet,
+   with torn bands racing up it (once; the class stays until the next skip) */
 body.time-skip #game-container canvas {
-  animation: time-skip-flash 0.45s steps(3) 1;
+  animation: time-skip-rewind 0.6s steps(1) 1;
 }
 
-@keyframes time-skip-flash {
-  0% { filter: invert(1) hue-rotate(180deg) contrast(1.4); transform: translateX(6px); }
-  50% { filter: hue-rotate(90deg) contrast(1.3); transform: translateX(-4px); }
+body.time-skip #game-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background:
+    linear-gradient(180deg, transparent 12%, rgba(255, 255, 255, 0.75) 12.5%, rgba(179, 139, 255, 0.55) 15%, transparent 15.5%,
+      transparent 47%, rgba(255, 255, 255, 0.6) 47.5%, rgba(20, 0, 50, 0.8) 49%, transparent 54%,
+      transparent 80%, rgba(179, 139, 255, 0.7) 80.5%, rgba(255, 255, 255, 0.5) 82%, transparent 82.5%),
+    repeating-linear-gradient(180deg, rgba(20, 0, 50, 0.4) 0 2px, transparent 2px 5px),
+    rgba(110, 50, 255, 0.32);
+  background-size: 100% 100%, auto, auto;
+  animation: time-skip-bands 0.6s steps(6) 1;
+}
+
+@keyframes time-skip-rewind {
+  0% { filter: grayscale(1) contrast(1.5) brightness(1.25); transform: translateX(14px) skewX(-3deg); }
+  20% { filter: grayscale(1) contrast(1.5) brightness(1.1); transform: translateX(-10px); }
+  40% { filter: grayscale(1) contrast(1.4) brightness(1.1); transform: translateX(8px) skewX(2deg); }
+  60% { filter: grayscale(1) contrast(1.3); transform: translateX(-5px); }
+  80% { filter: grayscale(0.6); transform: translateX(2px); }
   100% { filter: none; transform: none; }
 }
 
-/* The Pixie Queen's zap: wild colours */
-body.pixie-zap #game-container canvas {
-  filter: saturate(3) hue-rotate(120deg) contrast(1.2);
+@keyframes time-skip-bands {
+  0% { opacity: 1; background-position: 0 0, 0 0, 0 0; }
+  80% { opacity: 1; }
+  100% { opacity: 0; background-position: 0 -100vh, 0 0, 0 0; }
+}
+
+/* The Pixie Queen's zap: ribbons of rainbow light sweep over the garden (its own colours stay) */
+body.pixie-zap #game-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background:
+    radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.25), transparent 60%),
+    repeating-linear-gradient(115deg, #ff5a8a 0, #ffb03a 80px, #fff06a 160px, #6af08a 240px, #5ad0ff 320px, #b07aff 400px, #ff5a8a 480px);
+  background-size: 100% 100%, 529.62px 100%;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+  animation: pixie-rainbow 1.6s linear infinite;
+}
+
+@keyframes pixie-rainbow {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 0, 529.62px 0; }
 }
 
 /* A cutscene (the FAT-V's message after the Silent Moon): a small pixel picture, a line at a time */

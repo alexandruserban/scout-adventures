@@ -7880,8 +7880,7 @@
           {"x":126.805,"y":0,"color":"yellow","switches":[121],"invert":true,"doorHeight":5.186},
           {"x":132.805,"y":0,"color":"yellow","switches":[122],"doorHeight":6.686}
         ],
-        "playerStartY": 0.2,
-        "look": {"helmet":"moto"}
+        "playerStartY": 0.2
       },
       {
         "world": "mothership",

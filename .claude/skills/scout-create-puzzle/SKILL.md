@@ -23,6 +23,17 @@ Challenging, using height as well as distance, as long as needed (add ground and
 - Use fresh switch ids in the level. Cover the dark ones with lamps.
 
 ## Testing
-Write a probe (`scout-test-level`) that walks, pushes and jumps with real key events through the solution, and try the obvious cheat (jumping the gate). `wip-puzzles/solve4.js` (untracked, may be out of date) is an older full play-through bot to copy helpers from. Say if a puzzle was not solved by the probe.
+Write a probe (`scout-test-level`) that walks, pushes and jumps with real key events through the solution, and try the obvious cheat (jumping the gate). Say if a puzzle was not solved by the probe.
 
-Back up `campaignLevels.js` first; never rerun `wip-puzzles/insert4.js` over the current file. Then commit and push.
+### The puzzle bot
+After a change to crates, gates, switches, lifts, ferries or the boy's movement, run the bot on the levels it can affect:
+
+    .claude/skills/scout-create-puzzle/bot.sh <output folder in the scratchpad> 4 12     # Git Bash, two levels at a time
+
+- `bot.js` solves the 8 puzzle kinds (highLever, dropCrate, timedPerch, airlock, liftUp, cascade, ferry, twoLevels) with real key presses. `bot-plans.json` says which kind sits where in each level.
+- Each level takes 2–4 minutes. Run two at a time: five at once all time out.
+- It prints each level's failures and `FAILS n`; the full log is `out_N.txt` in the output folder.
+- To check whether a failure is new, run it again on the code from before your change (`git show <commit>^:src/game/puzzles.js`), then put your file back.
+- When you move a puzzle or add a new kind, update `bot-plans.json` (and `bot.js` for a new kind) to match.
+
+Back up `campaignLevels.js` first. Then commit and push.

@@ -394,6 +394,8 @@
           this.syncBlock(block, ride);
           return;
         }
+        // Pushed off the ferry or lift it rode: that one lets it go
+        block.leftDeck = block.support && block.support.move ? block.support : null;
         if (this.catchOnMover(block)) return;
         // Pushed past an edge: it tips off clear of it, and drops
         const last = block.support;
@@ -412,6 +414,7 @@
         block.y = landing.top;
         block.isGrounded = true;
         block.support = landing;
+        block.leftDeck = null;
         block.velocityY = 0;
         Sfx.crateLand();
         this.context.particles.burst(block.x, block.y + 0.05, 8, '#c8b89a', 1.0, 0.35);
@@ -422,9 +425,12 @@
       this.syncBlock(block, 0);
     }
 
-    /** Set the crate on a ferry or lift it is nearly on (see CATCH_REACH). True if one took it. */
+    /**
+     * Set the crate on a ferry or lift it is nearly on (see CATCH_REACH), but not back on the one it
+     * was just pushed off (block.leftDeck). True if one took it.
+     */
     catchOnMover(block) {
-      const deck = (this.terrain.movingPlatforms || []).find(platform => !platform.isGone
+      const deck = (this.terrain.movingPlatforms || []).find(platform => !platform.isGone && platform !== block.leftDeck
         && block.x > platform.left - CATCH_REACH && block.x < platform.right + CATCH_REACH
         && platform.top - block.y <= CATCH_ABOVE && block.y - platform.top <= CATCH_BELOW);
       if (!deck) return false;
@@ -437,6 +443,7 @@
       block.velocityY = 0;
       block.isGrounded = true;
       block.support = deck;
+      block.leftDeck = null;
       if (wasFalling) Sfx.crateLand();
       this.syncBlock(block, 0);
       return true;
@@ -461,6 +468,7 @@
       block.isGrounded = false;
       block.velocityY = 0;
       block.support = null;
+      block.leftDeck = null;
       block.mesh.visible = false;
       block.solid.isGone = true;
     }

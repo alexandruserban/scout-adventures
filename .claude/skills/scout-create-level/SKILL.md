@@ -13,7 +13,7 @@ description: Create or rework a Pixel Scott campaign level (dome) - layout, nati
 
 ## Steps
 1. Read the level's current entry and its section in `story-v4.md`.
-2. Back up `campaignLevels.js` to the scratchpad. The user edits it in the editor, so never restore it with git and never rerun old generators over it (`wip-puzzles/insert4.js` would undo later edits).
+2. Back up `campaignLevels.js` to the scratchpad. The user edits it in the editor, so never restore it with git.
 3. Change it with a node script that loads `campaignFormat.js` and `campaignLevels.js` into a fake `window.Forest`, edits the object and writes `toFileText(campaign)`; or make a small exact text replacement. Check `git diff` shows only what you meant.
 4. Coordinates: `x` along the level, `y` height above the grass (0). `ground` is `[left, right, height]`; gaps are pits. Platforms: `{x, y, width}` (x = left edge) plus `move`, `crumble`, `bouncy`, `essential`, `island`. Also `playerStartX`, `arena.start`, `coins`, `enemies`, `signs`, `natives`, `bossSign`.
 5. Keep it passable: jump height depends on gravity (double jump = 2 x 9.2^2 / (2 x 25 x gravity); moon 0.55, atlantis 0.75, rift 0.6, rising 0.8, and impediments change it). Nothing needed may sit past a pit that cannot be crossed back.

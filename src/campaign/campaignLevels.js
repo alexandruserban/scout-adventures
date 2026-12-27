@@ -6929,7 +6929,6 @@
           [248.123,250.123,0.6],
           [250.123,262.023,0],
           [269.023,270.123,-1.15],
-          [270.123,270.123,0],
           [270.123,274.523,-0.15],
           [274.523,289.423,0],
           [289.423,291.423,0.6],
@@ -7004,7 +7003,7 @@
           {"x":309.042,"y":10.494,"width":3.6},
           {"x":243.523,"y":5.043,"width":5,"essential":true},
           {"x":262.073,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":285.523,"y":6.093,"width":4,"essential":true}
+          {"x":285.5,"y":5.5,"width":4,"essential":true}
         ],
         "traps": [
           {"x":57.264,"width":2.165,"height":0,"period":3.057,"phase":0.994},
@@ -7033,22 +7032,17 @@
           {"kind":"mutant","x":41.132,"power":8},
           {"kind":"mutant","x":55.838,"power":8},
           {"kind":"blinkwisp","x":69.879},
-          {"kind":"nutling","x":77.819},
           {"kind":"mutant","x":114.713,"power":8},
           {"kind":"blinkwisp","x":128.929},
           {"kind":"mutant","x":134.997,"power":9,"allowLedges":false},
           {"kind":"blinkwisp","x":139.61,"allowLedges":true},
-          {"kind":"nutling","x":145.64,"allowLedges":true},
           {"kind":"blinkwisp","x":151.777,"allowLedges":false},
           {"kind":"blinkwisp","x":168.581},
           {"kind":"mutant","x":185.702,"power":9},
-          {"kind":"gloomwing","x":202.087},
           {"kind":"blinkwisp","x":210.417,"allowLedges":true},
           {"kind":"blinkwisp","x":214.413,"allowLedges":true},
           {"kind":"mushroom","x":217.805,"allowLedges":false},
           {"kind":"blinkwisp","x":225.716},
-          {"kind":"nutling","x":234.449},
-          {"kind":"nutling","x":303.751},
           {"kind":"blinkwisp","x":318.042},
           {"kind":"blinkwisp","x":332.716},
           {"kind":"mutant","x":339.744,"power":10},
@@ -7358,7 +7352,10 @@
           {"x":44.75,"y":0,"quest":true,"trapped":true,"name":"ZAHRI","tribe":"desert","lines":["Pfah! Dirt! In my mouth, in my ears, in my boots! I was crossing the dunes a moment ago. Then the sky ripped open, and everything went dark and crumbly.","Thank you, stranger. Where is this place? The sand here is purple, and it hums."]},
           {"x":117.75,"y":0,"quest":true,"trapped":true,"name":"NUKKA","tribe":"ice","lines":["Warm dirt! Horrible, warm, crumbly dirt! I was ice-fishing, I swear. Then a crack opened in the air and swallowed me whole.","Is everything here so soft? I'd give anything for one good snowdrift."]},
           {"x":201,"y":0,"quest":true,"trapped":true,"name":"VEYRA","lines":["...free? The stone held me so long, I forgot which way was up.","Thank you, little two-eyes. Mind the flickering ground. It swallowed me once already."]},
-          {"x":339.25,"y":0,"quest":true,"trapped":true,"name":"CORALIE","tribe":"atlantis","lines":["Air?! Ugh, so dry. One second I was swimming home, the next I was packed in mud like a clam in a pie.","A tear opened in the water and pulled me through. You wouldn't happen to know where the nearest puddle is?"]}
+          {"x":339.25,"y":0,"quest":true,"trapped":true,"name":"CORALIE","tribe":"atlantis","lines":["Air?! Ugh, so dry. One second I was swimming home, the next I was packed in mud like a clam in a pie.","A tear opened in the water and pulled me through. You wouldn't happen to know where the nearest puddle is?"]},
+          {"x":139.6,"y":8.682,"tribe":"crystal","lines":["I feel dirty..."],"trapped":true},
+          {"x":213.2,"y":6.706,"tribe":"ice","name":"ICEPOP","lines":["May the Ice Gods save us all!"],"quest":true,"trapped":true},
+          {"x":258.2,"y":0,"tribe":"forest","trapped":true,"quest":true,"name":"TAMSO I","lines":["Wait I know you...you were just a kid the last time I saw you."]}
         ],
         "switches": [
           {"x":249.023,"y":0.6,"kind":"button","color":"blue","id":101},
@@ -7370,7 +7367,7 @@
           {"x":245.023,"y":5.043},
           {"x":261.323,"y":0},
           {"x":282.023,"y":0},
-          {"x":288.523,"y":6.093}
+          {"x":288.4,"y":5.5}
         ],
         "storyStart": ["My vision blurs at the edges, like the whole world was painted on wet glass. Stepping into this dome doesn't feel like arriving—it feels like a mistake. I am standing here, and not standing here, in the exact same breath.","And then I feel it at my hip. My sword is shaking. Not from fear—from recognition. The deeper I walk, the louder it hums, vibrating like a struck bell. It knows this place."],
         "storyEnd": ["So that's what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.","Honestly, I'm just relieved FAT-V's red scanner didn't vaporize the dark room with me inside it. One last dome on their list, and then someone finally owes me answers—and dinner."],
@@ -7492,9 +7489,11 @@
           {"x":263.495,"y":6.628,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":269.936,"y":6.628,"width":3.6},
           {"x":79.405,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
-          {"x":82.555,"y":3.836,"width":3,"essential":true},
-          {"x":100.805,"y":3.836,"width":3,"essential":true},
-          {"x":123.305,"y":2.5,"width":1.6,"essential":true}
+          {"x":86.1,"y":6.6,"width":1.9,"essential":true},
+          {"x":93.5,"y":2.4,"width":3,"essential":true},
+          {"x":123.305,"y":2.5,"width":1.6,"essential":true},
+          {"x":79.9,"y":7,"width":2,"layer":1},
+          {"x":95.8,"y":5.5,"width":6,"essential":false,"layer":4,"bouncy":false,"island":true}
         ],
         "traps": [
           {"x":49.091,"width":1.98,"height":0,"period":2.889,"phase":0.037}
@@ -7516,31 +7515,27 @@
           {"kind":"mutant","x":25.943,"power":9},
           {"kind":"mutant","x":41.355,"power":9},
           {"kind":"mutant","x":47.684,"power":9},
-          {"kind":"nutling","x":70.843},
           {"kind":"drone","x":150.155},
           {"kind":"mutant","x":158.436,"power":9},
           {"kind":"drone","x":175.479},
           {"kind":"mutant","x":188.764,"power":10},
           {"kind":"drone","x":196.973},
-          {"kind":"nutling","x":211.551},
-          {"kind":"jelly","x":217.637,"allowLedges":true},
           {"kind":"mutant","x":223.211,"power":10,"allowLedges":true},
           {"kind":"drone","x":228.786,"allowLedges":true},
           {"kind":"mutant","x":231.67,"power":10,"allowLedges":false},
-          {"kind":"thornback","x":245.332},
           {"kind":"mutant","x":262.58,"power":10},
           {"kind":"drone","x":270.417},
           {"kind":"drone","x":279.404},
           {"kind":"mutant","x":293.214,"power":10},
           {"kind":"drone","x":299.995,"allowLedges":false},
-          {"kind":"thornback","x":314.793},
           {"kind":"drone","x":322.867},
           {"kind":"drone","x":329.116},
           {"kind":"drone","x":335.754,"allowLedges":true},
-          {"kind":"nutling","x":340.414,"allowLedges":true},
           {"kind":"drone","x":343.356,"allowLedges":false},
           {"kind":"mutant","x":345.075,"power":10,"allowLedges":true},
-          {"kind":"drone","x":351.767}
+          {"kind":"drone","x":351.767},
+          {"kind":"mutant","x":96.3,"y":5.6,"allowLedges":true,"power":8,"abilities":["charge"]},
+          {"kind":"mutant","x":101.2,"y":5.5,"allowLedges":true,"power":8,"abilities":["charge"]}
         ],
         "coins": [
           {"x":182.743,"y":1.879},
@@ -7829,7 +7824,7 @@
           {"x":340.414,"y":5.201}
         ],
         "arena": {"start":365,"end":387},
-        "playerStartX": 2,
+        "playerStartX": 74.2,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0},
@@ -7837,14 +7832,14 @@
           {"x":6.583,"y":0}
         ],
         "switches": [
-          {"x":82.955,"y":3.836,"kind":"button","color":"blue","id":101},
-          {"x":102.805,"y":3.836,"kind":"button","color":"green","id":111,"timer":3.5},
+          {"x":98.8,"y":5.7,"kind":"button","color":"green","id":111,"timer":3.5},
           {"x":116.605,"y":0,"kind":"lever","color":"yellow","id":121,"timer":4},
-          {"x":129.805,"y":0,"kind":"button","color":"yellow","id":122}
+          {"x":129.805,"y":0,"kind":"button","color":"yellow","id":122},
+          {"x":80.8,"y":7,"kind":"lever","color":"blue","layer":2,"id":123},
+          {"x":87.1,"y":6.6,"kind":"lever","color":"blue","id":124,"layer":3}
         ],
         "blocks": [
-          {"x":78.605,"y":0},
-          {"x":96.305,"y":0},
+          {"x":103.8,"y":0},
           {"x":119.805,"y":0}
         ],
         "storyStart": ["Ever get that prickly itch on the back of your neck—like a thousand invisible eyes are watching you trip over your own shoelaces? That's the air in this dome. Cold, sterile, and buzzing with hidden security lenses."],
@@ -7862,7 +7857,7 @@
         "quest": {"kind":"collect","item":"video","count":15,"title":"Delete the footage"},
         "questItems": [
           {"x":23.123,"y":0.6},
-          {"x":46.936,"y":0.6},
+          {"x":54.3,"y":1.7},
           {"x":143.988,"y":2.481},
           {"x":161.357,"y":2.98},
           {"x":180.372,"y":6.566},
@@ -7879,12 +7874,14 @@
         ],
         "lamps": [],
         "doors": [
-          {"x":89.305,"y":0,"color":"blue","switches":[101],"doorHeight":8.022},
+          {"x":91.4,"y":0,"color":"blue","switches":[123,124],"doorHeight":16},
           {"x":110.305,"y":0,"color":"green","switches":[111],"doorHeight":8.022},
           {"x":122.305,"y":0,"color":"yellow","switches":[121],"doorHeight":5.186},
           {"x":126.805,"y":0,"color":"yellow","switches":[121],"invert":true,"doorHeight":5.186},
           {"x":132.805,"y":0,"color":"yellow","switches":[122],"doorHeight":6.686}
-        ]
+        ],
+        "playerStartY": 0.2,
+        "look": {"helmet":"moto"}
       },
       {
         "world": "mothership",

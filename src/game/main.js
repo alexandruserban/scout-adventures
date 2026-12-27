@@ -373,6 +373,10 @@
   let lastQuestNative = null;
   /** Bonus for a level's quest done by the time its boss falls: this many points times the level number. */
   const QUEST_BONUS_POINTS = 300;
+  /** How long the quest bonus banner stays up (between the "cleared" banner and the coin count). */
+  const QUEST_BONUS_SECONDS = 3;
+  /** The quest bonus still to be shown in its own banner once the "cleared" banner is gone (0: none). */
+  let pendingQuestBonus = 0;
   /** Walking against the left edge at the start: he says so again after this many seconds. */
   const GO_BACK_REPEAT_SECONDS = 8;
 
@@ -791,7 +795,6 @@
     refreshScore();
   }
 
-  /** Caught in a camera's spotlight: a copy of one of the world's creatures drops in near him. */
   /** A camera caught him: it prints a clone of him (see Forest.ScottClone) that drops in to fight him. */
   function spawnGhost(x) {
     const cloneX = Forest.MathUtils.clamp(x, player.minX + 1, level.arena.start - 1);
@@ -866,6 +869,7 @@
     levelCoinsPicked = 0;
     levelMonstersDefeated = 0;
     perfectBonusesShown = false;
+    pendingQuestBonus = 0;
     const worldTheme = course || Levels.themes[runOrder[index]];
     // A new level opens with its part of the story (a retry goes straight back in); a narrated
     // page shows the words its voice speaks
@@ -1411,7 +1415,10 @@
       if (enemies.every(enemy => enemy.isGone)) openPortal();
     } else if (arenaState === ArenaState.CLEARED) {
       nextLevelTimer -= deltaSeconds;
-      if (nextLevelTimer <= 0) startCoinTally();
+      if (nextLevelTimer > 0) return;
+      // The quest done: its bonus in a banner of its own, then the coins are counted
+      if (pendingQuestBonus) awardQuestBonus();
+      else startCoinTally();
     } else if (arenaState === ArenaState.COIN_TALLY) {
       updateCoinTally(deltaSeconds);
     } else if (arenaState === ArenaState.ADVANCING) {
@@ -1728,17 +1735,34 @@
     const bonus = LEVEL_CLEAR_POINTS * level.number;
     points += bonus;
     // The level's quest, done by now: extra points
-    const questBonus = !revisit && quests && quests.isComplete
+    pendingQuestBonus = !revisit && quests && quests.isComplete
       ? Math.round(QUEST_BONUS_POINTS * level.number * Difficulty.current.pointsMultiplier) : 0;
-    points += questBonus;
     player.raiseMaxHp(1, Difficulty.current.maxHearts);
     const isLast = levelIndex === runOrder.length - 1;
     hud.showBanner({
       title: `${level.name} CLEARED!`,
-      subtitle: `+${bonus} POINTS${questBonus ? ` &middot; ⭐ QUEST +${questBonus}` : ''} &middot; FULLY HEALED! ${isLast ? 'The world is saved...' : 'Now to count your coins...'}`,
+      subtitle: `+${bonus} POINTS &middot; FULLY HEALED! ${isLast ? 'The world is saved...' : 'Now to count your coins...'}`,
       variant: 'cleared',
       seconds: COIN_TALLY_DELAY_SECONDS
     });
+  }
+
+  /** The level's quest was done by the time the guardian fell: its points, with a banner of its own. */
+  function awardQuestBonus() {
+    const bonus = pendingQuestBonus;
+    pendingQuestBonus = 0;
+    points += bonus;
+    refreshScore();
+    Sfx.bonusPoints();
+    particles.burst(player.x, player.y + player.height + 0.4, 18, '#ffd84a', 1.6, 0.6);
+    floatingText.spawn(`+${bonus.toLocaleString()}`, player.x, player.y + player.height + 0.9, '#ffd84a');
+    hud.showBanner({
+      title: '⭐ QUEST COMPLETE! ⭐',
+      subtitle: `${quests.describe()} &middot; +${bonus.toLocaleString()} POINTS`,
+      variant: 'cleared',
+      seconds: QUEST_BONUS_SECONDS - 0.3
+    });
+    nextLevelTimer = QUEST_BONUS_SECONDS;
   }
 
   /** Turn the level's coins into points, a few at a time, with a ping for each tick. */

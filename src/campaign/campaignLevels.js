@@ -122,10 +122,7 @@
           {"x":194.2,"y":4.5,"width":4},
           {"x":200.6,"y":1.5,"width":3}
         ],
-        "traps": [
-          {"x":75.9,"width":1.62,"period":3.257,"phase":0.448,"y":0},
-          {"x":311.3,"width":1.933,"period":3.471,"phase":0.15,"y":0.958}
-        ],
+        "traps": [],
         "specialTraps": [
           {"x":59.127,"height":0,"left":57.062,"right":65.94,"phase":0.243},
           {"x":161.2,"left":159.101,"right":209.378,"phase":0.298,"y":0},
@@ -612,10 +609,7 @@
           {"x":260.691,"y":0.945,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
           {"x":280.141,"y":3.881,"width":5,"essential":true}
         ],
-        "traps": [
-          {"x":92.4,"width":2.056,"period":3.416,"phase":0.447,"y":1.008},
-          {"x":77.1,"width":2.056,"period":3.416,"phase":0.447,"y":4.404}
-        ],
+        "traps": [],
         "specialTraps": [
           {"x":40.8,"left":43.22,"right":48.507,"phase":0.867,"y":1.008},
           {"x":100.058,"height":1.008,"left":89.173,"right":102.923,"phase":0.559},
@@ -1173,10 +1167,7 @@
           {"x":80.123,"y":4.956,"width":3,"essential":true},
           {"x":101.123,"y":4.956,"width":3,"essential":true}
         ],
-        "traps": [
-          {"x":149.034,"width":1.49,"height":1.12,"period":3.3,"phase":0.983},
-          {"x":364.688,"width":1.596,"height":1.264,"period":3.246,"phase":0.457}
-        ],
+        "traps": [],
         "specialTraps": [
           {"x":37.13,"height":0,"left":28.817,"right":40.786,"phase":0.169},
           {"x":175.555,"height":2.317,"left":167.027,"right":182.122,"phase":0.401},

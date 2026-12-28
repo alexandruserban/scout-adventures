@@ -7801,7 +7801,7 @@
           {"x":340.414,"y":5.201}
         ],
         "arena": {"start":365,"end":387},
-        "playerStartX": 74.2,
+        "playerStartX": 2,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},

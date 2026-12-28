@@ -130,7 +130,7 @@
       lines: [
         'Whoa, furless! Your face is dripping! Want us to pack a snowball in there?',
         'Only two arms? How do you carry groceries, swing a sword, and refresh the market charts?!',
-        'Our entire retirement fund—15 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!',
+        'Our entire retirement fund—10 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!',
         'Yesterday we were rich, today our savings are sitting on an icicle. Classic dip.',
         'Careful on the blue ice! Once you start sliding, your dignity stops way before you do.'
       ]
@@ -250,7 +250,7 @@
       names: ['COMMS', 'JUNO', 'VECTOR', 'STELLA', 'DOCKER'],
       spare: [4, 1, 2],
       lines: [
-        'Psst! Hero! Please gather and delete the 15 security tapes scattered across this deck!',
+        'Psst! Hero! Please gather and delete the 10 security tapes scattered across this deck!',
         'The Archmage records everything on this station! Even the bathroom hallways!',
         'Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! In slow motion, with commentary!',
         'Duck out of the spotlights, or hide under a ledge! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!',

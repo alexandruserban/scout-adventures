@@ -84,7 +84,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | 2 | THE CLOUD CANOPY | THE GLOOMWING QUEEN | CANOPY FOLK | bird people | rescue 5 natives | gusts, vanishing clouds |
 | 3 | THE SUNKEN DUNGEON | THE CINDER GOLEM | GLOOMWARDS | bat people | rescue the queen | darkness |
 | 4 | THE SCORCHING DUNES | THE DUNE THORNBACK | DUNE STRIDERS | lizard people | 8 spice bags | heat |
-| 5 | THE FROZEN PEAKS | THE FROST BEHEMOTH | FROSTLINGS | four-armed yetis | 15 crypto coins | ice, worse cold |
+| 5 | THE FROZEN PEAKS | THE FROST BEHEMOTH | FROSTLINGS | four-armed yetis | 10 crypto coins | ice, worse cold |
 | 6 | THE MOLTEN CORE | THE EMBER IMP OVERLORD | EMBERBORN | glowing eyes, devil tails | 8 contracts | fireballs, rising lava |
 | 7 | THE SILENT MOON | THE STAR DEVOURER | LUNARI | hovering cyclopes | follow the rabbit, stop the hammer robot | low gravity, earthquakes |
 | — | FAT-V (interlude world on the map, not a level) | — | FAT-V | eyes in the dark | — | — |
@@ -95,7 +95,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | 12 | THE CLOCKWORK SKY CITADEL | THE CLOCKWORK MOUSE KING | COGWRIGHTS | mechanical arms | stop the wind machine | headwind blasts, metal grit storm |
 | 13 | THE MECH DRAGON KEEP | THE DRAKELING WARLORD | IRONWARDENS | four-armed robots | gather 10 robot parts | thieving robot birds |
 | 14 | THE QUANTUM RIFT | THE VOID KNIGHT | VOIDWALKERS | third eye, tentacle legs | free trapped natives | glitching platforms, time skips |
-| 15 | THE STARWIZARD STATION | THE COSMIC ARCHMAGE | ORBITERS | big-headed aliens | gather 15 videos | air timer, camera spotlights |
+| 15 | THE STARWIZARD STATION | THE COSMIC ARCHMAGE | ORBITERS | big-headed aliens | gather 10 videos | air timer, camera spotlights |
 | — | THE LAB (interlude world on the map, not a level) | — | GREYLINGS | only green eyes in the dark | — | — |
 | 16 | THE ALIEN MOTHERSHIP | THE HIVE QUEEN | none (option only: GREYLINGS, big-eyed little greys) | none: survive | tractor beams, probe drones |
 | 17 | THE SILENT FILM | THE PIE BANDIT KING | none (option only: SHADEFOLK, monochrome dapper silhouettes) | none: survive | B&W, no sound, flicker, jerky frames |
@@ -284,7 +284,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 | Boss | Natives | Quest | Impediment |
 |---|---|---|---|
-| THE FROST BEHEMOTH | FROSTLINGS (four-armed yetis) | collect 15 crypto coins | ice, worse cold |
+| THE FROST BEHEMOTH | FROSTLINGS (four-armed yetis) | collect 10 crypto coins | ice, worse cold |
 
 **Start text**
 > Straight out of the frying pan and into a bucket of ice water. My teeth are rattling so hard I'm genuinely worried I'll chip my own chin. The whole dome is buried under blinding white powder. White sand? Freezing, soggy, miserable white sand! Who is building these places?!
@@ -297,14 +297,14 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 **Natives say**
 - "Whoa, furless! Your face is dripping! Want us to pack a snowball in there?"
 - "Only two arms? How do you carry groceries, swing a sword, *and* refresh the market charts?!"
-- "Our entire retirement fund—15 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!"
+- "Our entire retirement fund—10 shiny digital coins—exploded across the mountain when the Big Inflation Monster arrived!"
 - "Yesterday we were rich, today our savings are sitting on an icicle. Classic dip."
 - "Careful on the blue ice! Once you start sliding, your dignity stops way before you do."
 
 **Quest: Recover the crypto**
 - **Goal:** collect the **coin symbols** (Bitcoin-like) spread across the map.
-- **Editor:** place the coins. **15 coins** are needed.
-- **Done:** 15/15 coins collected. Bonus points after the boss.
+- **Editor:** place the coins. **10 coins** are needed (15 are placed, so 5 are spare).
+- **Done:** 10/10 coins collected. Bonus points after the boss.
 - The **Big Inflation Monster** is a **mutant**, an in-level creature, not the boss (the boss is THE FROST BEHEMOTH).
 
 **Impediment: ice and the cold**
@@ -736,7 +736,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 > **Scott** *(waving stiffly at a blinking ceiling camera)*: Hi, Mom? Please don't air the blooper reel.
 
 **Natives say**
-- "Psst! Hero! Please gather and delete the 15 security tapes scattered across this deck!"
+- "Psst! Hero! Please gather and delete the 10 security tapes scattered across this deck!"
 - "The Archmage records *everything* on this station! Even the bathroom hallways!"
 - "Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! *In slow motion, with commentary!*"
 - "Duck out of the spotlights! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!"
@@ -744,8 +744,8 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Quest: Delete the footage**
 - **Goal:** collect the **videos** scattered around the level.
-- **Editor:** place the video pickups. **15 videos** are needed.
-- **Done:** 15/15 videos collected. Bonus points after the boss.
+- **Editor:** place the video pickups. **10 videos** are needed (15 are placed, so 5 are spare).
+- **Done:** 10/10 videos collected. Bonus points after the boss.
 
 **Impediment 1: air timer**
 - Scott's air runs out over time. If he doesn't reach the boss in time, he **loses one heart per minute**.

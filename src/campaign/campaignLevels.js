@@ -1930,7 +1930,7 @@
         "impediments": [
           {"kind":"ice"}
         ],
-        "quest": {"kind":"collect","item":"crypto","count":15,"title":"Recover the crypto"},
+        "quest": {"kind":"collect","item":"crypto","count":10,"title":"Recover the crypto"},
         "questItems": [
           {"x":35.292,"y":1.797},
           {"x":63.546,"y":8.941},
@@ -5496,7 +5496,7 @@
           {"kind":"airTimer","seconds":300,"heartEvery":60},
           {"kind":"spotlights"}
         ],
-        "quest": {"kind":"collect","item":"video","count":15,"title":"Delete the footage"},
+        "quest": {"kind":"collect","item":"video","count":10,"title":"Delete the footage"},
         "questItems": [
           {"x":23.123,"y":0.6},
           {"x":54.3,"y":1.7},

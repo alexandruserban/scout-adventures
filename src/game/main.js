@@ -1761,7 +1761,6 @@
 
   function onBossDefeated(enemy) {
     onEnemyDefeated(enemy);
-    Forest.Stats.add('bossesDefeated');
     arenaState = ArenaState.BOSS_DOWN;
     // Its powers stop with it
     bossPowers.clear();
@@ -1769,7 +1768,6 @@
     hud.hideBossBar();
     Forest.Music.setBossFight(false); // back to the world's own music
     bossFallSpot = { x: enemy.x, y: enemy.centerY };
-    playStoryMoment('bossDefeated', { delay: 1 });
     // With their leader gone, the sidekicks blow up too
     enemies.forEach(other => {
       if (other.isBossCompanion && other.isHittable) other.defeat();
@@ -1784,6 +1782,9 @@
     const { arena } = level;
     const spot = bossFallSpot || { x: (arena.start + arena.end) / 2 };
     const x = Forest.MathUtils.clamp(spot.x, arena.start + PORTAL_ARENA_MARGIN, arena.end - PORTAL_ARENA_MARGIN);
+    // Only now is the boss really beaten: anything it split into is gone too
+    Forest.Stats.add('bossesDefeated');
+    playStoryMoment('bossDefeated', { delay: 0.4 });
     portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);
     clearLevel();
   }

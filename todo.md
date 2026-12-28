@@ -8,3 +8,6 @@ The puzzle bot now lives in the `scout-create-puzzle` skill (`bot.sh`, `bot.js`,
 ### Open questions from earlier (not answered yet)
 - Remove the dunes' quicksand traps too?
 - Reword the dunes start text's "gust of wind" (the sandstorm wind is gone)?
+
+## To check
+- [ ] Level 15 (Starwizard Station): play it from the start to the boss arena and see if the 5-minute air timer still feels fair. The start moved from x = 74 back to x = 2, so there is more level to cover.

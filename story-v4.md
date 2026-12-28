@@ -220,11 +220,11 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "Lower your voice, two-legs! Everything down here echoes, and our ears are bigger than your head!"
 - "Our velvety, magnificent Queen was kidnapped! Do you know how awkward a bat colony gets without dramatic leadership?!"
 - "The brute holding her calls himself Malario. Laugh at the name if you want—he still bites like a bear trap."
-- "Hug the yellow lamps if you like your kneecaps. The floor ends wherever the darkness starts."
+- "Hug the glowing braziers if you like your kneecaps. The floor ends wherever the darkness starts."
 
 **Quest: Save the queen**
 - **Goal:** find and free **one native, the Gloomward Queen**.
-- **Editor:** place the queen (a single quest native). She is **hidden high up in the dark**, on a ledge of her own above the last lift before the arena, away from the lamps.
+- **Editor:** place the queen (a single quest native). She is **hidden high up in the dark**, on a ledge of her own above the last lift before the arena, away from the braziers.
 - **When reached**, the queen says (once): "Free at last! That brute Malario kept me up here in the dark without a single bat to fan me." / "You have the thanks of the whole colony, two-legs. Now do keep your voice down on the way out."
 - **Done:** the queen is freed. Bonus points after the boss.
 - **Malario** is a **mutant** that holds the queen. He is an in-level creature, not the boss (the boss is THE CINDER GOLEM).
@@ -235,7 +235,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
   > **Scott:** *"Sure thing, Your Fuzziness. Always happy to rescue royalty in the dark."*
 
 **Impediment: darkness**
-- The screen is dark except for a **circle of light around Scott** and the **yellowish light sources** (lamps placed in the editor).
+- The screen is dark except for a **circle of light around Scott** and the **glowing braziers** (the dungeon's own, placed in the editor with the Lamp tool).
 - Bats swoop at Scott out of the dark.
 
 **End text**

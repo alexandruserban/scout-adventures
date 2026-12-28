@@ -542,7 +542,10 @@
       case 'egg': return { left: item.x - 0.35, right: item.x + 0.35, bottom: trapTop(item), top: trapTop(item) + 0.9 };
       case 'native': return { left: item.x - 0.4, right: item.x + 0.4, bottom: trapTop(item), top: trapTop(item) + 1.45 };
       case 'quest': return { left: item.x - 0.35, right: item.x + 0.35, bottom: item.y - 0.35, top: item.y + 0.35 };
-      case 'lamp': return { left: item.x - 0.3, right: item.x + 0.3, bottom: trapTop(item), top: trapTop(item) + 1.1 };
+      case 'lamp': {
+        const isBrazier = level().world === 'dungeon';
+        return { left: item.x - (isBrazier ? 0.6 : 0.3), right: item.x + (isBrazier ? 0.6 : 0.3), bottom: trapTop(item), top: trapTop(item) + (isBrazier ? 1.5 : 1.1) };
+      }
       case 'sign': {
         const size = signSize(item);
         return { left: item.x - size.width / 2, right: item.x + size.width / 2, bottom: trapTop(item), top: trapTop(item) + size.height };
@@ -856,8 +859,10 @@
     (lv.lamps || []).forEach(lamp => {
       const top = trapTop(lamp);
       drawDropLine(lamp.x, top);
-      const picture = Forest.QuestArt.canvas('lamp');
-      const unit = (state.zoom / 16) * 1.3;
+      // (The dungeon's lights are its braziers)
+      const isBrazier = lv.world === 'dungeon';
+      const picture = isBrazier ? puzzlePicture('brazier', () => Forest.LevelSprites.createBrazier()) : Forest.QuestArt.canvas('lamp');
+      const unit = (state.zoom / 16) * (isBrazier ? 1.4 : 1.3);
       context.drawImage(picture, toScreenX(lamp.x) - (picture.width * unit) / 2, toScreenY(top) - picture.height * unit, picture.width * unit, picture.height * unit);
     });
     const quest = lv.quest || {};
@@ -1200,7 +1205,7 @@
       if (type === 'sign') propertiesElement.append(...signFields(item));
       if (type === 'native') propertiesElement.append(...nativeFields(item, state.selection.index), ...nativeQuestFields(item));
       if (type === 'quest') propertiesElement.append(...questItemFields(item));
-      if (type === 'lamp') propertiesElement.append(hintElement('Lights up a dark dome (the Darkness impediment): the boy sees around it.'));
+      if (type === 'lamp') propertiesElement.append(hintElement('Lights up a dark dome (the Darkness impediment): the boy sees around it. In the dungeon it is a brazier.'));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
         if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
@@ -1903,7 +1908,7 @@
       questPanel.append(box);
     });
     const lamps = (lv.lamps || []).length;
-    if (list.some(entry => entry.kind === 'darkness')) questPanel.append(hintElement(`${lamps} lamp${lamps === 1 ? '' : 's'} placed (💡 Lamp tool).`));
+    if (list.some(entry => entry.kind === 'darkness')) questPanel.append(hintElement(`${lamps} ${lv.world === 'dungeon' ? 'brazier' : 'lamp'}${lamps === 1 ? '' : 's'} placed (💡 Lamp tool).`));
 
     // --- How the boy looks
     questPanel.append(panelLabel("Scott's look"));

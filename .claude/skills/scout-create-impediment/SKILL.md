@@ -10,7 +10,7 @@ description: Add, change or remove an impediment (hazard such as darkness, heat,
 Rules:
 - A level with any impediment loses its world's own hazard (wind, falling bombs). `calm` does only that.
 - `untilQuest` works for kinds in `STOPPABLE`; `inArena` for `ARENA_KEEPABLE`. Others stop at the arena.
-- Some kinds need marked pieces: `fake`, `glitch`, `shatter` ledges, `sticky` ground, `lamps` for darkness.
+- Some kinds need marked pieces: `fake`, `glitch`, `shatter` ledges, `sticky` ground, `lamps` for darkness (in the dungeon they are its braziers, and replace the automatic ones).
 - The user has found stacked or relentless hazards too much (dunes: heat only; no fireballs or asteroids one after another). One main hazard per level, with a gap to breathe.
 - Changing gravity or speed changes what is jumpable: recheck the level's gaps, ledges and puzzles.
 

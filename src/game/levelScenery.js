@@ -147,6 +147,8 @@
       this.sprites = sprites;
       this.tiles = getThemeTiles(sprites);
       this.theme = level.theme;
+      /** A dungeon with lights placed in the level editor: they are its braziers (see Forest.Impediments). */
+      this.hasPlacedBraziers = level.theme === 'dungeon' && Array.isArray(level.lamps) && level.lamps.length > 0;
       this.style = THEME_STYLE[level.theme];
       /** Where the level's alien eggs sit (no props behind them, see decorateWorld). */
       this.eggXs = (level.eggs || []).map(egg => egg.x);
@@ -561,7 +563,7 @@
     }
 
     decorateDungeon(left, right, index) {
-      for (let x = left + 2.5; x < right - 2; x += 12 + hash(index * 17 + x) * 4) {
+      for (let x = left + 2.5; x < right - 2 && !this.hasPlacedBraziers; x += 12 + hash(index * 17 + x) * 4) {
         const frame = Math.floor(hash(x * 13) * this.tiles.brazier.length);
         const mesh = this.addSprite(this.tiles.brazier[frame], 1.4, x, this.groundTop - 0.05, DECOR_Z);
         this.braziers.push({ mesh, frame, timer: hash(x * 19) * BRAZIER_FRAME_SECONDS });

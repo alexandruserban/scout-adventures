@@ -24,7 +24,7 @@
   const KINDS = {
     gusts: { label: 'Gusts of wind', settings: { strength: [1, 0.1, 'how hard they push'], interval: [5, 0.5, 'seconds between gusts'] } },
     headwind: { label: 'Headwind + grit storm', settings: { strength: [1, 0.1, 'how hard it pushes back'] } },
-    darkness: { label: 'Darkness (lamps light it up)', settings: { radius: [3.2, 0.1, 'light around Scott'] } },
+    darkness: { label: 'Darkness (lamps light it up; in the dungeon, braziers)', settings: { radius: [3.2, 0.1, 'light around Scott'] } },
     heat: { label: 'Heat (stand in the shade of ledges)', settings: { seconds: [14, 1, 'seconds in the sun until he slows'] } },
     sinkingSand: { label: 'Sinking sand (keep moving)', settings: { seconds: [2.5, 0.1, 'seconds standing still until he sinks'] } },
     ice: { label: 'Slippery floors', settings: {} },
@@ -103,6 +103,10 @@
     [[3, 3], [4, 3], [3, 4]].forEach(([x, y]) => context.fillRect(x, y, 1, 1));
     return canvas;
   }
+
+  /** How far a lamp and a brazier light up a dark dome (world units). */
+  const LAMP_LIGHT = 3;
+  const BRAZIER_LIGHT = 5;
 
   /** An impediment with every setting filled in. */
   function withDefaults(entry) {
@@ -346,18 +350,38 @@
       return element;
     }
 
-    /** The lamps of a dark dome (placed in the level editor), standing where they were put. */
+    /** The lights of a dark dome (placed in the level editor), standing where they were put: lamps, or in the dungeon its braziers. */
     makeLamps() {
       const lamps = Array.isArray(this.level.lamps) ? this.level.lamps : [];
       if (!lamps.length) return;
-      this.lampSprite = createSprite(Forest.QuestArt.canvas('lamp'));
-      lamps.forEach(spot => {
+      const Art = Forest.LevelSprites;
+      const isBrazier = this.level.theme === 'dungeon';
+      this.lampFrames = isBrazier
+        ? Array.from({ length: Art.BRAZIER_FRAME_COUNT }, (_, frame) => createSprite(Art.createBrazier(frame)))
+        : [createSprite(Forest.QuestArt.canvas('lamp'))];
+      this.lampRadius = isBrazier ? BRAZIER_LIGHT : LAMP_LIGHT;
+      const scale = PIXEL_SCALE * (isBrazier ? 1.4 : 1.3);
+      const height = this.lampFrames[0].height * scale;
+      lamps.forEach((spot, index) => {
         if (!Number.isFinite(spot.x)) return;
         const y = GROUND_Y + (Number.isFinite(spot.y) ? spot.y : 0);
-        const mesh = createSpriteMesh(this.lampSprite, PIXEL_SCALE * 1.3);
-        mesh.position.set(spot.x, y + (this.lampSprite.height * PIXEL_SCALE * 1.3) / 2, 0.19);
+        const mesh = createSpriteMesh(this.lampFrames[index % this.lampFrames.length], scale);
+        mesh.position.set(spot.x, y + height / 2, 0.19);
         this.c.scene.add(mesh);
-        this.lamps.push({ x: spot.x, y: y + this.lampSprite.height * PIXEL_SCALE * 1.1, mesh });
+        this.lamps.push({ x: spot.x, y: y + height * 0.85, mesh, frame: index % this.lampFrames.length, timer: 0 });
+      });
+    }
+
+    /** The braziers' fires flicker, each on its own clock, never the same frame twice. */
+    flickerLamps(deltaSeconds) {
+      const count = this.lampFrames ? this.lampFrames.length : 0;
+      if (count < 2) return;
+      this.lamps.forEach(lamp => {
+        lamp.timer -= deltaSeconds;
+        if (lamp.timer > 0) return;
+        lamp.timer = randomBetween(0.08, 0.16);
+        lamp.frame = (lamp.frame + 1 + Math.floor(Math.random() * (count - 1))) % count;
+        lamp.mesh.material.map = this.lampFrames[lamp.frame].texture;
       });
     }
 
@@ -390,6 +414,7 @@
      */
     update(deltaSeconds, player, { inArena = false } = {}) {
       this.time += deltaSeconds;
+      this.flickerLamps(deltaSeconds);
       const { world } = this.c;
       const physics = world.levelPhysics;
       const active = !player.isDefeated && !player.isInPortal;
@@ -479,12 +504,12 @@
         context.fill();
       };
       light({ x: player.x, y: player.y + player.height * 0.6 }, entry.radius);
-      this.lamps.forEach(lamp => light(lamp, 3, Math.sin(this.time * 9 + lamp.x) * 0.04));
+      this.lamps.forEach(lamp => light(lamp, this.lampRadius, Math.sin(this.time * 9 + lamp.x) * 0.04));
       // A warm glow over the lamps
       context.globalCompositeOperation = 'source-over';
       this.lamps.forEach(lamp => {
         const spot = toScreen(camera, canvas, lamp);
-        const r = 2.2 * spot.unit;
+        const r = this.lampRadius * 0.73 * spot.unit;
         const gradient = context.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, r);
         gradient.addColorStop(0, 'rgba(255, 216, 74, 0.22)');
         gradient.addColorStop(1, 'rgba(255, 216, 74, 0)');
@@ -1121,7 +1146,7 @@
     dispose() {
       this.list.forEach(entry => this.stop(entry));
       this.lamps.forEach(lamp => removeMesh(this.c.scene, lamp.mesh, { disposeGeometry: true }));
-      if (this.lampSprite) this.lampSprite.texture.dispose();
+      if (this.lampFrames) this.lampFrames.forEach(sprite => sprite.texture.dispose());
       this.lamps = [];
       if (this.meterElement) this.meterElement.remove();
       document.body.classList.remove('hallucinating', 'time-skip');

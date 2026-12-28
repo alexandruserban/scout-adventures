@@ -102,7 +102,7 @@
         'Lower your voice, two-legs! Everything down here echoes, and our ears are bigger than your head!',
         'Our velvety, magnificent Queen was kidnapped! Do you know how awkward a bat colony gets without dramatic leadership?!',
         'The brute holding her calls himself Malario. Laugh at the name if you want—he still bites like a bear trap.',
-        'Hug the yellow lamps if you like your kneecaps. The floor ends wherever the darkness starts.'
+        'Hug the glowing braziers if you like your kneecaps. The floor ends wherever the darkness starts.'
       ]
     },
     desert: {

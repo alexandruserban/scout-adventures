@@ -415,45 +415,45 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - The faction members question him.
 
 **Script**
-> **FAT-V** *(deep, metallic voice echoing from all sides)*: Identify yourself, anomaly. How did you breach this chamber?
+> **Scary glowing eyes** *(deep, metallic voice echoing from all sides)*: Identify yourself, anomaly. How did you breach this chamber?
 >
 > **Scott** *(teeth chattering)*: I—I'm Scott! From THE WHISPERING FOREST dome! I swear I didn't break anything—I opened a portal by accident and walked in!
 >
-> **FAT-V:** A portal. *You* opened a portal? How fascinating. By what arcane mechanism did a forest dweller tear open the Void?
+> **Scary glowing eyes:** A portal. *You* opened a portal? How fascinating. By what arcane mechanism did a forest dweller tear open the Void?
 >
 > **Scott** *(shrinking slightly)*: Nothing arcane, sir. Mostly I just hit giant lightning jellies, moth queens, or thorny beetles with my sword until they explode, and a glowing door shows up.
 >
-> **FAT-V** *(leaning closer; a dozen pairs of glowing eyes blink at once)*: Hold on. *Mostly*? You have opened portals... *plural*?
+> **Scary glowing eyes** *(leaning closer; a dozen pairs of glowing eyes blink at once)*: Hold on. *Mostly*? You have opened portals... *plural*?
 >
 > **Scott** *(a tiny bit prouder)*: Six, actually! Seven if you count the moon one. I've been hopping from dome to dome looking for real food. Back home we only had red jello, and nobody even knows what flavor "red" is, so—
 >
-> **FAT-V:** Spare us the culinary tragedy. Raise your blade. Let us examine it.
+> **Scary glowing eyes:** Spare us the culinary tragedy. Raise your blade. Let us examine it.
 >
 > **Scott:** Uh... sure?
 
 **[Scott raises his sword and holds it aloft for 20 agonizing seconds. A thin beam of red light slowly scans him from boots to blade tip and back down again. Around second 12, Scott's arm trembles, he switches hands, notices the eyes staring, and awkwardly switches back.]**
 
-> **FAT-V** *(hushed, reverent)*: Remarkable. This is no ordinary iron. Where it was mined, and who forged it, not even we can say. But we know what it does. When struck hard enough to reach exact resonance—the critical vibration and heat—it slices straight through space-time.
+> **Scary glowing eyes** *(hushed, reverent)*: Remarkable. This is no ordinary iron. Where it was mined, and who forged it, not even we can say. But we know what it does. When struck hard enough to reach exact resonance—the critical vibration and heat—it slices straight through space-time.
 >
 > **Scott:** Oh. Well, I *have* been whacking pretty much everything in sight with it.
 >
-> **FAT-V:** ...Yes. That would achieve the resonance.
+> **Scary glowing eyes:** ...Yes. That would achieve the resonance.
 >
 > **Scott** *(blinking)*: Wait a second. Are you telling me I didn't have to fight lightning jellies, fire demons, or a star-eating moon monster? I could've stood in my backyard and beaten a boulder with this sword for twenty minutes?!
 >
-> **FAT-V** *(clearing a metallic throat)*: In theory, yes, though it is a *delicate* metallurgical procedure and we officially discourage rock-whacking. More importantly, mortal: we require your blade. Continue your pilgrimage. Carve a road linking every world in this Void.
+> **Scary glowing eyes** *(clearing a metallic throat)*: In theory, yes, though it is a *delicate* metallurgical procedure and we officially discourage rock-whacking. More importantly, mortal: we require your blade. Continue your pilgrimage. Carve a road linking every world in this Void.
 >
 > **Scott:** Oh! Great news then—I'm already done! All seven domes, linked up. You're welcome. Can I go home now?
 >
-> **FAT-V** *(every pair of eyes narrows; a chorus of metallic laughter shakes the dark)*: Seven?! *Haaaa-ha-ha-ha!* Seven is a bathtub, little warrior! There are **fifteen** worlds in this Void!
+> **Scary glowing eyes** *(every pair of eyes narrows; a chorus of metallic laughter shakes the dark)*: Seven?! *Haaaa-ha-ha-ha!* Seven is a bathtub, little warrior! There are **fifteen** worlds in this Void!
 >
 > **Scott** *(voice cracking an octave)*: *FIFTEEN?!* Oh, great Bob! I didn't even bring clean socks!
 >
-> **FAT-V:** Go forth, Scott of the Forest! Forge the path that unites us all!
+> **Scary glowing eyes:** Go forth, Scott of the Forest! Forge the path that unites us all!
 >
 > **Scott:** Wait—who even *are* you people?! Why do you have meetings in the dark?!
 >
-> **FAT-V** *(fading away)*: You don't know? We are **the Faction Against The Void**... the *FAT-V*...
+> **Scary glowing eyes** *(fading away)*: You don't know? We are **the Faction Against The Void**... the *FAT-V*...
 
 **[A deafening swoosh rips the yellow spotlight away. Cut straight to the Level 8 start text.]**
 

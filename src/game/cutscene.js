@@ -6,7 +6,7 @@
  * key moves on; each line also moves on by itself).
  *
  * The script is a level's `cutscene` (written in the level editor), one line per entry:
- *   "FAT-V (deep, metallic voice): Identify yourself, anomaly."   a line said by the eyes
+ *   "Scary glowing eyes (deep, metallic voice): Identify yourself, anomaly."   a line said by the eyes
  *   "Scott (teeth chattering): I'm Scott!"                         a line said by the boy
  *   "[Scott raises his sword for 20 seconds. A red beam scans him]" a stage direction
  * What's in (round brackets) after the name is how it's said, and a [stage direction] isn't shown;
@@ -131,7 +131,7 @@
       };
     }
     const match = line.match(/^([^:()]{1,30}?)\s*(\(([^)]*)\))?\s*:\s*(.+)$/);
-    if (!match) return { kind: 'say', speaker: 'FAT-V', hero: false, text: line };
+    if (!match) return { kind: 'say', speaker: 'Scary glowing eyes', hero: false, text: line };
     const speaker = match[1].trim();
     const text = match[4].replace(/\*\(([^)]*)\)\*/g, '').replace(/\*/g, '').trim();
     return { kind: 'say', speaker, hero: HERO_NAMES.includes(speaker.toUpperCase()), text };

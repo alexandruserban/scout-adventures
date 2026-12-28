@@ -2008,7 +2008,7 @@
       else delete lv.cutsceneLeadsIn;
     })));
     questPanel.append(panelLabel('Interlude scene (one line per row)'));
-    questPanel.append(linesBox(lv.cutscene, 4, 'e.g.\nFAT-V (booming): Who dares...\nScott: Me.\n[Scott raises the sword]', lines => {
+    questPanel.append(linesBox(lv.cutscene, 4, 'e.g.\nScary glowing eyes (booming): Who dares...\nScott: Me.\n[Scott raises the sword]', lines => {
       if (lines.length) lv.cutscene = lines;
       else delete lv.cutscene;
     }));

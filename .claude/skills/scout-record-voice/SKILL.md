@@ -21,7 +21,7 @@ A changed interlude line goes silent (shown as text) until it is recorded again.
 
 ## 2. The cast
 - Scott: David - Deep, Mature, and Smooth, `asDeXBMC8hUkhqqL7agO` (the user's choice).
-- FAT-V: Final Boss - Evil All Powerful Villain, `d3qrd1ge6zWDvUxIeXiH`, every line starting with `[deep metallic voice]`.
+- FAT-V (written "Scary glowing eyes" in the script and over the bubble): Final Boss - Evil All Powerful Villain, `d3qrd1ge6zWDvUxIeXiH`, every line starting with `[deep metallic voice]`.
 - Somebody new: pick from `creative_list_voices` (one-word searches such as "villain" work, long ones find nothing) and tell the user which.
 
 ## 3. The acting

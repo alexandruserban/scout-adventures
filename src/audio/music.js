@@ -1,21 +1,24 @@
 /**
- * Background music: the title menu plays its own theme (soundtrack.mp3); each world plays its own
+ * Background music: the title menu plays its own MIDI theme (src/menu-soundtrack); each world plays its own
  * MIDI soundtrack (src/level-soundtrack) on loop, and switches to its boss's fight theme
- * (src/boss-soundtrack) during the boss fight. A world without a track plays soundtrack.mp3 too,
+ * (src/boss-soundtrack) during the boss fight. A world without a track plays soundtrack.mp3,
  * and a procedural chiptune stands in if that file can't be played.
  */
 (function (Forest) {
   const synth = Forest.Synth;
-  const { Midi, LevelTracks, BossTracks } = Forest;
+  const { Midi, LevelTracks, BossTracks, MenuTracks } = Forest;
 
   /**
-   * The title menu's theme (and the music of a world that has no track of its own): "Charting
-   * the Outer Rim". The themes before it are kept as soundtrack-space-opera.mp3 and
+   * The music of a world that has no track of its own (and of the title menu, should its MIDI theme
+   * fail): the recording of "Charting the Outer Rim". The themes before it are kept as soundtrack-space-opera.mp3 and
    * soundtrack-original.mp3 (not packed into the app).
    */
   const SOUNDTRACK_URL = 'soundtrack.mp3';
   const SOUNDTRACK_VOLUME = 0.55;
   const LEVEL_TRACK_VOLUME = 0.6;
+
+  /** The title menu's theme in src/menu-soundtrack: "Charting the Outer Rim", transcribed from soundtrack.mp3 (without its silent start). */
+  const MENU_TRACK = 'Charting_the_Outer_Rim';
 
   /** Which file in src/level-soundtrack each world (theme id) plays. */
   const LEVEL_TRACK_BY_THEME = Object.freeze({
@@ -209,19 +212,23 @@
       if (this.isPlaying) this.start();
     }
 
-    /** Play the current world's MIDI track, or its boss's theme in a fight. Returns false if it has none. */
-    startLevelTrack() {
-      const bossSong = this.bossFight ? bossSongForTheme(this.themeId) : null;
-      const song = bossSong || songForTheme(this.themeId);
+    /**
+     * Play the MIDI track for where the player is: the title menu's theme, the current world's
+     * track, or its boss's theme in a fight. Returns false if there is none.
+     */
+    startMidiTrack() {
+      const bossSong = this.bossFight && !this.onMenu ? bossSongForTheme(this.themeId) : null;
+      const song = this.onMenu ? parsedSong(MenuTracks, MENU_TRACK) : bossSong || songForTheme(this.themeId);
       if (!song || !song.notes.length) return false;
       try {
         // Boss themes are written to end on the bar line, so they repeat without a pause
         this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, bossSong ? { loopGap: 0 } : undefined);
         this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
         this.levelLoop.start();
+        this.wakeOnNextGesture(this.playAttempt);
         return true;
       } catch (error) {
-        console.warn('Level track playback failed, using the default soundtrack', error);
+        console.warn('MIDI track playback failed, using the default soundtrack', error);
         this.levelLoop = null;
         return false;
       }
@@ -254,7 +261,7 @@
       this.stop();
       this.isPlaying = true;
 
-      if (!this.onMenu && this.startLevelTrack()) return;
+      if (this.startMidiTrack()) return;
 
       if (!this.soundtrack) {
         this.soundtrack = this.createSoundtrackElement();
@@ -286,6 +293,24 @@
           this.startChiptune();
         });
       }
+    }
+
+    /**
+     * The browser may not let the synth sound yet (see start: a finger only counts as it lifts), and
+     * its clock then stands still at the song's start: wake it on the player's next tap, click or
+     * key, until it runs.
+     */
+    wakeOnNextGesture(attempt) {
+      if (synth.context.state === 'running') return;
+      const events = ['pointerup', 'touchend', 'click', 'keydown'];
+      const retry = () => {
+        if (attempt === this.playAttempt && synth.context.state !== 'running') {
+          synth.resume(); // stays asleep while something keeps the music quiet
+          return;
+        }
+        events.forEach(type => window.removeEventListener(type, retry, true));
+      };
+      events.forEach(type => window.addEventListener(type, retry, true));
     }
 
     /**

@@ -1,5 +1,6 @@
 // Bundles the level soundtracks (src/level-soundtrack/*.mid) into src/audio/levelTracks.js,
 // and the boss fight themes (src/boss-soundtrack/*.mid) into src/audio/bossTracks.js,
+// and the title menu's theme (src/menu-soundtrack/*.mid) into src/audio/menuTracks.js,
 // as base64, so the game can play them without fetch() (which fails on file:// and inside
 // the Flutter WebView's local assets).
 // Usage: node tools/buildLevelTracks.js   (re-run whenever a .mid file is added or changed)
@@ -33,3 +34,4 @@ ${entries.join(',\n')}
 
 bundle(path.join(ROOT, 'src', 'level-soundtrack'), path.join(ROOT, 'src', 'audio', 'levelTracks.js'), 'LevelTracks', "Each level's MIDI soundtrack");
 bundle(path.join(ROOT, 'src', 'boss-soundtrack'), path.join(ROOT, 'src', 'audio', 'bossTracks.js'), 'BossTracks', "Each boss's MIDI fight theme");
+bundle(path.join(ROOT, 'src', 'menu-soundtrack'), path.join(ROOT, 'src', 'audio', 'menuTracks.js'), 'MenuTracks', "The title menu's MIDI theme");

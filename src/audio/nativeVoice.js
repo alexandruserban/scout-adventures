@@ -8,38 +8,41 @@
  *   Forest.NativeVoice.stop();
  */
 (function (Forest) {
-  /** `half`: where the second phrase starts (seconds), so that a short saying can use either. */
+  /** Each voice has two different phrases, a clip each: src/natives/whisper-<N>a.mp3 and whisper-<N>b.mp3. */
   const MEN = [
-    { src: 'src/natives/whisper-1.mp3', half: 3.8 },  // mumbling
-    { src: 'src/natives/whisper-4.mp3', half: 3.86 }, // grumpy, gravelly
-    { src: 'src/natives/whisper-6.mp3', half: 2.7 },  // nervous, hurried
-    { src: 'src/natives/whisper-3.mp3', half: 3.62 }, // old
-    { src: 'src/natives/whisper-5.mp3', half: 3.45 }  // calm, deep
+    { id: 1 }, // mumbling
+    { id: 4 }, // grumpy, gravelly
+    { id: 6 }, // nervous, hurried
+    { id: 3 }, // old
+    { id: 5 } // calm, deep
   ];
   const WOMEN = [
-    { src: 'src/natives/whisper-2.mp3', half: 3.08 }, // quick
-    { src: 'src/natives/whisper-7.mp3', half: 3.38 }, // warm, raspy
-    { src: 'src/natives/whisper-8.mp3', half: 3.46 }  // playful, high
+    { id: 2 }, // quick
+    { id: 7 }, // warm, raspy
+    { id: 8 } // playful, high
   ];
   const VOLUME = 0.45;
-  /** How long they whisper: a moment, plus a little for every character (or till the recording ends). */
+  /** How long they whisper: a moment, plus a little for every character (or till the phrase ends). */
   const BASE_SECONDS = 1;
   const SECONDS_PER_CHARACTER = 0.055;
   const FADE_SECONDS = 0.3;
   const FADE_STEP_MS = 30;
 
   [...MEN, ...WOMEN].forEach(sample => {
-    try {
-      sample.clip = new Audio(sample.src);
-      sample.clip.preload = 'auto';
-    } catch (error) {
-      sample.clip = null;
-    }
+    sample.next = 0;
+    sample.clips = ['a', 'b'].map(part => {
+      try {
+        const clip = new Audio(`src/natives/whisper-${sample.id}${part}.mp3`);
+        clip.preload = 'auto';
+        return clip;
+      } catch (error) {
+        return null;
+      }
+    });
   });
 
   let playing = null;
   let timer = 0;
-  let useHalf = false;
 
   function sampleFor({ voice = 0, look = {} } = {}) {
     const samples = look.gender === 'female' ? WOMEN : MEN;
@@ -69,14 +72,15 @@
     stop();
     const Synth = Forest.Synth;
     if (Synth && (Synth.muted || Synth.volume <= 0 || Synth.backgrounded)) return;
-    const { clip, half } = sampleFor(native);
+    const sample = sampleFor(native);
+    // Its two phrases take turns, so nobody ever whispers the same thing twice in a row
+    const clip = sample.clips[sample.next];
     const length = String(text || '').trim().length;
     if (!clip || !length) return;
+    sample.next = 1 - sample.next;
     const seconds = BASE_SECONDS + length * SECONDS_PER_CHARACTER;
     const volume = VOLUME * (Synth ? Synth.volume : 1);
-    // Short sayings take turns with the recording's two halves
-    useHalf = !useHalf;
-    clip.currentTime = useHalf && seconds < half ? half : 0;
+    clip.currentTime = 0;
     clip.volume = volume;
     playing = clip;
     const played = clip.play();

@@ -8,7 +8,10 @@
   const synth = Forest.Synth;
   const { Midi, LevelTracks, BossTracks } = Forest;
 
-  /** The title menu's theme (and the music of a world that has no track of its own). */
+  /**
+   * The title menu's theme (and the music of a world that has no track of its own): an eerie 8-bit
+   * space opera. The theme before it is kept as soundtrack-original.mp3 (not packed into the app).
+   */
   const SOUNDTRACK_URL = 'soundtrack.mp3';
   const SOUNDTRACK_VOLUME = 0.55;
   const LEVEL_TRACK_VOLUME = 0.6;

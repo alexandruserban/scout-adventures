@@ -1104,7 +1104,7 @@
       icon: '🌲',
       flavor: 'Hop the gaps, grab the coins, and find out what rules these woods!',
       theme: 'forest',
-      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.4 }
+      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning!', tip: 'Jump when it lands!', sizeScale: 1.4 }
     },
     {
       id: 'dungeon',
@@ -1115,7 +1115,7 @@
       icon: '🏰',
       flavor: 'Torchlit halls and bottomless pits. Something big is smouldering below...',
       theme: 'dungeon',
-      boss: { kind: 'golem', signature: 'meteorRain', name: 'THE CINDER GOLEM', flavor: 'A blazing giant crashes down! Smash its fireballs!', sizeScale: 0.98 }
+      boss: { kind: 'golem', signature: 'meteorRain', name: 'THE CINDER GOLEM', flavor: 'A blazing giant crashes down!', tip: 'Smash its fireballs!', sizeScale: 0.98 }
     },
     {
       id: 'treetops',
@@ -1126,7 +1126,7 @@
       icon: '☁️',
       flavor: 'High above the forest, branch to branch and cloud to cloud. Don\'t look down!',
       theme: 'treetops',
-      boss: { kind: 'gloomwing', signature: 'sleepDust', name: 'THE GLOOMWING QUEEN', flavor: 'The mother of all moths rules the sky! Strike as she dives!', sizeScale: 2.15 }
+      boss: { kind: 'gloomwing', signature: 'sleepDust', name: 'THE GLOOMWING QUEEN', flavor: 'The mother of all moths rules the sky!', tip: 'Strike as she dives!', sizeScale: 2.15 }
     },
     {
       id: 'desert',
@@ -1138,7 +1138,7 @@
       flavor: 'Blazing sun and endless dunes. Find some shade before the heat gets you!',
       theme: 'desert',
       hazard: 'wind',
-      boss: { kind: 'thornback', signature: 'burrowSpikes', name: 'THE DUNE THORNBACK', flavor: 'A colossal beetle bursts from the sand! Jump its charge!', sizeScale: 1.95 }
+      boss: { kind: 'thornback', signature: 'burrowSpikes', name: 'THE DUNE THORNBACK', flavor: 'A colossal beetle bursts from the sand!', tip: 'Jump its charge!', sizeScale: 1.95 }
     },
     {
       id: 'ice',
@@ -1162,7 +1162,7 @@
       flavor: 'Rivers of lava and fire raining from the sky. Smash the lava bombs!',
       theme: 'volcano',
       hazard: 'lavaBombs',
-      boss: { kind: 'emberimp', signature: 'eruption', name: 'THE EMBER IMP OVERLORD', flavor: 'The biggest imp of the volcano rains fire from above! Keep moving!', sizeScale: 2.44 }
+      boss: { kind: 'emberimp', signature: 'eruption', name: 'THE EMBER IMP OVERLORD', flavor: 'The biggest imp of the volcano rains fire from above!', tip: 'Keep moving!', sizeScale: 2.44 }
     },
     {
       id: 'candy',
@@ -1174,7 +1174,7 @@
       flavor: 'Sweet as can be... and full of teeth. Bounce on the marshmallows!',
       theme: 'candy',
       layout: { bouncy: true },
-      boss: { kind: 'teddy', signature: 'shockwave', name: 'THE GIANT TEDDY', flavor: 'A teddy bear the size of a house... and it stomps! Jump its cupcakes!', sizeScale: 3.12 }
+      boss: { kind: 'teddy', signature: 'shockwave', name: 'THE GIANT TEDDY', flavor: 'A teddy bear the size of a house... and it stomps!', tip: 'Jump its cupcakes!', sizeScale: 3.12 }
     },
     {
       id: 'moon',
@@ -1211,7 +1211,7 @@
       flavor: 'Enchanted crystals wired with ancient circuits. They hum and glow in the dark.',
       theme: 'crystal',
       future: true,
-      boss: { kind: 'shardback', signature: 'crystalFan', name: 'THE SHARDBACK COLOSSUS', flavor: 'A giant armadillo of living crystal uncurls! Dodge its shards!', sizeScale: 2.54 }
+      boss: { kind: 'shardback', signature: 'crystalFan', name: 'THE SHARDBACK COLOSSUS', flavor: 'A giant armadillo of living crystal uncurls!', tip: 'Dodge its shards!', sizeScale: 2.54 }
     },
     {
       id: 'clockwork',
@@ -1224,7 +1224,7 @@
       theme: 'clockwork',
       future: true,
       hazard: 'wind',
-      boss: { kind: 'windupmouse', signature: 'gearBombs', name: 'THE CLOCKWORK MOUSE KING', flavor: 'A wind-up mouse the size of a house! Jump its charge!', sizeScale: 2.54 }
+      boss: { kind: 'windupmouse', signature: 'gearBombs', name: 'THE CLOCKWORK MOUSE KING', flavor: 'A wind-up mouse the size of a house!', tip: 'Jump its charge!', sizeScale: 2.54 }
     },
     {
       id: 'atlantis',
@@ -1237,7 +1237,7 @@
       theme: 'atlantis',
       future: true,
       physics: { gravityScale: 0.75 },
-      boss: { kind: 'jetsquid', signature: 'tidalWave', name: 'THE ABYSSAL JET SQUID', flavor: 'The city\'s guardian jets out of the deep! Duck its dives!', sizeScale: 2.34 }
+      boss: { kind: 'jetsquid', signature: 'tidalWave', name: 'THE ABYSSAL JET SQUID', flavor: 'The city\'s guardian jets out of the deep!', tip: 'Duck its dives!', sizeScale: 2.34 }
     },
     {
       id: 'fae',
@@ -1250,7 +1250,7 @@
       theme: 'fae',
       future: true,
       layout: { bouncy: true },
-      boss: { kind: 'pixie', signature: 'starfall', name: 'THE HOLO PIXIE QUEEN', flavor: 'Wings of light and a temper to match! Dodge her stars!', sizeScale: 2.34 }
+      boss: { kind: 'pixie', signature: 'starfall', name: 'THE HOLO PIXIE QUEEN', flavor: 'Wings of light and a temper to match!', tip: 'Dodge her stars!', sizeScale: 2.34 }
     },
     {
       id: 'mechKeep',
@@ -1289,7 +1289,7 @@
       theme: 'station',
       future: true,
       physics: { slippery: true },
-      boss: { kind: 'drone', signature: 'spellCircles', name: 'THE COSMIC ARCHMAGE', flavor: 'The station\'s mad wizard-machine wakes! Dodge its spells!', sizeScale: 2.86 }
+      boss: { kind: 'drone', signature: 'spellCircles', name: 'THE COSMIC ARCHMAGE', flavor: 'The station\'s mad wizard-machine wakes!', tip: 'Dodge its spells!', sizeScale: 2.86 }
     },
     // --- The strange worlds ---
     {
@@ -1302,7 +1302,7 @@
       flavor: 'You fell into an old cartoon. Everything is black and white... even you!',
       theme: 'noir',
       screen: 'noir',
-      boss: { kind: 'piebandit', signature: 'inkFlood', name: 'THE PIE BANDIT KING', flavor: 'The biggest villain in the picture! Dodge the pies and the ink!', sizeScale: 2.73 }
+      boss: { kind: 'piebandit', signature: 'inkFlood', name: 'THE PIE BANDIT KING', flavor: 'The biggest villain in the picture!', tip: 'Dodge the pies and the ink!', sizeScale: 2.73 }
     },
     {
       id: 'mothership',
@@ -1316,7 +1316,7 @@
       natives: { kinds: ['crawler'], share: 0.55 },
       // Alien eggs on the deck hatch little crawlers as the boy comes near (see Forest.AlienEggs)
       eggs: { every: [14, 22], pairChance: 0.35 },
-      boss: { kind: 'crawler', signature: 'broodEggs', name: 'THE HIVE QUEEN', flavor: 'The mother of all crawlers skitters out of the dark! Jump her dash!', sizeScale: 2.54 }
+      boss: { kind: 'crawler', signature: 'broodEggs', name: 'THE HIVE QUEEN', flavor: 'The mother of all crawlers skitters out of the dark!', tip: 'Jump her dash!', sizeScale: 2.54 }
     },
     {
       id: 'rainbow',
@@ -1328,7 +1328,7 @@
       theme: 'rainbow',
       layout: { bouncy: true },
       natives: { kinds: ['spider'], share: 0.55 },
-      boss: { kind: 'spider', signature: 'prismBeams', name: 'THE PRISM WIDOW', flavor: 'A colossal spider spins down from the rainbow! Dodge her pounce!', sizeScale: 2.47 }
+      boss: { kind: 'spider', signature: 'prismBeams', name: 'THE PRISM WIDOW', flavor: 'A colossal spider spins down from the rainbow!', tip: 'Dodge her pounce!', sizeScale: 2.47 }
     },
     {
       id: 'rising',
@@ -1367,7 +1367,7 @@
       theme: 'concert',
       layout: { bouncy: true, beat: 140 },
       natives: { kinds: ['octorocker'], share: 0.45 },
-      boss: { kind: 'octorocker', signature: 'soundBlast', name: 'THE TENTACLE KING OF ROCK', flavor: 'The lead singer crowd-surfs right at you! Dodge the notes!', sizeScale: 2.15 }
+      boss: { kind: 'octorocker', signature: 'soundBlast', name: 'THE TENTACLE KING OF ROCK', flavor: 'The lead singer crowd-surfs right at you!', tip: 'Dodge the notes!', sizeScale: 2.15 }
     }
   ].map(theme => Object.freeze(theme));
 

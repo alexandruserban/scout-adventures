@@ -1590,11 +1590,12 @@
     bossWeakness.start({ signature: bossData.signature, boss, player });
     Sfx.waveStart();
     hud.showBossBar(bossName, 1, 1);
-    // The banner tells its weakness too (in the campaign only on EASY: on the harder ones the player finds it out)
-    const tellsWeakness = !isCampaign || Difficulty.current === Difficulty.LEVELS.EASY;
-    const weaknessHint = tellsWeakness ? Forest.BossWeakness.hintFor(bossData.signature) : '';
+    // The banner tells its tip and weakness too (in the campaign only on EASY: on the harder ones the player finds them out)
+    const tellsSecrets = !isCampaign || Difficulty.current === Difficulty.LEVELS.EASY;
+    const weaknessHint = tellsSecrets ? Forest.BossWeakness.hintFor(bossData.signature) : '';
     const weaknessLine = weaknessHint ? `<br>⭐ WEAKNESS: ${weaknessHint}` : '';
-    hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}<br>STAGE 1 OF 3 &middot; It brought little helpers!${weaknessLine}`, variant: 'boss', seconds: weaknessHint ? 5 : 3.4 });
+    const tip = tellsSecrets && bossData.tip ? ` ${bossData.tip}` : '';
+    hud.showBanner({ title: `BOSS: ${bossName}`, subtitle: `${bossData.flavor}${tip}<br>STAGE 1 OF 3 &middot; It brought little helpers!${weaknessLine}`, variant: 'boss', seconds: weaknessHint ? 5 : 3.4 });
   }
 
   /**

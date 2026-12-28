@@ -873,6 +873,7 @@
     if (!course && !revisiting) revisit = null;
     const isRevisit = Boolean(revisit);
     levelIndex = index;
+    if (Forest.HeroVoice) Forest.HeroVoice.setLevel(index + 1);
     if (!isRevisit) interludeWatched = false;
     if (!course) levelStart = { points, coins: coinsCollected, coinsOffered, maxHp };
     if (!isRevisit) Forest.Stats.raise('furthestLevel', index + 1);
@@ -2727,6 +2728,7 @@
       return;
     }
     isTraining = true;
+    if (Forest.HeroVoice) Forest.HeroVoice.setLevel(1);
     points = 0;
     const { startHearts } = Difficulty.current;
     // The chosen world's look and rules, with fresh random ledges every session

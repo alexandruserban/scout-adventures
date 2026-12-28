@@ -1,8 +1,10 @@
 /**
  * The hero's voice: now and then, as he swings his sword, he shouts one of his battle cries.
- * Each cry is its own short clip (src/hero/attack-<N>.mp3, cut from character-attack-phrases.mp3),
- * played from its start to its natural end.
+ * Each cry is its own short clip (src/hero/attack-<N>.mp3: 1-5 cut from character-attack-phrases.mp3,
+ * the rest recorded with ElevenLabs), played from its start to its natural end. The first five are
+ * his from the start; from level 8 on every level adds one (`fromLevel`).
  *
+ *   Forest.HeroVoice.setLevel(8);  // the level he's in (its number): which cries he knows
  *   Forest.HeroVoice.onAttack();   // as an attack starts: maybe a cry, maybe not
  */
 (function (Forest) {
@@ -11,7 +13,14 @@
     { text: "Ooh, who's a tough guy now?", src: 'src/hero/attack-2.mp3' },
     { text: 'Eat steel, Blobster!', src: 'src/hero/attack-3.mp3' },
     { text: 'I am not afraid!', src: 'src/hero/attack-4.mp3' },
-    { text: 'No pain, no jello.', src: 'src/hero/attack-5.mp3' }
+    { text: 'No pain, no jello.', src: 'src/hero/attack-5.mp3' },
+    { text: 'Who wants to get whacked?', src: 'src/hero/attack-6.mp3', fromLevel: 8 },
+    { text: 'I will destroy you!', src: 'src/hero/attack-7.mp3', fromLevel: 9 },
+    { text: 'Where did you go?', src: 'src/hero/attack-8.mp3', fromLevel: 10 },
+    { text: 'I just want to go home...', src: 'src/hero/attack-9.mp3', fromLevel: 11 },
+    { text: 'One more whack and I go.', src: 'src/hero/attack-10.mp3', fromLevel: 12 },
+    { text: 'For my peeps!', src: 'src/hero/attack-11.mp3', fromLevel: 13 },
+    { text: 'Ewww! I got monster goo all over me!', src: 'src/hero/attack-12.mp3', fromLevel: 14 }
   ];
   /** How likely a swing is to come with a cry. */
   const ATTACK_PHRASE_CHANCE = 0.3;
@@ -35,6 +44,29 @@
   let lastIndex = -1;
   let playing = null;
   let quietUntil = 0;
+  let levelNumber = 1;
+
+  /** The cries he knows in this level (as indexes into ATTACK_PHRASES). */
+  function knownIndexes() {
+    return ATTACK_PHRASES.map((_, index) => index).filter(index => (ATTACK_PHRASES[index].fromLevel || 1) <= levelNumber);
+  }
+
+  /** In another level: a new deck, with the cry this level adds (if any) as its first. */
+  function setLevel(number) {
+    if (number === levelNumber) return;
+    levelNumber = number;
+    deck = shuffled(knownIndexes());
+    const added = ATTACK_PHRASES.findIndex(phrase => phrase.fromLevel === number);
+    if (added >= 0) deck = [added, ...deck.filter(index => index !== added)];
+  }
+
+  function shuffled(indexes) {
+    for (let i = indexes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+    }
+    return indexes;
+  }
 
   /**
    * The next cry, dealt from a shuffled deck: every cry is heard once before any comes again, and
@@ -42,11 +74,7 @@
    */
   function pickIndex() {
     if (!deck.length) {
-      deck = ATTACK_PHRASES.map((_, index) => index);
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
+      deck = shuffled(knownIndexes());
       if (deck[0] === lastIndex && deck.length > 1) [deck[0], deck[1]] = [deck[1], deck[0]];
     }
     lastIndex = deck.shift();
@@ -74,5 +102,5 @@
     play(pickIndex());
   }
 
-  Forest.HeroVoice = { onAttack, ATTACK_PHRASES };
+  Forest.HeroVoice = { onAttack, setLevel, ATTACK_PHRASES };
 })(window.Forest);

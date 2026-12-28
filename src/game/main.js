@@ -640,6 +640,7 @@
         floatingText.spawn('FREED!', native.x, native.top + 2, '#9aff9a');
         reachQuestNative(native);
       },
+      airLeft: () => (impediments && (impediments.has('airTimer') || impediments.has('underwater')) ? impediments.state.air : null),
       particles, effects
     });
     if (puzzles) puzzles.dispose();

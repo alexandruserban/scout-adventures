@@ -2075,6 +2075,7 @@
     sayings.rows = Math.min(12, Math.max(4, current.length + 1));
     sayings.value = current.join('\n');
     sayings.placeholder = 'One thing they say per row';
+    sayings.title = '{air} becomes the seconds of air he has left';
     sayings.addEventListener('change', () => edit(() => {
       const lines = sayings.value.split('\n').map(line => line.trim()).filter(Boolean);
       delete item.says;

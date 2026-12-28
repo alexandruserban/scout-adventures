@@ -9,6 +9,7 @@
  * x and y (the surface they stand on) are needed; the rest is optional: a name (else one of their
  * people's), what they say (one line after another; else their people's sayings), another world's
  * people to borrow, and "talkAgain": true for one he can talk to over and over (else just once).
+ * "{air}" in a line becomes the seconds of air he has left as it's said (levels where it runs out).
  * The first natives along the level, and the ground they stand on, are a haven: no monster comes
  * there or attacks him there (see Natives.havenOf). A level without "natives" gets the usual group at its start (defaultSpots);
  * an empty list means none.
@@ -1257,7 +1258,7 @@
      * @param {function(number, number): number} [options.depthShiftAt] see MessageSigns
      * @param {function(boolean): void} [options.onTalking] called as a pop-up opens (true) and closes (false)
      */
-    constructor({ scene, camera, canvas, terrain, level, depthShiftAt = null, onTalking = () => {}, onTalk = () => {}, onFreed = () => {}, particles = null, effects = null }) {
+    constructor({ scene, camera, canvas, terrain, level, depthShiftAt = null, onTalking = () => {}, onTalk = () => {}, onFreed = () => {}, airLeft = () => null, particles = null, effects = null }) {
       this.scene = scene;
       this.camera = camera;
       this.canvas = canvas;
@@ -1265,6 +1266,8 @@
       /** Called with a native as it has its say (a quest may be waiting for it), and as one is freed from the earth. */
       this.onTalk = onTalk;
       this.onFreed = onFreed;
+      /** The seconds of air he has left, or null where it doesn't run out: for "{air}" in a line. */
+      this.airLeft = airLeft;
       this.particles = particles;
       this.effects = effects;
       this.time = 0;
@@ -1588,12 +1591,14 @@
 
     showLine(native) {
       const d = ensureDialog();
-      d.bubble.textContent = `“${native.lines[native.lineIndex]}”`;
+      const air = this.airLeft();
+      const line = native.lines[native.lineIndex].replace(/\{air\}/g, Number.isFinite(air) ? Math.ceil(air) : 'a few');
+      d.bubble.textContent = `“${line}”`;
       d.bubble.classList.remove('pop');
       void d.bubble.offsetWidth; // restart the little pop animation
       d.bubble.classList.add('pop');
       // They whisper along
-      if (Forest.NativeVoice) Forest.NativeVoice.speak(native.lines[native.lineIndex], native);
+      if (Forest.NativeVoice) Forest.NativeVoice.speak(line, native);
     }
 
     close() {

@@ -741,6 +741,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! *In slow motion, with commentary!*"
 - "Duck out of the spotlights! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!"
 - "Oh, and station oxygen runs out in five minutes. Good luck!"
+- "I see you don't have a helmet. Well, you have about *X* seconds of air left. Good luck." (*X* is the air he really has left at that moment; written `{air}` in the editor)
 
 **Quest: Delete the footage**
 - **Goal:** collect the **videos** scattered around the level.

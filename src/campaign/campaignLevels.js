@@ -5471,7 +5471,8 @@
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.457,"y":0,"talkAgain":true},
-          {"x":6.583,"y":0,"talkAgain":true}
+          {"x":6.583,"y":0,"talkAgain":true},
+          {"x":7.75,"y":0,"talkAgain":true,"lines":["I see you don't have a helmet. Well, you have about {air} seconds of air left. Good luck."]}
         ],
         "switches": [
           {"x":98.8,"y":5.7,"kind":"button","color":"green","id":111,"timer":3.5},

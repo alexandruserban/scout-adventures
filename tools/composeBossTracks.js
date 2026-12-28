@@ -277,12 +277,12 @@ const BOSSES = [
     leadProgram: 80, counterProgram: 48, arpProgram: 9, stabProgram: 48, bass: 'octave', drums: 'four'
   },
   {
-    file: '06_The_Magma_Golem', bpm: 176, chords: ['C3m', 'Ab2M', 'Bb2M', 'G2M'],
+    file: '06_The_Ember_Imp_Overlord', bpm: 176, chords: ['C3m', 'Ab2M', 'Bb2M', 'G2M'],
     lead: 'C5:0.5 C5:0.5 Eb5:0.5 C5:0.25 F5:0.25 -:0.25 G5:0.75 Eb5:0.5 C5:0.5 | Ab5:0.5 G5:0.5 Eb5:0.5 C5:0.5 Ab4:1 C5:1 | Bb4:0.5 D5:0.5 F5:0.5 Bb5:0.5 Ab5:0.5 G5:0.5 F5:0.5 D5:0.5 | G5:0.5 B4:0.5 D5:0.5 G5:0.5 F5:0.5 D5:0.5 B4:1',
     leadProgram: 30, counterProgram: 61, arpProgram: 81, stabProgram: 30, bass: 'gallop', drums: 'blast'
   },
   {
-    file: '07_The_Jawbreaker', bpm: 172, chords: ['F3M', 'D3m', 'Bb2M', 'C3M'],
+    file: '07_The_Giant_Teddy', bpm: 172, chords: ['F3M', 'D3m', 'Bb2M', 'C3M'],
     lead: 'F5:0.5 A5:0.5 C6:0.5 A5:0.25 C6:0.25 F6:0.5 C6:0.5 A5:1 | D6:0.5 C6:0.5 A5:0.5 F5:0.5 D5:1 -:1 | Bb5:0.5 D6:0.5 F6:0.5 D6:0.5 C6:0.5 Bb5:0.5 G5:1 | C6:0.25 D6:0.25 C6:0.5 Bb5:0.5 G5:0.5 E5:1 C5:1',
     leadProgram: 13, counterProgram: 80, arpProgram: 12, stabProgram: 0, bass: 'octave', drums: 'four'
   },
@@ -297,27 +297,27 @@ const BOSSES = [
     leadProgram: 81, counterProgram: 62, arpProgram: 80, stabProgram: 62, bass: 'octave', drums: 'four'
   },
   {
-    file: '10_The_Crystal_Sentinel', bpm: 166, chords: ['E3m', 'A2M', 'C3M', 'B2M'],
+    file: '10_The_Shardback_Colossus', bpm: 166, chords: ['E3m', 'A2M', 'C3M', 'B2M'],
     lead: 'B5:0.5 E6:0.5 B5:0.5 G5:0.5 E5:0.5 G5:0.5 B5:1 | C#6:0.5 A5:0.5 E5:0.5 A5:0.5 C#6:0.5 E6:0.5 A5:1 | C6:0.5 G5:0.5 E5:0.5 G5:0.5 C6:0.5 E6:0.5 G6:1 | F#6:0.5 D#6:0.5 B5:0.5 F#5:0.5 D#5:0.5 F#5:0.5 B5:1',
     leadProgram: 9, counterProgram: 80, arpProgram: 13, stabProgram: 48, bass: 'pump', drums: 'break'
   },
   {
-    file: '11_The_Brass_Beetle_Titan', bpm: 162, chords: ['D3M', 'B2m', 'G2M', 'A2M'],
+    file: '11_The_Clockwork_Mouse_King', bpm: 162, chords: ['D3M', 'B2m', 'G2M', 'A2M'],
     lead: 'D5:0.5 F#5:0.5 A5:0.5 D6:0.5 -:0.5 A5:0.5 D6:1 | B5:0.5 A5:0.5 F#5:0.5 D5:0.5 B4:0.5 D5:0.5 F#5:1 | G5:0.5 B5:0.5 D6:0.5 G6:0.5 F#6:0.5 E6:0.5 D6:1 | C#6:0.5 A5:0.5 E5:0.5 A5:0.5 C#6:0.25 D6:0.25 E6:0.5 A5:1',
     leadProgram: 61, counterProgram: 71, arpProgram: 12, stabProgram: 61, bass: 'walk', drums: 'tick'
   },
   {
-    file: '12_The_Abyssal_Megajelly', bpm: 164, chords: ['F#2m', 'D3M', 'E3M', 'C#3M'],
+    file: '12_The_Abyssal_Jet_Squid', bpm: 164, chords: ['F#2m', 'D3M', 'E3M', 'C#3M'],
     lead: 'F#5:0.5 A5:0.5 C#6:0.5 F#6:0.5 E6:0.5 C#6:0.5 A5:1 | D6:0.5 C#6:0.5 A5:0.5 F#5:0.5 D5:1 F#5:1 | E5:0.5 G#5:0.5 B5:0.5 E6:0.5 D6:0.5 B5:0.5 G#5:1 | C#6:0.5 F5:0.5 G#5:0.5 C#6:0.5 B5:0.5 G#5:0.5 F5:1',
     leadProgram: 81, counterProgram: 48, arpProgram: 9, stabProgram: 52, bass: 'synco', drums: 'break'
   },
   {
-    file: '13_The_Pixie_Moth_Empress', bpm: 174, chords: ['G2M', 'E3m', 'C3M', 'D3M'],
+    file: '13_The_Holo_Pixie_Queen', bpm: 174, chords: ['G2M', 'E3m', 'C3M', 'D3M'],
     lead: 'D6:0.5 B5:0.5 G5:0.5 B5:0.5 D6:0.5 G6:0.5 F#6:0.5 D6:0.5 | E6:0.5 B5:0.5 G5:0.5 E5:0.5 G5:1 B5:1 | C6:0.5 E6:0.5 G6:0.5 E6:0.5 C6:0.5 G5:0.5 E5:1 | D6:0.5 F#6:0.5 A6:0.5 F#6:0.5 D6:0.25 C6:0.25 B5:0.5 A5:1',
     leadProgram: 72, counterProgram: 73, arpProgram: 9, stabProgram: 48, bass: 'octave', drums: 'four'
   },
   {
-    file: '14_The_Dragon_Mech', bpm: 184, chords: ['E25', 'F25', 'E25', 'D25'],
+    file: '14_The_Drakeling_Warlord', bpm: 184, chords: ['E25', 'F25', 'E25', 'D25'],
     lead: 'E5:0.25 E5:0.25 -:0.25 E5:0.25 F5:0.5 E5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:0.5 | F5:0.25 F5:0.25 -:0.25 F5:0.25 A5:0.5 G5:0.5 F5:0.5 E5:0.5 F5:1 | E5:0.5 G5:0.5 B5:0.5 E6:0.5 D6:0.5 B5:0.5 G5:1 | D5:0.5 F#5:0.5 A5:0.5 D6:0.5 C6:0.5 A5:0.5 F#5:1',
     leadProgram: 30, counterProgram: 61, arpProgram: 81, stabProgram: 30, bass: 'gallop', drums: 'blast'
   },
@@ -332,7 +332,7 @@ const BOSSES = [
     leadProgram: 81, counterProgram: 52, arpProgram: 9, stabProgram: 52, bass: 'octave', drums: 'four'
   },
   {
-    file: '17_The_Ink_Blot_Golem', bpm: 172, chords: ['C3m', 'Ab2M', 'F2m', 'G2M'],
+    file: '17_The_Pie_Bandit_King', bpm: 172, chords: ['C3m', 'Ab2M', 'F2m', 'G2M'],
     lead: 'G5:0.5 G5:0.25 G5:0.25 Eb5:0.5 C5:0.5 D5:0.5 Eb5:0.5 G5:1 | Ab5:0.5 C6:0.5 Eb6:0.5 C6:0.5 Ab5:1 -:1 | F5:0.5 Ab5:0.5 C6:0.5 Ab5:0.5 F5:0.5 Ab5:0.5 C6:1 | B5:0.5 G5:0.5 D5:0.5 B4:0.5 D5:0.5 F5:0.5 G5:1',
     leadProgram: 0, counterProgram: 71, arpProgram: 0, stabProgram: 61, bass: 'walk', drums: 'swing'
   },
@@ -352,7 +352,7 @@ const BOSSES = [
     leadProgram: 80, counterProgram: 73, arpProgram: 12, stabProgram: 62, bass: 'octave', drums: 'four'
   },
   {
-    file: '21_The_Mighty_Jello', bpm: 168, chords: ['Bb2M', 'G2m', 'Eb3M', 'F2M'],
+    file: '21_The_Great_Hot_Pepper', bpm: 168, chords: ['Bb2M', 'G2m', 'Eb3M', 'F2M'],
     lead: 'Bb5:0.5 F5:0.5 D5:0.5 F5:0.5 Bb5:0.5 D6:0.5 C6:0.5 Bb5:0.5 | G5:0.5 Bb5:0.5 D6:0.5 G6:0.5 F6:1 D6:1 | Eb6:0.5 Bb5:0.5 G5:0.5 Eb5:0.5 G5:0.5 Bb5:0.5 Eb6:1 | F6:0.25 Eb6:0.25 D6:0.5 C6:0.5 A5:0.5 F5:0.5 A5:0.5 C6:1',
     leadProgram: 12, counterProgram: 71, arpProgram: 13, stabProgram: 61, bass: 'walk', drums: 'rock'
   },

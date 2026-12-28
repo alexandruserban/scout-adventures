@@ -5,6 +5,7 @@
   "scripts": {
     "editor": "node tools/serve.js 8093",
     "serve": "node tools/serve.js 8080",
-    "build-apk": "node tools/buildApk.js"
+    "build-apk": "node tools/buildApk.js",
+    "build-small-apk": "node tools/buildApk.js --small"
   }
 }

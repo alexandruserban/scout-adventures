@@ -1501,6 +1501,9 @@
       enemies.forEach(enemy => {
         if (enemy.isBossCompanion && enemy.isHittable) enemy.defeat();
       });
+      // The bar stays up for whatever the boss split into: their health together, out of the boss's own
+      const leftoverHp = enemies.reduce((total, enemy) => total + (enemy.isGone || enemy.isBossCompanion ? 0 : Math.max(0, enemy.hp)), 0);
+      hud.showBossBar(bossName, boss ? leftoverHp / boss.maxHp : 0, bossStage);
       if (enemies.every(enemy => enemy.isGone)) openPortal();
     } else if (arenaState === ArenaState.CLEARED) {
       nextLevelTimer -= deltaSeconds;
@@ -1766,8 +1769,6 @@
     // Its powers stop with it
     bossPowers.clear();
     bossWeakness.clear();
-    hud.hideBossBar();
-    Forest.Music.setBossFight(false); // back to the world's own music
     bossFallSpot = { x: enemy.x, y: enemy.centerY };
     // With their leader gone, the sidekicks blow up too
     enemies.forEach(other => {
@@ -1784,6 +1785,8 @@
     const spot = bossFallSpot || { x: (arena.start + arena.end) / 2 };
     const x = Forest.MathUtils.clamp(spot.x, arena.start + PORTAL_ARENA_MARGIN, arena.end - PORTAL_ARENA_MARGIN);
     // Only now is the boss really beaten: anything it split into is gone too
+    hud.hideBossBar();
+    Forest.Music.setBossFight(false); // back to the world's own music
     Forest.Stats.add('bossesDefeated');
     playStoryMoment('bossDefeated', { delay: 0.4 });
     portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);

@@ -47,10 +47,10 @@
     return Array.from({ length: count }, (_, i) => ({ x: x + i * spacing, y }));
   }
 
-  /** `count` coins along an arch from fromX to toX, `height` above baseY at the top. */
+  /** `count` coins spread along an arch from fromX to toX, `height` above baseY at the top (a single one sits at the top). */
   function coinArc(fromX, toX, baseY, height, count) {
     return Array.from({ length: count }, (_, i) => {
-      const t = count === 1 ? 0.5 : i / (count - 1);
+      const t = (i + 0.5) / count;
       return { x: fromX + (toX - fromX) * t, y: baseY + height * 4 * t * (1 - t) };
     });
   }
@@ -63,10 +63,13 @@
   }
 
   const GROUND_COIN_Y = 0.6;
+  /** Ledges at least this wide get two coins, narrower ones a single coin. */
+  const WIDE_LEDGE = 3.5;
 
   /**
-   * Coins laid out automatically: along every platform (high above bouncy pads), in an arc over
-   * every pit, and a row on long stretches of ground before the arena.
+   * Coins laid out automatically, sparingly: one on every platform (two on wide ones, high above
+   * bouncy pads), a few in an arc over every pit, and a short row on long stretches of ground
+   * before the arena.
    * @param {number} jumpScale how much higher he jumps here (low gravity), for arc heights
    */
   function autoCoins({ ground, platforms, arena }, jumpScale) {
@@ -75,11 +78,11 @@
       // Moving stones over a pit leave their coins to the arc over it; the boss arena's ledges have none
       if ((platform.move && platform.essential) || platform.arenaLedge) return;
       if (platform.island && platform.width < 4.5) {
-        coins.push(...coinsOn(platform, 2));
+        coins.push(...coinsOn(platform, 1));
         return;
       }
       if (platform.island) {
-        for (let x = platform.x + 1.5; x < platform.x + platform.width - 1.5; x += 3) coins.push(...coinRow(x, platform.y + GROUND_COIN_Y, 2));
+        for (let x = platform.x + 1.85; x < platform.x + platform.width - 1.15; x += 3) coins.push({ x, y: platform.y + GROUND_COIN_Y });
         return;
       }
       if (platform.leadsTo) {
@@ -90,10 +93,10 @@
         return;
       }
       if (platform.bouncy) {
-        coins.push(...coinRow(platform.x + platform.width / 2 - 0.35, platform.y + 3.4, 2));
+        coins.push({ x: platform.x + platform.width / 2, y: platform.y + 3.4 });
         return;
       }
-      coins.push(...coinsOn(platform, Math.max(2, Math.min(4, Math.round(platform.width / 1.0)))));
+      coins.push(...coinsOn(platform, platform.width >= WIDE_LEDGE ? 2 : 1));
     });
     const sorted = [...ground].sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < sorted.length - 1; i++) {
@@ -101,15 +104,15 @@
       const [right, , rightHeight = 0] = sorted[i + 1];
       const gap = right - left;
       if (gap < 0.5) continue; // the foot of a hill, not a pit
-      const count = Math.max(3, Math.min(7, Math.round(gap / 1.2) + 1));
+      const count = Math.max(1, Math.min(3, Math.round(gap / 2.4)));
       const baseY = Math.max(leftHeight, rightHeight) + 0.8;
       coins.push(...coinArc(left - 0.5, right + 0.5, baseY, Math.min(2.6, 0.8 + gap * 0.35) * jumpScale, count));
     }
     sorted.forEach(([left, right, height = 0]) => {
       const end = Math.min(right, arena.start) - 2;
-      if (end - (left + 2) > 10) coins.push(...coinRow((left + end) / 2 - 1.4, height + GROUND_COIN_Y, 5));
+      if (end - (left + 2) > 10) coins.push(...coinRow((left + end) / 2 - 0.7, height + GROUND_COIN_Y, 3));
       // A little prize on top of every hill
-      else if (height > 0 && right - left >= 2.5) coins.push(...coinRow((left + right) / 2 - 0.7, height + GROUND_COIN_Y, 3));
+      else if (height > 0 && right - left >= 2.5) coins.push({ x: (left + right) / 2, y: height + GROUND_COIN_Y });
     });
     return coins;
   }
@@ -145,7 +148,7 @@
     let cursor;
     if (climb === 'lift') {
       platforms.push({ x, y: 0.6, width: 2.4, move: { dx: 0, dy: height - 0.6, period: 7 } });
-      coins.push(...coinRow(x + 0.85, height + 1.4, 2));
+      coins.push({ x: x + 1.2, y: height + 1.4 });
       cursor = x + 2.4;
     } else {
       // Evenly spaced steps in two columns; the top one is the start of the route
@@ -185,7 +188,7 @@
         // Some fall away under him: keep moving!
         const ledge = { x: cursor, y, width, crumble: random() < ROUTE_CRUMBLE_CHANCE };
         platforms.push(ledge);
-        coins.push(...coinsOn(ledge, 2));
+        coins.push(...coinsOn(ledge, 1));
         cursor += width;
       }
       previousY = y;
@@ -194,7 +197,7 @@
     // The stash at the end
     const stash = { x: cursor, y: previousY, width: 3.6 };
     platforms.push(stash);
-    coins.push(...coinsOn(stash, 4), ...coinRow(stash.x + 0.75, stash.y + 1.35, 4));
+    coins.push(...coinsOn(stash, 2), ...coinRow(stash.x + 1.45, stash.y + 1.35, 2));
     return { platforms, coins };
   }
 

@@ -79,8 +79,8 @@
     raise({ quiet = false } = {}) {
       this.isUp = true;
       if (quiet || !this.particles) return;
-      this.particles.burst(this.x + 0.4, this.top + 1.6, 16, '#7df0a4', 1.5, 0.6);
-      this.particles.burst(this.x + 0.4, this.top + 1.6, 8, '#ffffff', 1.1, 0.4);
+      this.particles.burst(this.x + 0.27, this.top + 1.07, 16, '#7df0a4', 1.5, 0.6);
+      this.particles.burst(this.x + 0.27, this.top + 1.07, 8, '#ffffff', 1.1, 0.4);
     }
 
     update(deltaSeconds) {
@@ -98,8 +98,8 @@
     }
   }
 
-  /** Drawn this much bigger than the game's pixels, to be easy to spot. */
-  Checkpoint.SCALE = 1.5;
+  /** Its size against the game's pixels: 1 is the same as everything else. */
+  Checkpoint.SCALE = 1;
   /** The raised flag's picture, for the level editor. */
   Checkpoint.picture = () => paint(UP[0]);
   Forest.Checkpoint = Checkpoint;

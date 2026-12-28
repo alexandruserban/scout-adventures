@@ -21,20 +21,20 @@
     // The flag: grey while it's down, green once it's up, with a white star
     g: '#8d94a1', h: '#666d7a', f: '#2fd06a', l: '#7df0a4', e: '#169048', w: '#ffffff'
   };
-  const FOOT = ['...ps...........', '..kbbk..........', '.kbbddk.........'];
-  const POLE = '...ps...........';
+  const FOOT = ['....p...........', '..kbbk..........', '.kbbddk.........'];
+  const POLE = '....p...........';
   const DOWN = [
-    '...kk...........', '...ps...........', '...psgk.........', '...psggk........', '...psggk........', '...pshgk........',
-    '...psggk........', '...pshgk........', '...pshk.........', '...psk..........', ...Array(8).fill(POLE), ...FOOT
+    '....k...........', '....p...........', '....pgk.........', '....pggk........', '....pggk........', '....phgk........',
+    '....pggk........', '....phgk........', '....phk.........', '....pk..........', ...Array(8).fill(POLE), ...FOOT
   ];
   const UP = [
     [
-      '...kk...........', '...pskkkkk......', '...psllllfkkkk..', '...psfffwfffffk.', '...psffwwwffffk.', '...psfffwfffffk.',
-      '...psffwfwffefk.', '...pseefffeeek..', '...pskkeeekk....', '...ps..kkk......', ...Array(8).fill(POLE), ...FOOT
+      '....k...........', '....pkkkkk......', '....pllllfkkkk..', '....pfffwfffffk.', '....pffwwwffffk.', '....pfffwfffffk.',
+      '....pffwfwffefk.', '....peefffeeek..', '....pkkeeekk....', '....p..kkk......', ...Array(8).fill(POLE), ...FOOT
     ],
     [
-      '...kk...........', '...ps...kkkkkk..', '...pskkkllllffk.', '...psfffwfffffk.', '...psffwwwffffk.', '...psfffwfffffk.',
-      '...psffwfwffefk.', '...pseffffeeeek.', '...pskeeekkkkk..', '...ps.kkk.......', ...Array(8).fill(POLE), ...FOOT
+      '....k...........', '....p...kkkkkk..', '....pkkkllllffk.', '....pfffwfffffk.', '....pffwwwffffk.', '....pfffwfffffk.',
+      '....pffwfwffefk.', '....peffffeeeek.', '....pkeeekkkkk..', '....p.kkk.......', ...Array(8).fill(POLE), ...FOOT
     ]
   ];
 

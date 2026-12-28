@@ -897,9 +897,6 @@
       // A campaign level's own text from the level editor, if it has some
       custom: isCampaign && campaignLevels[index] ? campaignLevels[index].storyStart : null
     });
-    // An impediment with a warning of its own (the hammer robot) takes the place of the trap's
-    const levelImpediments = (isCampaign && campaignLevels[index] && campaignLevels[index].impediments) || [];
-    const warning = levelImpediments.map(entry => (Forest.Impediments.KINDS[entry.kind] || {}).hint).find(Boolean) || worldTheme.trapHint;
     loadBehindScreen({
       icon: worldTheme.icon,
       heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : fromCheckpoint ? `LEVEL ${index + 1} · BACK TO THE CHECKPOINT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
@@ -907,10 +904,9 @@
       subtitle: worldTheme.flavor,
       story,
       voice,
-      // Every world warns about its own trap
       note: isRevisit
         ? 'This dome is already free: a dry run. Monsters and coins are here, but nothing counts. The portal waits where the guardian fell.'
-        : [note, warning ? `⚠ ${warning}` : ''].filter(Boolean).join('<br>'),
+        : note,
       minSeconds: course || isRevisit ? RETRY_LOADING_SECONDS : LEVEL_LOADING_SECONDS,
       build: () => {
         // A continued adventure rebuilds the very same course from its saved seed
@@ -2226,10 +2222,8 @@
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     // A test level starts with as many hearts as the difficulty ever allows, to try any world in full
     const { maxHearts } = Difficulty.current;
-    const heading = toBoss ? `🧪 TEST LEVEL ${index + 1} · AT THE BOSS`
+    const note = toBoss ? `🧪 TEST LEVEL ${index + 1} · AT THE BOSS`
       : seed === undefined ? `🧪 TEST LEVEL ${index + 1}` : `🧪 RESUMING TEST LEVEL ${index + 1}`;
-    const bossSetting = testBossSetting || bossSettingFor(index + 1, order.length);
-    const note = `${heading}<br>BOSS: ${bossSetting.toUpperCase()}`;
     startLevel(index, maxHearts, maxHearts, { note, seed, toBoss });
     closeMainMenu();
   }

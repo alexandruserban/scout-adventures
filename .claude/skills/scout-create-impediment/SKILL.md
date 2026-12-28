@@ -15,10 +15,10 @@ Rules:
 - Changing gravity or speed changes what is jumpable: recheck the level's gaps, ledges and puzzles.
 
 ## A new kind
-1. Add to `KINDS`: `label`, `settings: {name: [default, step, meaning]}`, `hint` (start-card warning).
+1. Add to `KINDS`: `label`, `settings: {name: [default, step, meaning]}`.
 2. Write `update_<kind>(entry, deltaSeconds, player, {inArena, active})`; one-time setup in `start`, undo it in `stop` and `dispose`. Never push him into a pit unfairly (see the quake knockback).
 3. Add to `STOPPABLE` / `ARENA_KEEPABLE` if it applies. Meters and styles: `updateMeters`, `style.css`.
-4. Warn him: a native line or the `hint`. Update `story-v4.md`.
+4. Warn him: a native line (the start card shows no warnings). Update `story-v4.md`.
 
 Removing one: take it off the level, and also drop its mentions in natives' lines, hints and story text.
 

@@ -43,12 +43,7 @@
     spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
     caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
     bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
-    quakes: {
-      label: 'Earthquakes (the hammer robot pounds the ground)',
-      settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers when on his feet'] },
-      // Shown on the level's start card instead of the world's trap warning
-      hint: 'A hammer robot is shaking the moon. When it rumbles, brace: each blow throws you back!'
-    },
+    quakes: { label: 'Earthquakes (the hammer robot pounds the ground)', settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers when on his feet'] } },
     calm: { label: 'Just no world hazard (any impediment turns off its own wind / bombs)', settings: {} }
   };
 

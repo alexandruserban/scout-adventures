@@ -17,8 +17,13 @@
   const SOUNDTRACK_VOLUME = 0.55;
   const LEVEL_TRACK_VOLUME = 0.6;
 
-  /** The title menu's theme in src/menu-soundtrack: "Charting the Outer Rim", transcribed from soundtrack.mp3 (without its silent start). */
-  const MENU_TRACK = 'Charting_the_Outer_Rim';
+  /**
+   * The title menu's theme in src/menu-soundtrack. The one before it is there too:
+   * 'Charting_the_Outer_Rim', transcribed from soundtrack.mp3 (without its silent start).
+   */
+  const MENU_TRACK = 'Pixel_Scroll_Adventure';
+  /** Its last note ends this long before the bar line (seconds): waiting it out keeps the loop on the beat. */
+  const MENU_LOOP_GAP = 0.03125;
 
   /** Which file in src/level-soundtrack each world (theme id) plays. */
   const LEVEL_TRACK_BY_THEME = Object.freeze({
@@ -222,7 +227,10 @@
       if (!song || !song.notes.length) return false;
       try {
         // Boss themes are written to end on the bar line, so they repeat without a pause
-        this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, bossSong ? { loopGap: 0 } : undefined);
+        let options;
+        if (this.onMenu) options = { loopGap: MENU_LOOP_GAP };
+        else if (bossSong) options = { loopGap: 0 };
+        this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, options);
         this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
         this.levelLoop.start();
         this.wakeOnNextGesture(this.playAttempt);

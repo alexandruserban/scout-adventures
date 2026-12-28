@@ -257,7 +257,7 @@
       attack: () => {
         if (isPaused) return;
         // A swing right next to a native talks to them instead (see Forest.Natives)
-        if (natives && natives.handleSwing(player)) return;
+        if (natives && natives.handleSwing(player, isMonsterNear(player.x, player.y))) return;
         // With a cold he may sneeze instead (see Forest.HeroLook)
         if (heroLook.trySneeze(player)) return;
         player.startAttack();
@@ -441,6 +441,9 @@
   let alienEggs = null;
   /** Message boards in the background, with messages set in the level editor (see Forest.MessageSigns). */
   let messageSigns = null;
+  /** Monsters stay this far off the first natives' ground, and ones placed on it start this far past it. */
+  const HAVEN_MONSTER_GAP = 0.2;
+  const HAVEN_SPAWN_GAP = 2;
   /** The world's native folk near the level's start, to click on and talk to (see Forest.Natives). */
   let natives = null;
   /** However far left a level's ground starts, the view and the boy go no further left than this. */
@@ -656,6 +659,7 @@
       scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
       world, particles, effects, player,
       say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
+      isBoySafe,
       spawnGhost, steal: stealFromBoy, giveBack: giveBackToBoy,
       shake: (magnitude, seconds) => cameraController.shake(magnitude, seconds)
     });
@@ -1327,6 +1331,11 @@
   }
 
   function spawnLevelEnemy(entry) {
+    // One placed on the first natives' ground comes down on the next stretch instead
+    if (natives && natives.isInHaven(entry.x)) {
+      const { y, ...rest } = entry;
+      entry = { ...rest, x: world.terrain.safeGroundFrom(natives.haven.right + HAVEN_SPAWN_GAP) };
+    }
     const difficulty = Difficulty.current;
     // About half of them may come down on a ledge above, the rest land on the ground
     // The level may say where it lands (on a sky island, or under one); otherwise it's a coin toss
@@ -2511,18 +2520,57 @@
     }
   }
 
+  /**
+   * The boy as monsters see him on the first natives' ground (see Natives.havenOf): as good as
+   * defeated, so they leave him be, and nothing they do reaches him.
+   */
+  const safeBoy = Object.create(player, {
+    isDefeated: { value: true },
+    takeDamage: { value: () => {} },
+    knockDown: { value: () => {} },
+    entangle: { value: () => {} },
+    shoveBy: { value: () => {} }
+  });
+  function isBoySafe() {
+    return !isTraining && Boolean(natives) && natives.isInHaven(player.x);
+  }
+
+  /** No monster comes onto the first natives' ground: it stops at the end of it and turns back. */
+  function keepOutOfHaven(enemy, xBefore) {
+    const haven = natives && !isTraining && enemy !== boss ? natives.haven : null;
+    if (!haven) return;
+    const margin = (enemy.width || 1) / 2 + HAVEN_MONSTER_GAP;
+    const left = haven.left - margin;
+    const right = haven.right + margin;
+    if (enemy.x <= left || enemy.x >= right) return;
+    // Back out on the side it came from (never off the level's own left end)
+    const toLeft = left > player.minX && xBefore < (left + right) / 2;
+    enemy.x = toLeft ? left : right;
+    if (toLeft) {
+      enemy.maxX = Math.min(enemy.maxX, left);
+      enemy.minX = Math.min(enemy.minX, enemy.maxX);
+    } else {
+      enemy.minX = Math.max(enemy.minX, right);
+      enemy.maxX = Math.max(enemy.maxX, enemy.minX);
+    }
+    if (enemy.velocityX && enemy.velocityX > 0 === toLeft) enemy.velocityX = 0;
+    if (enemy.syncMesh) enemy.syncMesh();
+  }
+
   function updateEnemies(deltaSeconds) {
+    const boySafe = isBoySafe();
     enemies.forEach(enemy => {
       const xBefore = enemy.x;
-      enemy.update(deltaSeconds, player);
+      enemy.update(deltaSeconds, boySafe ? safeBoy : player);
       // Closed gates and crates keep it on its own side
       puzzles.stopMonster(enemy, xBefore);
+      if (!enemy.isGone) keepOutOfHaven(enemy, xBefore);
       // Harmless to touch while it drops in and just after (see SPAWN_GRACE_SECONDS); never the boss
       if (enemy.spawnGrace > 0 && enemy !== boss) {
         if (enemy.state !== Forest.CreatureState.FALLING) enemy.spawnGrace -= deltaSeconds;
         return;
       }
-      if (enemy.canHurtPlayer && enemy.isTouching(player)) {
+      if (!boySafe && enemy.canHurtPlayer && enemy.isTouching(player)) {
         const hpBefore = player.hp;
         player.takeDamage(enemy.damage || 1, enemy.x);
         // Bumping into it hurts both of them: when the boy loses a heart, the monster loses one hit too
@@ -2684,7 +2732,7 @@
       updateArena(gameDeltaSeconds);
       updateHazards(gameDeltaSeconds);
     }
-    world.projectiles.update(gameDeltaSeconds, player);
+    world.projectiles.update(gameDeltaSeconds, isBoySafe() ? safeBoy : player);
     hearts.update(gameDeltaSeconds, player);
     coins.update(gameDeltaSeconds, player);
     floatingText.update(gameDeltaSeconds);

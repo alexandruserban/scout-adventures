@@ -79,6 +79,8 @@
   const LIT_FEET = 0.15;
 
   /** Kinds that can stop once the quest is done (a tick in the editor). */
+  /** Impediments that send a creature after him. */
+  const CREATURE_KINDS = ['thieves', 'spotlights'];
   const STOPPABLE = ['quakes', 'gusts', 'headwind', 'darkness', 'fireballs', 'asteroids', 'thieves', 'spotlights', 'spatula', 'bassDrop', 'reversed', 'glitch', 'resonance', 'hallucination', 'silentFilm'];
   /** These can stay on in the boss fight too (`inArena`, ticked in the level editor); the rest stop there. */
   const ARENA_KEEPABLE = ['heat'];
@@ -142,6 +144,7 @@
      * @param {object} c.effects
      * @param {function(string, number, number, string=)} c.say floating text
      * @param {function(number, number)} c.shake shake the screen (magnitude, seconds)
+     * @param {function(): boolean} [c.isBoySafe] he's where no monster attacks (see Natives.havenOf)
      * @param {function(number)} c.spawnGhost a clone of the boy drops in near x
      * @param {function(): (string|null)} c.steal a robot bird takes something; returns what (or null)
      * @param {function(string)} c.giveBack and he gets it back
@@ -429,7 +432,9 @@
       this.list.forEach(entry => {
         if (!this.isOn(entry)) return;
         const handler = this[`update_${entry.kind}`];
-        if (handler) handler.call(this, entry, deltaSeconds, player, { inArena, active });
+        // Robot birds and cloning cameras leave him alone on the first natives' ground, like any monster
+        const letBe = CREATURE_KINDS.includes(entry.kind) && this.c.isBoySafe && this.c.isBoySafe();
+        if (handler) handler.call(this, entry, deltaSeconds, player, { inArena, active: active && !letBe });
       });
       // A shove (gust, bass drop) carries him along, dying away
       if (this.shove && active) {

@@ -477,9 +477,9 @@
         "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."],
         "playerStartY": 0,
         "natives": [
-          {"x":-2.7,"y":0,"name":"PARAN","lines":["I'm sorry but we had no choice!","Maybe the guardian is a nice guy...maybe."]},
-          {"x":-4,"y":0,"name":"TITUS","lines":["I don't feel so good...maybe tree bark soup was not such a great idea.","Go where no mosskin has gone before. Engage!"]},
-          {"x":-1.4,"y":0,"name":"NIX","lines":["Go find food!","The mushrooms here grow angry when the moon is wrong. Watch your step!","Collect the shiny coins. I hear crows steal them otherwise.","Something big lives at the end of the path. Be brave!"]}
+          {"x":-2.7,"y":0,"name":"PARAN","lines":["I'm sorry but we had no choice!","Maybe the guardian is a nice guy...maybe."],"talkAgain":true},
+          {"x":-4,"y":0,"name":"TITUS","lines":["I don't feel so good...maybe tree bark soup was not such a great idea.","Go where no mosskin has gone before. Engage!"],"talkAgain":true},
+          {"x":-1.4,"y":0,"name":"NIX","lines":["Go find food!","The mushrooms here grow angry when the moon is wrong. Watch your step!","Collect the shiny coins. I hear crows steal them otherwise.","Something big lives at the end of the path. Be brave!"],"talkAgain":true}
         ],
         "storyEnd": ["It felt like being grabbed by both ankles and stretched like a blade of grass between two giant fists. Somewhere in the dark, every bone in my spine filed a formal complaint. I would have called it \"spaghettified,\" except I still don't know what spaghetti is, and judging by how my knees feel, I never want to meet one."],
         "speech": {"arrival":["Scott (turning back toward the shut gate): Great speech, Scott. Really moved the crowd. Right up until they locked the bolt."],"goBack":["Scott: Locked tight. Couldn't even slide a goodbye jello under the door?"],"bossDefeated":["Scott: Well, the giant lightning jelly didn't drop groceries... just a screaming hole torn through reality. Better than red gelatin, I guess."],"portal":["Scott (echoing): Hey—is this thing one-way?! Echo... echo... uh oh—"]},
@@ -1017,10 +1017,10 @@
         "arena": {"start":368.104,"end":390.104},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.497,"y":0},
-          {"x":6.681,"y":0},
-          {"x":7.824,"y":0},
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.497,"y":0,"talkAgain":true},
+          {"x":6.681,"y":0,"talkAgain":true},
+          {"x":7.824,"y":0,"talkAgain":true},
           {"x":36,"y":1.008,"quest":true,"lines":["You came for me? Without wings? My feathers are so soaked I couldn't even flap. Thank you!","Point me at the roost and I'll hop the whole way. Hop! Me! How embarrassing."]},
           {"x":96.25,"y":1.008,"quest":true,"lines":["I've been clinging to this cloud since the last gust. It keeps going see-through under my feet!","Saved by a bald one. Nobody at the roost will believe it. Can I say you had a few feathers?"]},
           {"x":156.5,"y":1.008,"quest":true,"lines":["Is the storm still out there? Then I'm staying right behind you. Lead the way, featherless hero!","My mother is going to preen me until I squeak. Worth it."]},
@@ -1593,10 +1593,10 @@
         "bossSize": 1.2,
         "playerStartY": 0.1,
         "natives": [
-          {"x":-4.8,"y":0},
-          {"x":-3.367,"y":0},
-          {"x":-2.285,"y":0},
-          {"x":-0.846,"y":0},
+          {"x":-4.8,"y":0,"talkAgain":true},
+          {"x":-3.367,"y":0,"talkAgain":true},
+          {"x":-2.285,"y":0,"talkAgain":true},
+          {"x":-0.846,"y":0,"talkAgain":true},
           {"x":344.3,"y":10.3,"quest":true,"name":"QUEEN","lines":["Free at last! That brute Malario kept me up here in the dark without a single bat to fan me.","You have the thanks of the whole colony, two-legs. Now do keep your voice down on the way out."]}
         ],
         "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
@@ -2190,9 +2190,9 @@
         "playerStartX": -0.6,
         "playerStartY": 0.2,
         "natives": [
-          {"x":1.6,"y":0},
-          {"x":2.652,"y":0},
-          {"x":4.08,"y":0}
+          {"x":1.6,"y":0,"talkAgain":true},
+          {"x":2.652,"y":0,"talkAgain":true},
+          {"x":4.08,"y":0,"talkAgain":true}
         ],
         "storyStart": ["My mouth tastes like a gravel pit. I am sweating from parts of my body I didn't realize had plumbing. And it isn't even dirt—it's sand. Fine, unforgiving sand. Sand in my boots, sand behind my ears, sand in places no hero's outfit should ever grant entry to. Every gust of wind feels like an angry oven door swinging straight into my face."],
         "storyEnd": ["If I never swallow another grain of sand as long as I live, it'll still be too soon. On the bright side, I outran quicksand, chopped down a giant thorny desert monster, and—catching my reflection in the portal—honestly? I got a really good tan."],
@@ -2813,10 +2813,10 @@
         "playerStartX": 0.8,
         "playerStartY": 0.3,
         "natives": [
-          {"x":3,"y":0},
-          {"x":4.157,"y":0},
-          {"x":5.496,"y":0},
-          {"x":6.816,"y":0}
+          {"x":3,"y":0,"talkAgain":true},
+          {"x":4.157,"y":0,"talkAgain":true},
+          {"x":5.496,"y":0,"talkAgain":true},
+          {"x":6.816,"y":0,"talkAgain":true}
         ],
         "blocks": [
           {"x":44.5,"y":1.197},
@@ -3411,10 +3411,10 @@
         "playerStartX": -1.1,
         "playerStartY": 0.3,
         "natives": [
-          {"x":1.1,"y":0},
-          {"x":2.224,"y":0},
-          {"x":3.639,"y":0},
-          {"x":4.729,"y":0},
+          {"x":1.1,"y":0,"talkAgain":true},
+          {"x":2.224,"y":0,"talkAgain":true},
+          {"x":3.639,"y":0,"talkAgain":true},
+          {"x":4.729,"y":0,"talkAgain":true},
           {"x":23.15,"y":0,"quest":true,"lines":["Life insurance? With THIS volcano? ...Give me that pen before I change my mind!"]},
           {"x":63.65,"y":0,"quest":true,"lines":["I'll sign with my tail. Hands are for holding on to things that are on fire."]},
           {"x":107.15,"y":0,"quest":true,"lines":["No pen? No problem. *sizzle* There, I branded my initials into it. Legally binding."]},
@@ -3914,9 +3914,9 @@
         "playerStartX": 2,
         "signs": [],
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.68,"y":0},
-          {"x":6.921,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.68,"y":0,"talkAgain":true},
+          {"x":6.921,"y":0,"talkAgain":true}
         ],
         "switches": [
           {"x":268.643,"y":6.606,"kind":"button","color":"blue","id":101},
@@ -4402,11 +4402,11 @@
         "arena": {"start":395,"end":417},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.326,"y":0},
-          {"x":6.806,"y":0},
-          {"x":7.932,"y":0},
-          {"x":9.02,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.326,"y":0,"talkAgain":true},
+          {"x":6.806,"y":0,"talkAgain":true},
+          {"x":7.932,"y":0,"talkAgain":true},
+          {"x":9.02,"y":0,"talkAgain":true}
         ],
         "switches": [
           {"x":82.366,"y":0,"kind":"button","color":"blue","id":101},
@@ -4920,11 +4920,11 @@
         "arena": {"start":376.238,"end":398.238},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.556,"y":0},
-          {"x":6.72,"y":0},
-          {"x":7.982,"y":0},
-          {"x":9.091,"y":0},
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.556,"y":0,"talkAgain":true},
+          {"x":6.72,"y":0,"talkAgain":true},
+          {"x":7.982,"y":0,"talkAgain":true},
+          {"x":9.091,"y":0,"talkAgain":true},
           {"x":328.602,"y":0,"quest":true,"name":"QUEEN","lines":["My champion! I knew someone would follow my little trail of kisses.","That dreadful Big Rat dragged me all the way down here. Two arms, two eyes... and still you found me!"]}
         ],
         "switches": [
@@ -5396,9 +5396,9 @@
         "arena": {"start":369.722,"end":391.722},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.5,"y":0},
-          {"x":6.608,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.5,"y":0,"talkAgain":true},
+          {"x":6.608,"y":0,"talkAgain":true}
         ],
         "switches": [
           {"x":243.006,"y":7.974,"kind":"button","color":"blue","id":101},
@@ -5914,9 +5914,9 @@
         "playerStartX": 2,
         "signs": [],
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.38,"y":0},
-          {"x":6.764,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.38,"y":0,"talkAgain":true},
+          {"x":6.764,"y":0,"talkAgain":true}
         ],
         "switches": [
           {"x":73.703,"y":3.836,"kind":"button","color":"blue","id":101,"timer":3.5},
@@ -6397,11 +6397,11 @@
         "arena": {"start":387,"end":409},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.534,"y":0},
-          {"x":6.801,"y":0},
-          {"x":7.863,"y":0},
-          {"x":9.039,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.534,"y":0,"talkAgain":true},
+          {"x":6.801,"y":0,"talkAgain":true},
+          {"x":7.863,"y":0,"talkAgain":true},
+          {"x":9.039,"y":0,"talkAgain":true}
         ],
         "storyStart": ["Hang on—did the portal glitch and throw me back to the desert? Roaring gales? Sharp grit stinging my cheeks? Whoever's running these domes must be recycling themes. Wait... no. That isn't sand bouncing off my forehead. It's tiny, razor-sharp shavings of brass and iron. Somehow, that's much worse."],
         "storyEnd": ["My eyelids feel sandblasted, my boots clank when I walk, and I'm pretty sure I just dueled a giant clockwork mouse wearing a crown of sprockets. Time to leave before I rust."],
@@ -6835,10 +6835,10 @@
         "playerStartX": 2,
         "signs": [],
         "natives": [
-          {"x":4.2,"y":0,"name":"FLOPPY"},
-          {"x":5.612,"y":0,"name":"VHS"},
-          {"x":6.884,"y":0,"name":"SDRAM"},
-          {"x":8.342,"y":0,"name":"DRAM"}
+          {"x":4.2,"y":0,"name":"FLOPPY","talkAgain":true},
+          {"x":5.612,"y":0,"name":"VHS","talkAgain":true},
+          {"x":6.884,"y":0,"name":"SDRAM","talkAgain":true},
+          {"x":8.342,"y":0,"name":"DRAM","talkAgain":true}
         ],
         "switches": [
           {"x":169.872,"y":3.836,"kind":"lever","color":"blue","id":101},
@@ -7323,9 +7323,9 @@
         "arena": {"start":380,"end":402},
         "playerStartX": 2,
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.637,"y":0},
-          {"x":6.942,"y":0},
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.637,"y":0,"talkAgain":true},
+          {"x":6.942,"y":0,"talkAgain":true},
           {"x":44.75,"y":0,"quest":true,"trapped":true,"name":"ZAHRI","tribe":"desert","lines":["Pfah! Dirt! In my mouth, in my ears, in my boots! I was crossing the dunes a moment ago. Then the sky ripped open, and everything went dark and crumbly.","Thank you, stranger. Where is this place? The sand here is purple, and it hums."]},
           {"x":117.75,"y":0,"quest":true,"trapped":true,"name":"NUKKA","tribe":"ice","lines":["Warm dirt! Horrible, warm, crumbly dirt! I was ice-fishing, I swear. Then a crack opened in the air and swallowed me whole.","Is everything here so soft? I'd give anything for one good snowdrift."]},
           {"x":201,"y":0,"quest":true,"trapped":true,"name":"VEYRA","lines":["...free? The stone held me so long, I forgot which way was up.","Thank you, little two-eyes. Mind the flickering ground. It swallowed me once already."]},
@@ -7804,9 +7804,9 @@
         "playerStartX": 74.2,
         "signs": [],
         "natives": [
-          {"x":4.2,"y":0},
-          {"x":5.457,"y":0},
-          {"x":6.583,"y":0}
+          {"x":4.2,"y":0,"talkAgain":true},
+          {"x":5.457,"y":0,"talkAgain":true},
+          {"x":6.583,"y":0,"talkAgain":true}
         ],
         "switches": [
           {"x":98.8,"y":5.7,"kind":"button","color":"green","id":111,"timer":3.5},

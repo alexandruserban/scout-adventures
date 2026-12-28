@@ -853,6 +853,12 @@
       context.ellipse(toScreenX(egg.x), toScreenY(top + 0.45), 0.33 * state.zoom, 0.45 * state.zoom, 0, 0, Math.PI * 2);
       context.fill();
     });
+    // The first natives' ground, where the game lets no monster come or attack
+    const haven = Forest.Natives.havenOf(lv, lv.natives);
+    if (haven) {
+      rect(haven.left, haven.top, haven.right, haven.top + 2.6, 'rgba(110, 230, 140, 0.13)');
+      text('SAFE: no monsters here', (haven.left + haven.right) / 2, haven.top + 2.75, '#9affb0', 'center', 10);
+    }
     (lv.natives || []).forEach((native, index) => drawNative(native, index));
     // The story's pieces: lamps for dark domes, and the quest's items (see Forest.Quests)
     context.imageSmoothingEnabled = false;
@@ -1208,7 +1214,7 @@
       if (type === 'lamp') propertiesElement.append(hintElement('Lights up a dark dome (the Darkness impediment): the boy sees around it. In the dungeon it is a brazier.'));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
+        if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', 'talkAgain', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
         if (type === 'quest' && key === 'item') return;
         if (type === 'platform' && ['fake', 'glitch', 'shatter', 'shade'].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
@@ -2025,6 +2031,16 @@
       else delete item.name;
     }));
     fields.push(field('name', name));
+
+    const talks = document.createElement('select');
+    talks.add(new Option('just once', ''));
+    talks.add(new Option('continuously', 'again'));
+    talks.value = item.talkAgain ? 'again' : '';
+    talks.addEventListener('change', () => edit(() => {
+      if (talks.value) item.talkAgain = true;
+      else delete item.talkAgain;
+    }));
+    fields.push(field('talks', talks));
 
     // Everything they say, one line per row, in order (MORE in the game moves on to the next one)
     // (Their one usual saying: it depends on who else in the level has no words of their own)

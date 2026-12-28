@@ -8,7 +8,9 @@
  *   "natives": [{ "x": 7.1, "y": 0, "name": "KORU", "lines": ["Help us!", "The beetles took our village."], "tribe": "ice" }, ...]
  * x and y (the surface they stand on) are needed; the rest is optional: a name (else one of their
  * people's), what they say (one line after another; else their people's sayings), another world's
- * people to borrow. A level without "natives" gets the usual group at its start (defaultSpots);
+ * people to borrow, and "talkAgain": true for one he can talk to over and over (else just once).
+ * The first natives along the level, and the ground they stand on, are a haven: no monster comes
+ * there or attacks him there (see Natives.havenOf). A level without "natives" gets the usual group at its start (defaultSpots);
  * an empty list means none.
  */
 (function (Forest) {
@@ -36,6 +38,8 @@
   /** A sword swing this close (in front of the boy, or just behind him) talks to a native. */
   const SWING_REACH = 1.6;
   const BEHIND_REACH = 0.35;
+  /** He's still safe this far past the end of the first natives' ground (his feet half over the edge). */
+  const HAVEN_EDGE = 0.3;
   /** Sword hits it takes to break a trapped native out of the earth. */
   const TRAP_HITS = 3;
   /** A hit earth block flickers white and shakes this long, switching every FLICKER_STEP seconds. */
@@ -1270,6 +1274,7 @@
       this.bubbleSprite = createSprite(paintBubble());
       if (level.id === 'training') {
         this.natives = [];
+        this.haven = null;
         return;
       }
       // The level's own natives (placed in the level editor), or else the usual group at its start
@@ -1279,6 +1284,8 @@
           && x > surface.left + 0.3 && x < surface.right - 0.3;
         return isSteady ? surface.top - GROUND_Y : null;
       });
+      /** Where no monster may come: {left, right}, or null (see havenOf). */
+      this.haven = Natives.havenOf(level, spots);
       const random = seededRandom((level.seed || 0) ^ 0xface);
       this.natives = spots.filter(spot => spot && Number.isFinite(spot.x)).map((spot, index) => {
         const top = GROUND_Y + (Number.isFinite(spot.y) ? spot.y : terrain.groundTopAt(spot.x) - GROUND_Y);
@@ -1406,7 +1413,8 @@
         const bob = hovers ? Math.round((breath + 1) * 1.5 + 2) * PIXEL_SCALE : 0;
         native.mesh.scale.set(native.facing, stretch, 1);
         native.mesh.position.y = native.top + FEET_SINK + (SPRITE_HEIGHT * PIXEL_SCALE * stretch) / 2 + bob;
-        native.bubble.visible = !native.hasTalked;
+        // (one he can talk to over and over keeps it)
+        native.bubble.visible = !native.hasTalked || Boolean(native.spot.talkAgain);
         // A hit earth block: flickers white and shakes, then settles back
         if (native.earth) {
           native.flickerTime = Math.max(0, native.flickerTime - deltaSeconds);
@@ -1445,9 +1453,11 @@
     /**
      * The boy swings his sword: a native right in front of him (or overlapping him) talks to him
      * instead of being hit.
+     * @param {object} player
+     * @param {boolean} [monsterNear] a monster is within reach: those who already had their say let him fight
      * @returns {boolean} true when one did (so the swing doesn't happen)
      */
-    handleSwing(player) {
+    handleSwing(player, monsterNear = false) {
       if (this.talkingTo || !player || player.isDefeated) return Boolean(this.talkingTo);
       let best = null;
       let bestDistance = Infinity;
@@ -1458,7 +1468,7 @@
         // One stuck in the earth can't talk: the swing breaks the earth instead (see hitInArea)
         if (native.isTrapped) return;
         // A native who has had their say talks no more: the swing is an attack again (monsters may be about)
-        if (native.isTalkedOut) return;
+        if (native.isTalkedOut || (monsterNear && native.hasTalked)) return;
         if (inFront && level && Math.abs(dx) < SWING_REACH && Math.abs(dx) < bestDistance) {
           best = native;
           bestDistance = Math.abs(dx);
@@ -1568,9 +1578,10 @@
 
     close() {
       if (!this.talkingTo) return;
-      // Every native talks just the once: after that they say nothing, and a swing near them is an
-      // attack. (Those he closed the pop-up on before their turn keep their bubble.)
-      this.spoke.forEach(native => { native.isTalkedOut = true; });
+      // A native talks just the once: after that they say nothing, and a swing near them is an
+      // attack; unless they're set to talk again (talkAgain). (Those he closed the pop-up on before
+      // their turn keep their bubble.)
+      this.spoke.forEach(native => { native.isTalkedOut = !native.spot.talkAgain; });
       this.talkingTo = null;
       this.queue = [];
       if (Forest.NativeVoice) Forest.NativeVoice.stop();
@@ -1580,6 +1591,11 @@
         this.keyHandler = null;
       }
       this.onTalking(false);
+    }
+
+    /** Whether x is on the first natives' ground, where no monster attacks him. */
+    isInHaven(x) {
+      return Boolean(this.haven) && x > this.haven.left - HAVEN_EDGE && x < this.haven.right + HAVEN_EDGE;
     }
 
     dispose() {
@@ -1600,7 +1616,7 @@
 
   /**
    * The usual group for a level without natives of its own: 3-5 of them standing ahead of the
-   * boy's start, a step apart, on solid, still ground. The game and the level editor both use it.
+   * boy's start, a step apart, on solid, still ground, to talk to over and over. The game and the level editor both use it.
    * @param {object} level
    * @param {function(number, number): (number|null)} steadyTopAt (x, fromY) => the top of the
    *   still surface at x at or below fromY (level heights, the ground at 0), or null where none is
@@ -1616,13 +1632,31 @@
     while (spots.length < count && x < startX + SEARCH_DISTANCE) {
       const top = steadyTopAt(x, startTop + 1.5);
       if (top !== null && top !== undefined) {
-        spots.push({ x: Math.round(x * 1000) / 1000, y: Math.round(top * 1000) / 1000 });
+        spots.push({ x: Math.round(x * 1000) / 1000, y: Math.round(top * 1000) / 1000, talkAgain: true });
         x += STEP[0] + random() * (STEP[1] - STEP[0]);
       } else {
         x += 0.4;
       }
     }
     return spots;
+  };
+
+  /**
+   * The haven: the stretch of ground (or the ledge) the first native along the level stands on.
+   * The game keeps monsters out of it; the level editor shows it.
+   * @param {object} level its ground and platforms
+   * @param {Array<{x: number, y?: number}>} spots its natives
+   * @returns {{left: number, right: number, top: number}|null}
+   */
+  Natives.havenOf = (level, spots) => {
+    const first = (spots || []).filter(spot => spot && Number.isFinite(spot.x)).sort((a, b) => a.x - b.x)[0];
+    if (!first) return null;
+    const { x } = first;
+    const ledge = Number.isFinite(first.y) && (level.platforms || []).find(platform => !platform.move
+      && x >= platform.x && x <= platform.x + platform.width && Math.abs(platform.y - first.y) < 0.1);
+    if (ledge) return { left: ledge.x, right: ledge.x + ledge.width, top: ledge.y };
+    const ground = (level.ground || []).find(([left, right]) => x >= left && x <= right);
+    return ground ? { left: ground[0], right: ground[1], top: ground[2] || 0 } : null;
   };
 
   /** A native's picture (standing, or waving), for the level editor. */

@@ -23,9 +23,7 @@
           [115.422,122.496,0],
           [125.614,138.9,0],
           [142.9,156.098,0],
-          [159.101,175.601,0],
-          [175.601,177.601,0.6],
-          [177.601,209.378,0],
+          [159.101,209.378,0],
           [209.378,213.618,1.127],
           [223.1,228.071,0],
           [235.345,250.523,0],
@@ -115,9 +113,7 @@
           {"x":-1.1,"y":12.9,"width":2.751,"island":true},
           {"x":21.6,"y":7,"width":2.751,"island":true,"layer":2},
           {"x":42.6,"y":9,"width":2.751,"island":true,"layer":3},
-          {"x":-2.6,"y":6.9,"width":5.951,"island":true,"layer":4},
-          {"x":171.001,"y":2.786,"width":5,"essential":true},
-          {"x":192.001,"y":3.836,"width":3,"essential":true}
+          {"x":-2.6,"y":6.9,"width":5.951,"island":true,"layer":4}
         ],
         "traps": [
           {"x":75.9,"width":1.62,"period":3.257,"phase":0.448,"y":0},
@@ -432,8 +428,8 @@
           {"x":149.5,"y":10.5},
           {"x":180.801,"y":1.2},
           {"x":181.601,"y":1.2},
-          {"x":192.701,"y":5.136},
-          {"x":193.501,"y":5.136},
+          {"x":192.701,"y":1.2},
+          {"x":193.501,"y":1.2},
           {"x":200.301,"y":1.2},
           {"x":201.101,"y":1.2}
         ],
@@ -458,21 +454,15 @@
         "switches": [
           {"x":18.3,"y":0,"kind":"lever","color":"red","id":1},
           {"x":-5.2,"y":0,"kind":"lever","color":"red","id":2,"layer":-990001},
-          {"x":39.3,"y":0,"kind":"button","color":"blue","layer":2},
-          {"x":176.501,"y":0.6,"kind":"button","color":"blue","id":101},
-          {"x":193.501,"y":3.836,"kind":"lever","color":"green","id":111}
+          {"x":39.3,"y":0,"kind":"button","color":"blue","layer":2}
         ],
         "blocks": [
-          {"x":34,"y":0},
-          {"x":172.501,"y":2.786},
-          {"x":187.501,"y":0}
+          {"x":34,"y":0}
         ],
         "doors": [
           {"x":23,"y":0,"color":"red","switches":[1]},
           {"x":44,"y":1.014,"color":"blue"},
-          {"x":-0.6,"y":0,"color":"red","switches":[2]},
-          {"x":180.001,"y":0,"color":"blue","switches":[101],"doorHeight":7.972},
-          {"x":199.501,"y":0,"color":"green","switches":[111],"doorHeight":8.022}
+          {"x":-0.6,"y":0,"color":"red","switches":[2]}
         ],
         "storyStart": ["I have no memories of my real home.","I like to think we used to live on real planets, spinning peacefully around real suns in real solar systems—but honestly, I'm guessing. All I know for sure is what we are now: museum clippings. Random samples of dead biospheres, scooped up and glued onto the fabric of The Void like someone’s cosmic craft project.","I hear how insane that sounds. Believe me, if there were a more dignified way to say *\"we live inside a snow globe floating in nothingness,\"* I’d use it.","My people—yes, *my* people, though there aren't many of us left—call ourselves a tribe. We live on a torn scrap of Earth, sealed inside what we call a world dome. Half sanctuary, half prison. My grandmother used to tell me bedtime stories about the old Earth: endless blue skies, towering green forests, and *\"sparkling oceans.\"* I still don't know what an ocean is, let alone why it would sparkle, but the way her voice broke when she said it made me miss it anyway.","At first, there were only three domes hanging in the dark. Every two years or so, a new one would just... appear overnight, stitched into the black like a fresh patch on an old coat. By the time we hit seven, whatever was sewing the universe back together apparently got bored and stopped.","We've never made voluntary contact with the other domes. There are no roads out there—just The Void. Every now and then, though, the fabric hiccups, and a stranger from another dome drops straight into ours for a few hours, or a couple of days, looking just as confused as we are. Before they blink back out, we trade rumors. Over the years, from those accidental guests, I pieced together something priceless: a map of The Void and all seven surviving worlds.","Oh—did I mention I'm the warrior of my tribe?","Yes. *The* warrior. Singular. Which comes with an absurd amount of responsibility, namely providing food and protection for everyone I love. Lately, I've been failing at both, and the tribe has been getting restless. Rations have been shrinking year after year until we hit rock bottom. Right now, our entire culinary civilization consists of red jello. We don't even know what flavor \"red\" is supposed to be. We just eat it and try not to cry.","Did I also forget to mention that every dome has a Guardian? A towering, merciless entity that rules its little pocket of reality with an iron fist and zero sense of humor?","Well, today is the day. Someone has to step outside the safety zone, march up to an unstoppable cosmic warden, and politely ask if he has anything in the pantry besides gelatin.","To be clear, I did *not* volunteer for this noble quest. I was giving a very inspiring speech about caution and strategy when the rest of the tribe pushed me out the gate and bolted it from the inside."],
         "playerStartY": 0,

@@ -9,8 +9,9 @@
   const { Midi, LevelTracks, BossTracks } = Forest;
 
   /**
-   * The title menu's theme (and the music of a world that has no track of its own): an eerie 8-bit
-   * space opera. The theme before it is kept as soundtrack-original.mp3 (not packed into the app).
+   * The title menu's theme (and the music of a world that has no track of its own): "Charting
+   * the Outer Rim". The themes before it are kept as soundtrack-space-opera.mp3 and
+   * soundtrack-original.mp3 (not packed into the app).
    */
   const SOUNDTRACK_URL = 'soundtrack.mp3';
   const SOUNDTRACK_VOLUME = 0.55;

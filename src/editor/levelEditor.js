@@ -1040,8 +1040,13 @@
       }
       if (document.activeElement !== input) input.value = fromParagraphs(level()[key]);
       // An empty end box means no end page: the portal goes straight to the map
-      input.placeholder = key === 'storyEnd' ? 'Empty: no end page (through the portal, straight to the map).' : fromParagraphs(usual[key]);
+      input.placeholder = key === 'storyEnd' ? (state.index === state.levels.length - 1 ? 'Empty: the final scene plays without words.' : 'Empty: no end page (through the portal, straight to the map).') : fromParagraphs(usual[key]);
     });
+    // After the last level there's no end page and no map: its end text opens the final scene
+    const isLast = state.index === state.levels.length - 1;
+    document.getElementById('story-end-label').textContent = isLast
+      ? 'Text that opens the final scene (after the last portal: Scott under the apple tree, on a planet that is really a sphere dome)'
+      : 'Text at the end (after the portal, before the map)';
     document.getElementById('btn-level-earlier').disabled = state.index === 0;
     document.getElementById('btn-level-later').disabled = state.index === state.levels.length - 1;
   }

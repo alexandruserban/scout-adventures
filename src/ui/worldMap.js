@@ -497,8 +497,8 @@
     view.selected = -1;
     view.selectedInterlude = index;
     if (isInterludeWatched(index)) {
-      goButton.textContent = `▶ ${info.icon || ''} ${info.name} · AGAIN`;
-      subtitleElement.textContent = `${info.name}: NO DOME, A WORLD IN THE VOID`;
+      goButton.textContent = `▶ ${info.icon || ''} ${info.name} · DRY RUN`;
+      subtitleElement.textContent = `${info.name}: A DRY RUN, NOTHING COUNTS`;
     } else {
       goButton.textContent = `▶ ${info.icon || ''} ${info.name}`;
       subtitleElement.textContent = 'A STRANGE WORLD HAS APPEARED IN THE VOID';

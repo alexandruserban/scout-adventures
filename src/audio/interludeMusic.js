@@ -4,6 +4,7 @@
  *    swelling in and out, a distant deep boom now and then and a thin high shimmer.
  *  - 'table' (the lab): machine chimes: an electrical hum, metallic bell chimes ticking out a
  *    mechanical pattern through an echo, little computer blips and the odd servo whir.
+ *  - 'meadow' (the final scene): warm major chords, a slow music-box tune and birds singing.
  * The scene's sound effects (the scan's charge, the straps snapping...) play here too.
  *
  * It has its own AudioContext: the game's (Forest.Synth) is frozen while a story page or interlude
@@ -278,6 +279,52 @@
   }
 
   // ==========================================
+  // The final scene: a warm, open meadow
+  // ==========================================
+  /** C, G, Am, F as semitones from A4. */
+  const MEADOW_CHORDS = [[-21, -14, -9, -5], [-26, -14, -10, -7], [-24, -17, -12, -9], [-28, -16, -12, -9]];
+  /** The tune over each chord, one note a beat (null: a rest). */
+  const MEADOW_TUNE = [
+    [7, null, 10, null, 3, null, 7, null], [5, null, 2, null, -2, null, 2, null],
+    [3, null, 7, null, 12, null, 10, null], [8, null, 7, 5, 3, null, null, null]
+  ];
+  const MEADOW_BEAT_SECONDS = 0.62;
+
+  function startMeadow() {
+    const now = context.currentTime;
+    due = { chord: now + 0.6, bird: now + 2 };
+    musicBus.chimes = makeEcho(musicBus, MEADOW_BEAT_SECONDS * 1.5, 0.3, 0.35);
+  }
+
+  function scheduleMeadow(until) {
+    while (due.chord < until) {
+      const seconds = MEADOW_BEAT_SECONDS * 8;
+      MEADOW_CHORDS[step % 4].forEach((semitones, index) => note({
+        wave: index === 0 ? 'sine' : 'triangle', frequency: noteHz(semitones), at: due.chord + index * 0.06,
+        attack: 1.1, hold: seconds - 2, release: 2.2, volume: index === 0 ? 0.06 : 0.026, destination: musicBus, filter: { frequency: 1300 }
+      }));
+      // The tune comes in after a round of the chords alone
+      if (step >= 4) MEADOW_TUNE[step % 4].forEach((semitones, beat) => {
+        if (semitones === null) return;
+        const at = due.chord + beat * MEADOW_BEAT_SECONDS;
+        note({ wave: 'sine', frequency: noteHz(semitones), at, attack: 0.008, release: 1.5, volume: 0.05, destination: musicBus.chimes });
+        note({ wave: 'sine', frequency: noteHz(semitones + 12), at, attack: 0.004, release: 0.6, volume: 0.014, destination: musicBus.chimes });
+      });
+      step++;
+      due.chord += seconds;
+    }
+    while (due.bird < until) {
+      // A bird somewhere in the forest: a few quick whistles
+      const base = 2300 + Math.random() * 1300;
+      const count = 2 + Math.floor(Math.random() * 4);
+      for (let n = 0; n < count; n++) {
+        note({ wave: 'sine', frequency: base * (n % 2 ? 1.2 : 1), endFrequency: base * (n % 2 ? 0.95 : 1.3), at: due.bird + n * 0.13, attack: 0.01, release: 0.09, volume: 0.012, destination: musicBus });
+      }
+      due.bird += 2 + Math.random() * 4;
+    }
+  }
+
+  // ==========================================
   // Running it
   // ==========================================
   function tick() {
@@ -295,14 +342,15 @@
     effectsBus.gain.value = isMuted() ? 0 : effectsVolume();
     const until = context.currentTime + LOOKAHEAD_SECONDS;
     if (setting === 'table') scheduleLab(until);
+    else if (setting === 'meadow') scheduleMeadow(until);
     else scheduleFaction(until);
   }
 
-  /** Start the music for an interlude in this setting ('faction' or 'table'). */
+  /** Start the music for an interlude in this setting ('faction', 'table' or 'meadow'). */
   function start(which) {
     stop(true);
     if (!ensureContext()) return;
-    setting = which === 'table' ? 'table' : 'faction';
+    setting = which === 'table' || which === 'meadow' ? which : 'faction';
     step = 0;
     held = [];
     musicBus = context.createGain();
@@ -317,6 +365,7 @@
     effectsBus.gain.value = isMuted() ? 0 : effectsVolume();
     effectsBus.connect(context.destination);
     if (setting === 'table') startLab();
+    else if (setting === 'meadow') startMeadow();
     else startFaction();
     tick();
     timer = setInterval(tick, TICK_MS);
@@ -346,7 +395,7 @@
     setTimeout(() => bus.disconnect(), (end - context.currentTime + 0.2) * 1000);
   }
 
-  /** The scene's sound effects: 'charge' (the scan), 'whoosh' (the flash), 'thump' (straining), 'snap' (straps), 'jump'. */
+  /** The scene's sound effects: 'charge' (the scan), 'whoosh' (the flash), 'thump' (straining), 'snap' (straps), 'jump', 'apple' (it lands in the grass), 'bite', 'reveal' (the glass comes into view). */
   function effect(name) {
     if (!context || !effectsBus || isMuted()) return;
     const at = context.currentTime + 0.01;
@@ -365,6 +414,15 @@
       note({ wave: 'square', frequency: 220, endFrequency: 60, at, attack: 0.002, release: 0.15, volume: 0.08, destination: out, filter: { frequency: 1200 } });
     } else if (name === 'jump') {
       note({ wave: 'square', frequency: 300, endFrequency: 620, at, attack: 0.005, release: 0.14, volume: 0.05, destination: out, filter: { frequency: 2400 } });
+    } else if (name === 'apple') {
+      note({ wave: 'sine', frequency: 170, endFrequency: 70, at, attack: 0.004, release: 0.16, volume: 0.3, destination: out });
+      noise({ at, duration: 0.18, type: 'highpass', frequency: 2500, volume: 0.05, destination: out });
+    } else if (name === 'reveal') {
+      note({ wave: 'sine', frequency: 74, endFrequency: 36, at, attack: 0.05, release: 4, volume: 0.3, destination: out });
+      [15, 22, 27].forEach((semitones, index) => note({ wave: 'sine', frequency: noteHz(semitones), at: at + 0.5 + index * 0.35, attack: 0.01, release: 2.6, volume: 0.05, destination: out }));
+    } else if (name === 'bite') {
+      noise({ at, duration: 0.09, type: 'bandpass', frequency: 1900, q: 0.9, volume: 0.4, destination: out });
+      noise({ at: at + 0.07, duration: 0.14, type: 'bandpass', frequency: 1100, q: 1.2, volume: 0.25, destination: out });
     }
   }
 

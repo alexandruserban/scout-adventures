@@ -47,7 +47,8 @@
       if (voice) parts.push({ title: `Level ${number}: ${theme.name} (${label})`, clips: [voice.src], text: voice.paragraphs });
     };
     page('start', 'start');
-    page('end', 'end');
+    // (The last level's end text opens the final scene, under the apple tree)
+    page('end', number === CampaignLevels.levels.length ? 'the final scene' : 'end');
     // The interlude after the level: its lines, one clip each ("Name (how): words")
     const lines = (level.cutscene || []).filter(line => line.trim());
     const clips = lines.map(line => InterludeVoices[line.replace(/^[^:]*:\s*/, '')]).filter(Boolean);

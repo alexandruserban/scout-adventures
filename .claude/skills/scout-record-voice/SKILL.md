@@ -9,6 +9,7 @@ description: Write or change spoken text in Pixel Scott (interlude dialog such a
 |---|---|---|
 | interlude line | the level's `cutscene` in `src/campaign/campaignLevels.js`: `"Name (manner): words"`, `"[stage direction]"` | `src/levels/level-<N>/interlude-<NN>.mp3`, found by the exact words through `src/audio/interludeVoices.js` |
 | level start / end page | `src/levels/level-<N>/start.md`, `end.md` (what the game shows), and the same words in the level's `storyStart` / `storyEnd` | `start.mp3`, `end.mp3` beside it, with word times in `src/audio/storyVoices.js` |
+| final scene (Scott under the apple tree, `src/game/finalScene.js`) | the last level's end page text: that level has no end page of its own | the last level's `end.mp3` |
 | natives' sayings | no real words: eight whispering voices with two phrases each, in turn, `src/audio/nativeVoice.js` | `src/natives/whisper-<1-8><a/b>.mp3` |
 | battle cries | `src/audio/heroVoice.js` | `src/hero/attack-<N>.mp3` (1-5 recorded by the user; 6-12 ElevenLabs, one more per level from level 8) |
 

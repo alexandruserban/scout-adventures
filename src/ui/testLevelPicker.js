@@ -21,6 +21,9 @@
   const bossButton = document.getElementById('test-level-boss');
   const cancelButton = document.getElementById('test-level-cancel');
 
+  /** The value of the final scene's choice (after the last dome; no level, no number). */
+  const FINAL_SCENE = 'final-scene';
+
   function fillChoices() {
     // In the adventure's order (the campaign's, read again each time: the level file may have
     // changed), numbered as the level each one is
@@ -36,6 +39,7 @@
         worldSelect.add(new Option(`   👁 ${item.name} (interlude)`, `interlude:${item.after}`));
       });
     });
+    worldSelect.add(new Option('   🍎 THE FINAL SCENE', FINAL_SCENE));
     if (bossSelect.options.length === 0) Forest.Game.bossSettingIds.forEach(id => bossSelect.add(new Option(id.toUpperCase(), id)));
   }
 
@@ -45,12 +49,17 @@
     return match ? Number(match[1]) : -1;
   }
 
-  /** The boss difficulty the picked world gets in the adventure (an interlude has no boss). */
+  /** Is a scene picked (an interlude or the final scene), not a level? */
+  function isScenePicked() {
+    return pickedInterlude() >= 0 || worldSelect.value === FINAL_SCENE;
+  }
+
+  /** The boss difficulty the picked world gets in the adventure (a scene has no boss). */
   function matchBossToWorld() {
-    const isInterlude = pickedInterlude() >= 0;
-    bossSelect.disabled = isInterlude;
-    bossButton.disabled = isInterlude;
-    if (isInterlude) return;
+    const isScene = isScenePicked();
+    bossSelect.disabled = isScene;
+    bossButton.disabled = isScene;
+    if (isScene) return;
     const option = worldSelect.options[worldSelect.selectedIndex];
     const total = [...worldSelect.options].filter(item => item.dataset.number).length;
     bossSelect.value = Forest.Game.bossSettingFor(Number(option.dataset.number), total);
@@ -59,7 +68,7 @@
   /** RESUME when the picked world has an unfinished course to go back to, PLAY for a fresh one. */
   function refreshPlayLabel() {
     const saved = Forest.Game.savedTestLevel;
-    playButton.textContent = pickedInterlude() >= 0 ? '▶ WATCH' : saved && saved.worldId === worldSelect.value ? '▶ RESUME' : '▶ PLAY';
+    playButton.textContent = isScenePicked() ? '▶ WATCH' : saved && saved.worldId === worldSelect.value ? '▶ RESUME' : '▶ PLAY';
   }
 
   function open() {
@@ -79,6 +88,10 @@
 
   function play(toBoss) {
     close();
+    if (worldSelect.value === FINAL_SCENE) {
+      Forest.Game.playTestFinalScene();
+      return;
+    }
     const interlude = pickedInterlude();
     if (interlude >= 0) {
       Forest.Game.playTestInterlude(interlude);

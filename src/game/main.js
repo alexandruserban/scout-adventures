@@ -1212,7 +1212,8 @@
     points = saved.points;
     coinsCollected = saved.coins;
     coinsOffered = saved.coinsOffered;
-    interludeWatched = Boolean(saved.interludeWatched);
+    // (Saved in a level: the interlude before it was watched, or that level wouldn't have opened)
+    interludeWatched = !saved.atMap || Boolean(saved.interludeWatched);
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
   }
 
@@ -1967,8 +1968,9 @@
    * The interlude after a dome (its `cutscene`, set in the level editor): a world of its own on the
    * map, not a level and not counted as one. A title card (INTERLUDE, and the level's
    * `cutsceneTitle`) comes first, then the scene plays; no level numbers change. None: straight on.
+   * `isDryRun`: watched before, and chosen on the map again (the card says so).
    */
-  function playInterlude(levelData, then) {
+  function playInterlude(levelData, then, { isDryRun = false } = {}) {
     const script = levelData.cutscene;
     if (!Array.isArray(script) || !script.some(line => String(line || '').trim())) {
       then();
@@ -1977,7 +1979,7 @@
     Forest.Game.setPaused(true, 'loading');
     Forest.LoadingScreen.showStory({
       icon: interludeIcon(levelData),
-      heading: 'INTERLUDE',
+      heading: isDryRun ? 'INTERLUDE · DRY RUN' : 'INTERLUDE',
       // (No gameplay tip on an interlude's card)
       tip: false,
       title: levelData.cutsceneTitle || 'INTERLUDE',
@@ -2011,29 +2013,49 @@
   }
 
   /**
+   * The final scene, through the last level's portal (see Forest.FinalScene): Scott under an apple
+   * tree on what he takes for a planet like Earth (it's a dome too: a sphere). The last level's end text opens it, so that level has no end page.
+   */
+  function playFinalScene(then) {
+    const opening = ownLevelEnd(runOrder.length - 1) || { story: [], voice: null };
+    Forest.Game.setPaused(true, 'cutscene');
+    Forest.FinalScene.play({
+      ...opening,
+      onDone: () => {
+        Forest.Game.setPaused(false, 'cutscene');
+        then();
+      }
+    });
+  }
+
+  /**
    * Through the portal: the level's own end page if it has one, then the map of the void to choose
-   * the next dome (after the last level, the victory screen instead).
+   * the next dome. After the last level comes the final scene instead, then the victory screen.
    */
   function showLevelEndStory() {
     arenaState = ArenaState.STORY;
     speech.stop();
+    const isLast = levelIndex === runOrder.length - 1;
     if (isTestLevel || isCampaignTest) {
+      const finish = isLast ? () => playFinalScene(finishTestLevel) : finishTestLevel;
       // A play test from the level editor shows the level's cutscene too
-      if (isCampaignTest) playInterlude(level, finishTestLevel);
-      else finishTestLevel();
+      if (isCampaignTest) playInterlude(level, finish);
+      else finish();
       return;
     }
     if (revisit) {
       endRevisit();
       return;
     }
-    const isLast = levelIndex === runOrder.length - 1;
     // The interlude after this dome (set in the level editor) is a world on the map, chosen there;
-    // after the last dome there's no map, so it plays straight after the end page
-    const next = isLast ? () => playInterlude(level, advanceToNextLevel) : () => showWorldMap();
+    // after the last dome there's no map, so it plays straight away, before the final scene
+    if (isLast) {
+      playInterlude(level, () => playFinalScene(advanceToNextLevel));
+      return;
+    }
     const end = ownLevelEnd(levelIndex);
     if (!end) {
-      next();
+      showWorldMap();
       return;
     }
     Forest.Game.setPaused(true, 'loading');
@@ -2043,11 +2065,11 @@
       title: level.name,
       story: end.story,
       voice: end.voice,
-      buttonLabel: isLast ? 'THE END ▶' : 'TO THE MAP ▶',
+      buttonLabel: 'TO THE MAP ▶',
       onContinue: () => {
         Forest.LoadingScreen.hide();
         Forest.Game.setPaused(false, 'loading');
-        next();
+        showWorldMap();
       }
     });
   }
@@ -2071,13 +2093,44 @@
    */
   function watchInterlude(index, { onPick, hp, maxHp }) {
     const levelData = campaignLevels[index] || {};
+    const isFirstTime = index === levelIndex && !interludeWatched;
     playInterlude(levelData, () => {
-      const isFirstTime = index === levelIndex && !interludeWatched;
       if (index === levelIndex) interludeWatched = true;
       if (isFirstTime && leadsIn(levelData)) onPick();
       // (Watched again, the domes after it have risen already)
       else showWorldMap({ onPick, hp, maxHp, settled: !isFirstTime });
+    }, { isDryRun: !isFirstTime });
+  }
+
+  /**
+   * An interlude watched before, chosen on a menu's map (`mode`, see openMenuMap): a dry run. It
+   * only plays its scene: the game behind the menu stays just as it was (a level being played isn't
+   * started over), and that menu's map comes back afterwards.
+   */
+  function replayInterludeFromMenu(index, mode) {
+    reloadCampaignLevels(() => {
+      const levelData = loadCampaignLevels()[index];
+      if (!hasInterlude(levelData)) return;
+      const difficultyBefore = pausedDifficultyId;
+      closeMainMenu();
+      playInterlude(levelData, () => {
+        if (mode === 'title') {
+          Forest.Game.exitToTitle();
+        } else {
+          openPauseMenu();
+          // (A difficulty picked on the menu before the scene still starts a new game on RESUME)
+          pausedDifficultyId = difficultyBefore;
+        }
+        openMenuMap(mode);
+      }, { isDryRun: true });
     });
+  }
+
+  /** The pause menu's map during a dry run: the interlude the next dome waits for, so out of the dry run and into it. */
+  function leaveRevisitForInterlude(index) {
+    leaveRevisit();
+    closeMainMenu();
+    watchInterlude(index, { onPick: advanceToNextLevel, hp: player.hp, maxHp: player.maxHp });
   }
 
   /**
@@ -2104,6 +2157,10 @@
         confirmVisit: revisit ? '' : `You are in the middle of level ${levelIndex + 1}. If you go on a dry run now, you will have to play level ${levelIndex + 1} again from its beginning when you come back.`,
         // (In a level, the interlude before it was watched; in a dry run, maybe not yet)
         interludeWatched: revisit ? interludeWatched : true,
+        onInterlude: index => {
+          if (revisit && index === revisit.cleared - 1 && !interludeWatched) leaveRevisitForInterlude(index);
+          else replayInterludeFromMenu(index, mode);
+        },
         onBack: back
       });
       return;
@@ -2117,8 +2174,12 @@
       domes: domesOf(order, levels),
       cleared: saved ? saved.levelIndex : 0,
       interludeWatched: !atMap || Boolean(saved.interludeWatched),
-      // Saved at the map: its interlude worlds can be visited from here too
-      onInterlude: atMap ? index => {
+      // One watched before is a dry run; the one the next dome waits for goes on with the adventure
+      onInterlude: saved ? index => {
+        if (!atMap || saved.interludeWatched || index < saved.levelIndex - 1) {
+          replayInterludeFromMenu(index, mode);
+          return;
+        }
         reloadCampaignLevels(() => {
           const again = continuableRun();
           if (!again || !again.atMap) return;
@@ -3001,6 +3062,13 @@
       if (!hasInterlude(levels[after])) return;
       closeMainMenu();
       playInterlude(levels[after], () => this.exitToTitle());
+    },
+
+    /** TESTING ONLY: watch the final scene (after the last dome), then back to the title screen. */
+    playTestFinalScene() {
+      if (!enterCampaign(loadCampaignLevels())) return;
+      closeMainMenu();
+      playFinalScene(() => this.exitToTitle());
     },
 
     /** TESTING ONLY: the unfinished test level ({worldId, seed, name, icon}), or null. */

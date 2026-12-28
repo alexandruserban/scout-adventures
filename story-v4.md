@@ -1042,7 +1042,11 @@ Each of these worlds still has its own people in the game (their look, names and
 - **The Tentacle King of Rock is defeated, and the final portal opens:**
   > **Scott** *(panting, grinning through the ringing in his ears)*: Shredded the shredder! My ears will be ringing for a week.
 
-**End text**
+### Final scene: a planet like Earth (or so Scott thinks)
+
+The last portal opens on what Scott takes for a planet much like the old Earth. It is really one more dome, a whole sphere this time, and he never finds out. Scott sits on a hill under an apple tree, looking out over forests, lakes and more hills in the distance. No dome, no number, nothing to fight.
+
+**Text that opens the scene**
 > When the last portal spat me out, there were no surgical spotlights. No glowing eyes in the dark. No snow-globe glass walls. Just cool, real grass under my boots, a wide blue sky overhead, and a breeze that didn't taste like sand, sulfur, or mackerel.
 >
 > Somewhere behind me, twenty-two impossible worlds sit stitched together like a glowing quilt across The Void—linked now, trading air and music and stories instead of starving alone in the dark. Even the weird ones. *Especially* the weird ones.
@@ -1050,3 +1054,5 @@ Each of these worlds still has its own people in the game (their look, names and
 > As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody on Earth will ever believe.
 >
 > Right after I find out what an apple tastes like.
+
+*(An apple drops into the grass beside him. He picks it up, looks at it, and takes a bite. The view pulls back until glass closes round the sky: his planet is a sphere floating in the Void, among the domes he linked. THE END.)*

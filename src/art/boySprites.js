@@ -363,6 +363,18 @@
   const crouch = renderPose({ // knees bent, body low, arms down ready to swing
     legs: { near: [40, 80], far: [-10, 60] }, arms: { near: 25, far: 5 }, scarfStyle: 'hang', hasSheathedSword: true
   });
+  // Sitting on the ground, one knee up (the final scene, see Forest.FinalScene): looking out over
+  // the land, holding an apple, and biting into it
+  const SITTING_LEGS = { near: [122, 92], far: [84, 6] };
+  const appleAt = (x, y) => (ctx, offsetX, offsetY) => {
+    [[0, 0, 'R'], [1, 0, 'r'], [2, 0, 'R'], [0, 1, 'R'], [1, 1, 'R'], [2, 1, 'm'], [0, 2, 'R'], [1, 2, 'm'], [1, -1, 'd']]
+      .forEach(([dx, dy, color]) => plot(ctx, offsetX + x + dx, offsetY + y + dy, color));
+  };
+  const sitting = {
+    rest: [0, 1].map(breath => renderPose({ legs: SITTING_LEGS, arms: { near: 38 + breath * 3, far: -28 }, scarfStyle: 'wave', scarfPhase: breath * 1.6 })),
+    holding: renderPose({ legs: SITTING_LEGS, arms: { near: 72, far: -28 }, armLength: 4, scarfStyle: 'wave', drawExtras: appleAt(17, 10) }),
+    eating: renderPose({ legs: SITTING_LEGS, arms: { near: 118, far: -28 }, armLength: 4, scarfStyle: 'wave', drawExtras: appleAt(16, 6) })
+  };
   const jumpRise = renderPose({ // stretched upward, back leg trailing, arms thrown up
     legs: { near: [5, 5], far: [-25, 35] }, arms: { near: 118, far: 150 }, scarfStyle: 'hang', hasSheathedSword: true
   });
@@ -618,6 +630,7 @@
     walk,
     push,
     crouch,
+    sitting,
     jumpRise,
     jumpApex,
     fall,

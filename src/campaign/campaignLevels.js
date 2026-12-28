@@ -1599,7 +1599,7 @@
           {"x":-0.846,"y":0},
           {"x":344.3,"y":10.3,"quest":true,"name":"QUEEN","lines":["Free at last! That brute Malario kept me up here in the dark without a single bat to fan me.","You have the thanks of the whole colony, two-legs. Now do keep your voice down on the way out."]}
         ],
-        "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish lamp flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
+        "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
         "storyEnd": ["Two domes down, four left on my map. Assuming the remaining four aren't just progressively worse basements. I pulled out my charcoal stub and inked their real names into the margins—if I'm going to die in The Void, at least my cartography will be museum-grade."],
         "speech": {"arrival":["Scott: Ugh! Smells like wet rocks, bat guano, and... someone's very old grandfather!"],"questDone":["Gloomward Queen: My hero! Try not to step on my cape—or the bats!","Scott: Sure thing, Your Fuzziness. Always happy to rescue royalty in the dark."]},
         "impediments": [

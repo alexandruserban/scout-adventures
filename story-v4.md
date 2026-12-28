@@ -210,7 +210,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | THE CINDER GOLEM | GLOOMWARDS (bat people) | rescue the queen | darkness |
 
 **Start text**
-> *Swish-swash. Swish-swash.* Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish lamp flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it.
+> *Swish-swash. Swish-swash.* Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it.
 
 **Arrival line**
 > **Scott:** Ugh! Smells like wet rocks, bat guano, and... someone's very old grandfather!

@@ -676,6 +676,9 @@
     }
   }
 
+  /** The checkpoint flag's picture, painted once. */
+  let checkpointPicture = null;
+
   function drawArena() {
     const { arena } = level();
     rect(arena.start, -EARTH_DEPTH, arena.end, ARENA_HANDLE_Y + 0.8, 'rgba(200, 60, 60, 0.08)');
@@ -767,6 +770,16 @@
     if (boss) {
       drawSign(boss, boss.height);
       text('boss sign (automatic)', boss.x, boss.height - 0.45, '#ffcf5a', 'center', 10);
+    }
+    // The checkpoint flag the game puts up halfway (turned off with "checkpoint flag")
+    const flag = Levels.checkpoint(lv);
+    if (flag) {
+      checkpointPicture = checkpointPicture || Forest.Checkpoint.picture();
+      const pixel = state.zoom * PIXEL_SCALE * Forest.Checkpoint.SCALE;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(checkpointPicture, toScreenX(flag.x) - 4 * pixel, toScreenY(flag.height) - checkpointPicture.height * pixel,
+        checkpointPicture.width * pixel, checkpointPicture.height * pixel);
+      text('checkpoint (automatic)', flag.x, flag.height - 0.45, '#ffcf5a', 'center', 10);
     }
     Levels.stackOrder(lv, themeName).forEach(({ list, piece }) => {
       if (list === 'signs') drawSignPiece(piece);
@@ -2010,6 +2023,10 @@
     questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
       if (checked) delete lv.domeSign;
       else lv.domeSign = false;
+    })));
+    questPanel.append(field('checkpoint flag', checkbox(lv.checkpoint !== false, checked => {
+      if (checked) delete lv.checkpoint;
+      else lv.checkpoint = false;
     })));
     questPanel.append(field("'boss ahead' sign", checkbox(lv.bossSign !== false, checked => {
       if (checked) delete lv.bossSign;

@@ -1823,6 +1823,45 @@
     return null;
   }
 
+  /** The checkpoint needs this much ground either side, keeps this far from traps, and this far from everything else. */
+  const CHECKPOINT_HALF = 1.2;
+  const CHECKPOINT_TRAP_ROOM = 2.5;
+  const CHECKPOINT_ROOM = 1.5;
+  const CHECKPOINT_STEP = 0.5;
+
+  /**
+   * The checkpoint flag (see Forest.Checkpoint): on the ground halfway between the boy's start and
+   * the arena, at the nearest spot clear of pits, low ledges, traps, gates, crates and natives. Null
+   * when the level turns it off (checkpoint false) or has no arena or ground. The game puts it up;
+   * the level editor shows it.
+   * @param {object} level a level or layout
+   * @returns {{x:number, height:number}|null}
+   */
+  function checkpoint(level) {
+    if (!level || level.checkpoint === false || !level.arena || !Number.isFinite(level.arena.start)) return null;
+    const start = Number.isFinite(level.playerStartX) ? level.playerStartX : 0;
+    const middle = (start + level.arena.start) / 2;
+    const reach = (level.arena.start - start) / 4;
+    const things = [...(level.switches || []), ...(level.doors || []), ...(level.blocks || []), ...(level.natives || []), ...(level.signs || [])];
+    const spotAt = x => {
+      const under = (level.ground || []).find(([left, right]) => x - CHECKPOINT_HALF >= left && x + CHECKPOINT_HALF <= right);
+      if (!under) return null;
+      const height = under[2] || 0;
+      const isBlocked = (level.platforms || []).some(platform => platform.x < x + CHECKPOINT_HALF
+          && platform.x + (platform.width || 0) > x - CHECKPOINT_HALF
+          && platform.y > height && platform.y - height < BOSS_SIGN_ROOM)
+        || [...(level.specialTraps || []), ...(level.eggs || [])].some(trap => Math.abs(trap.x - x) < CHECKPOINT_TRAP_ROOM)
+        || (level.traps || []).some(trap => x > trap.x - CHECKPOINT_TRAP_ROOM && x < trap.x + (trap.width || 0) + CHECKPOINT_TRAP_ROOM)
+        || things.some(thing => Math.abs(thing.x - x) < CHECKPOINT_ROOM);
+      return isBlocked ? null : { x, height };
+    };
+    for (let d = 0; d <= reach; d += CHECKPOINT_STEP) {
+      const spot = spotAt(middle + d) || spotAt(middle - d);
+      if (spot) return spot;
+    }
+    return null;
+  }
+
   /**
    * Which switch opens which gate. A gate with a `switches` list (switch ids) is opened by exactly
    * those switches (all of them on). One without goes by colour: every switch of its colour except
@@ -1842,6 +1881,7 @@
     themes: Object.freeze(THEMES),
     domeSign,
     bossSign,
+    checkpoint,
     switchOpensDoor,
     generate,
     createRun,

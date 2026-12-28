@@ -301,14 +301,55 @@
     onNativeReached(native) {
       if (!this.quest || this.quest.kind !== 'rescue' || !native.spot || !native.spot.quest || native.questCounted) return;
       if (native.isTrapped) return;
-      native.questCounted = true;
-      const star = this.stars.find(entry => entry.native === native);
-      if (star) {
-        removeMesh(this.scene, star.mesh, { disposeGeometry: true });
-        this.stars = this.stars.filter(entry => entry !== star);
-      }
+      this.markReached(native);
       this.particles.burst(native.x, native.top + 1.2, 14, '#ffd84a', 1.2, 0.6);
       this.count();
+    }
+
+    /** The quest as it is now, for a checkpoint. */
+    snapshot() {
+      return {
+        got: this.got,
+        harmed: this.harmed,
+        isDone: this.isDone,
+        taken: this.items.map(item => item.taken),
+        counted: this.questNatives().map(native => Boolean(native.questCounted)),
+        // (pieces still in the air fall again)
+        spawned: (this.spawned || 0) - this.falling.length
+      };
+    }
+
+    /** Put back what snapshot() saved, quietly, in a freshly built level. */
+    restore(saved) {
+      if (!this.quest) return;
+      this.got = saved.got;
+      this.harmed = saved.harmed;
+      this.isDone = saved.isDone;
+      if (this.quest.kind === 'catch') this.spawned = saved.spawned;
+      this.items.forEach((item, i) => {
+        if (!saved.taken[i]) return;
+        item.taken = true;
+        if (item.use === 'hit') this.darken(item);
+        else item.mesh.visible = false;
+      });
+      this.questNatives().forEach((native, i) => {
+        if (saved.counted[i]) this.markReached(native);
+      });
+    }
+
+    /** A native the quest has counted: no more star over them. */
+    markReached(native) {
+      native.questCounted = true;
+      const star = this.stars.find(entry => entry.native === native);
+      if (!star) return;
+      removeMesh(this.scene, star.mesh, { disposeGeometry: true });
+      this.stars = this.stars.filter(entry => entry !== star);
+    }
+
+    /** A struck machine goes dark. */
+    darken(item) {
+      item.mesh.material.color.setRGB(0.4, 0.4, 0.45);
+      if (item.arm) item.arm.mesh.material.color.setRGB(0.4, 0.4, 0.45);
     }
 
     /** A monster was defeated: a pacifist quest minds which kind. */
@@ -339,8 +380,7 @@
     /** A quest item struck (or, for one marked `touch`, touched) is done: it goes dark and stops bobbing. */
     strike(item) {
       item.taken = true;
-      item.mesh.material.color.setRGB(0.4, 0.4, 0.45);
-      if (item.arm) item.arm.mesh.material.color.setRGB(0.4, 0.4, 0.45);
+      this.darken(item);
       this.particles.burst(item.x, item.y, 16, '#ffeaa7', 1.4, 0.5);
       this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
       Sfx.leverFlip();

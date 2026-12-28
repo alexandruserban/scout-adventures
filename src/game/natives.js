@@ -1379,13 +1379,33 @@
         if (this.effects && this.effects.spray) {
           this.effects.spray(native.x, native.top + 0.8, { count: 22, colors: DIRT_COLORS, power: 1.25, spreadX: 1, spreadY: 1.4 });
         }
-        removeMesh(this.scene, native.earth, { disposeGeometry: true });
-        removeMesh(this.scene, native.earthFlash, { disposeGeometry: true });
-        native.earth = null;
-        native.earthFlash = null;
+        this.clearEarth(native);
         this.onFreed(native);
       });
       return hits;
+    }
+
+    /** The block of earth around a freed native is gone. */
+    clearEarth(native) {
+      native.isTrapped = false;
+      removeMesh(this.scene, native.earth, { disposeGeometry: true });
+      removeMesh(this.scene, native.earthFlash, { disposeGeometry: true });
+      native.earth = null;
+      native.earthFlash = null;
+    }
+
+    /** Who has talked and who is free, for a checkpoint; restore() puts it back in a freshly built level. */
+    snapshot() {
+      return this.natives.map(({ hasTalked, isTalkedOut, isTrapped }) => ({ hasTalked, isTalkedOut, isTrapped }));
+    }
+
+    restore(saved) {
+      this.natives.forEach((native, i) => {
+        const { hasTalked, isTalkedOut, isTrapped } = saved[i];
+        native.hasTalked = hasTalked;
+        native.isTalkedOut = isTalkedOut;
+        if (native.isTrapped && !isTrapped) this.clearEarth(native);
+      });
     }
 
     get isTalking() {

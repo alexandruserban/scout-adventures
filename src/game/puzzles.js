@@ -671,6 +671,37 @@
       }
     }
 
+    /** The puzzles as they are now (levers, gates, crates), for a checkpoint. */
+    snapshot() {
+      return {
+        switches: this.switches.map(({ isOn, timeLeft }) => ({ isOn, timeLeft })),
+        doors: this.doors.map(({ isOpen, shown, wasEverOpened }) => ({ isOpen, shown, wasEverOpened })),
+        // (one that's away, smashed or lost, is on its way back to its start)
+        blocks: this.blocks.map(block => (block.isAway ? { x: block.startX, y: block.startY } : { x: block.x, y: block.y }))
+      };
+    }
+
+    /** Put back what snapshot() saved, quietly, in a freshly built level. */
+    restore(saved) {
+      this.switches.forEach((entry, i) => {
+        const { isOn, timeLeft } = saved.switches[i];
+        entry.isOn = isOn;
+        entry.timeLeft = timeLeft;
+        entry.lastTick = Math.ceil(timeLeft);
+        setMeshSprite(entry.mesh, this.switchSprite(entry));
+      });
+      this.doors.forEach((door, i) => {
+        Object.assign(door, saved.doors[i]);
+        setMeshSprite(door.beam, this.beamSprite(door.color, door.isOpen));
+        door.barsSolid.bottom = door.beamBottom - door.shown;
+        door.barsSolid.isGone = door.shown < 0.05;
+      });
+      this.blocks.forEach((block, i) => {
+        Object.assign(block, saved.blocks[i]);
+        this.syncBlock(block, 0);
+      });
+    }
+
     dispose() {
       this.switches.forEach(entry => {
         removeMesh(this.scene, entry.mesh, { disposeGeometry: true });

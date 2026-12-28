@@ -125,11 +125,12 @@
 
     /**
      * The boy was defeated somewhere in a level.
-     * @param {() => void} onRetry restart the level
-     * @param {{levelLabel:string, points:number, lostPoints?:number, bestPoints:number, isNewBestPoints:boolean}} run
+     * @param {() => void} onRetry restart the level (or go back to the checkpoint, if he got that far)
+     * @param {{levelLabel:string, points:number, lostPoints?:number, bestPoints:number, isNewBestPoints:boolean,
+     *   onRestartLevel?:() => void}} run onRestartLevel: he got past the checkpoint; this is the whole level again
      */
-    showGameOver(onRetry, { levelLabel, points, lostPoints = 0, bestPoints, isNewBestPoints }) {
-      const lostWhat = 'POINTS FROM THIS LEVEL LOST';
+    showGameOver(onRetry, { levelLabel, points, lostPoints = 0, bestPoints, isNewBestPoints, onRestartLevel = null }) {
+      const lostWhat = onRestartLevel ? 'POINTS SINCE THE CHECKPOINT LOST' : 'POINTS FROM THIS LEVEL LOST';
       const lost = lostPoints > 0 ? `<span class="game-over-lost">-${lostPoints.toLocaleString()} ${lostWhat}</span><br>` : '';
       const message = `The boy fell in ${levelLabel}.<br><br>${lost}POINTS: ${points.toLocaleString()}<br>`
         + (isNewBestPoints ? '&#9733; NEW HIGH SCORE! &#9733;' : `HIGH SCORE: ${bestPoints.toLocaleString()}`);
@@ -139,7 +140,11 @@
         title: 'DEFEATED!',
         message,
         buttonLabel: 'PRESS [ R ] TO TRY THE LEVEL AGAIN',
-        onRestart: onRetry
+        onRestart: onRetry,
+        buttons: onRestartLevel && [
+          { label: '[ R ] BACK TO THE CHECKPOINT', onClick: onRetry },
+          { label: '↺ RESTART LEVEL', onClick: onRestartLevel }
+        ]
       });
     }
 

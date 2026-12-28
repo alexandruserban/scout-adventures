@@ -154,6 +154,20 @@
       this.context.scene.add(egg.mesh);
     }
 
+    /** Which eggs are still whole, for a checkpoint; restore() breaks the others again, quietly. */
+    snapshot() {
+      return this.eggs.map(egg => egg.state === 'waiting');
+    }
+
+    restore(saved) {
+      this.eggs.forEach((egg, i) => {
+        if (saved[i]) return;
+        egg.state = 'hatched';
+        this.swapSprite(egg, eggSprite(false));
+        this.place(egg);
+      });
+    }
+
     dispose() {
       this.eggs.forEach(egg => removeMesh(this.context.scene, egg.mesh, { disposeGeometry: true }));
       this.eggs = [];

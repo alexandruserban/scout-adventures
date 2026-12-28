@@ -493,7 +493,10 @@
   const BOSS_RETRY_PENALTY = 0.1;
   /** Points, coins and max hearts when the boss fight started (null outside the fight). */
   let bossFightStart = null;
-  /** What trying again does after a defeat: the whole level, or just the boss fight. */
+  /** The flag halfway along the level (see Forest.Checkpoint), and everything as it was when he got past it (null before that). */
+  let checkpoint = null;
+  let checkpointSave = null;
+  /** What trying again does after a defeat: the whole level, from its checkpoint, or just the boss fight. */
   let retryAfterDefeat = null;
 
   const waves = new Forest.WaveDirector({
@@ -622,6 +625,9 @@
     messageSigns = new Forest.MessageSigns(stage.scene, [...domeSignFor(level), ...bossSignFor(level), ...(level.signs || [])], {
       world: level.id, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top)
     });
+    if (checkpoint) checkpoint.dispose();
+    const checkpointSpot = isTraining || revisit ? null : Levels.checkpoint(level);
+    checkpoint = checkpointSpot && new Forest.Checkpoint(stage.scene, checkpointSpot, { particles, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top) });
     if (natives) natives.dispose();
     natives = new Forest.Natives({
       scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
@@ -859,8 +865,9 @@
    * Its world comes from the shuffled run order and gets a freshly rolled course, unless
    * `course` (an already generated level, e.g. on a retry) is given.
    */
-  function startLevel(index, hp, maxHp, { course = null, note = '', seed, toBoss = false, revisiting = false } = {}) {
+  function startLevel(index, hp, maxHp, { course = null, note = '', seed, toBoss = false, revisiting = false, fromCheckpoint = null } = {}) {
     isTraining = false;
+    checkpointSave = fromCheckpoint;
     hasWon = false;
     // A retry of a visited dome is still a visit; anything else isn't
     if (!course && !revisiting) revisit = null;
@@ -893,7 +900,7 @@
     const warning = levelImpediments.map(entry => (Forest.Impediments.KINDS[entry.kind] || {}).hint).find(Boolean) || worldTheme.trapHint;
     loadBehindScreen({
       icon: worldTheme.icon,
-      heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
+      heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : fromCheckpoint ? `LEVEL ${index + 1} · BACK TO THE CHECKPOINT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
       title: worldTheme.name,
       subtitle: worldTheme.flavor,
       story,
@@ -917,6 +924,7 @@
           return;
         }
         if (toBoss) skipToArena();
+        if (fromCheckpoint) restoreCheckpoint(fromCheckpoint);
         // A test level has its own save, so it never overwrites the saved adventure
         if (isTestLevel) saveTestLevel();
         else if (!isCampaignTest) saveRun(Math.min(hp, maxHp), maxHp);
@@ -925,8 +933,8 @@
         refreshPoints();
       },
       onReady: () => {
-        // Straight to the boss: no arrival words
-        if (toBoss) return;
+        // Straight to the boss, or back at the checkpoint: no arrival words
+        if (toBoss || fromCheckpoint) return;
         // His first words in the dome (set in the level editor), again on every restart of the level
         playStoryMoment('arrival', { delay: 0.8, again: true });
         Sfx.waveStart();
@@ -938,6 +946,75 @@
         });
       }
     });
+  }
+
+  /** Past the checkpoint, on his feet: the flag goes up and everything is saved as it is. */
+  function checkCheckpoint(deltaSeconds) {
+    if (!checkpoint) return;
+    checkpoint.update(deltaSeconds);
+    if (checkpointSave || player.isDefeated || player.x < checkpoint.x || !player.isGrounded || arenaState !== ArenaState.CLOSED) return;
+    // Where he comes back: at the flag, or, if he passed it on another way (over a ledge), his last safe footing
+    const isAtFlag = Math.abs(player.x - checkpoint.x) < 2 && Math.abs(player.y - checkpoint.top) < 0.5;
+    if (!isAtFlag && (player.safeX < checkpoint.x || Math.abs(player.safeX - player.x) > 3)) return;
+    checkpointSave = saveCheckpoint(isAtFlag ? { x: checkpoint.x, y: checkpoint.top } : { x: player.safeX, y: player.safeY });
+    checkpoint.raise();
+    Sfx.puzzleSolved();
+    hud.showToast('🚩 CHECKPOINT!', 'If you fall, you start again from here, with everything you have now.', 3.5);
+  }
+
+  /** Everything he has and has done in the level so far. */
+  function saveCheckpoint(spot) {
+    const save = {
+      spot, points, coinsCollected, levelCoins, levelCoinsPicked, levelMonstersDefeated,
+      maxHp: player.maxHp,
+      coins: coins.coins.map(({ x, y, mesh }) => ({ x, y, depth: mesh.position.z })),
+      hearts: hearts.hearts.filter(heart => heart.stays).map(({ x, y, depth }) => ({ x, y, depth })),
+      // The monsters still to come, and those about now (they come down again where they started)
+      enemies: [...pendingEnemies, ...enemies.filter(enemy => enemy.isLevelMonster && enemy.isHittable).map(enemy => enemy.levelEntry)]
+        .sort((a, b) => a.triggerX - b.triggerX),
+      storyMoments: { ...storyMoments },
+      quests: quests.snapshot(), natives: natives.snapshot(), puzzles: puzzles.snapshot(), eggs: alienEggs.snapshot(), impediments: impediments.snapshot()
+    };
+    // What a robot bird is off with (or dropped) is his again
+    save.impediments.loot.forEach(loot => {
+      if (loot === 'coin') {
+        save.coinsCollected++;
+        save.levelCoins++;
+        save.levelCoinsPicked++;
+      } else save.quests.got++;
+    });
+    return save;
+  }
+
+  /** The level has just been built afresh: make it as it was at the checkpoint, with him standing there. */
+  function restoreCheckpoint(save) {
+    ({ points, coinsCollected, levelCoins, levelCoinsPicked, levelMonstersDefeated } = save);
+    coins.place(save.coins);
+    hearts.clear();
+    save.hearts.forEach(({ x, y, depth }) => hearts.place(x, y, depth));
+    pendingEnemies = save.enemies.slice();
+    storyMoments = { ...save.storyMoments };
+    natives.restore(save.natives);
+    quests.restore(save.quests);
+    puzzles.restore(save.puzzles);
+    alienEggs.restore(save.eggs);
+    impediments.restore(save.impediments);
+    if (save.quests.isDone) {
+      impediments.onQuestDone({ quiet: true });
+      heroLook.onQuestDone();
+    }
+    if (checkpoint) checkpoint.raise({ quiet: true });
+    player.reset(save.spot.x, save.maxHp);
+    player.y = save.spot.y;
+    player.safeY = save.spot.y;
+    refreshHealth();
+    cameraController.snapTo(player);
+  }
+
+  /** After a defeat past the checkpoint: back to it, with full hearts and all he had there. */
+  function retryFromCheckpoint() {
+    const save = checkpointSave;
+    startLevel(levelIndex, save.maxHp, save.maxHp, { course: level, fromCheckpoint: save });
   }
 
   /** TESTING ONLY: put the boy at the arena's entrance (nothing on the way is left), so the boss fight starts right away. */
@@ -1331,6 +1408,7 @@
   }
 
   function spawnLevelEnemy(entry) {
+    const levelEntry = entry; // as the level has it (a checkpoint puts it back)
     // One placed on the first natives' ground comes down on the next stretch instead
     if (natives && natives.isInHaven(entry.x)) {
       const { y, ...rest } = entry;
@@ -1374,6 +1452,7 @@
     enemy.canDropOffLedges = !(enemy.surface && enemy.surface.move) && Math.random() < dropChance;
     // Counts towards the "every monster defeated" bonus
     enemy.isLevelMonster = true;
+    enemy.levelEntry = levelEntry;
     // Which kind it was placed as (a "harm none" quest asks after one kind)
     enemy.spawnKind = entry.kind;
     addEnemy(enemy);
@@ -2433,13 +2512,15 @@
     Forest.Stats.add('gameOvers');
     // Beaten by the boss: he picks. Either try the fight again, with its starting points less the
     // penalty, or play the whole level again with the points he had when he first entered it.
-    // Anywhere else, everything earned in this level is lost: the retry starts from the points it began with.
+    // Past the checkpoint, he picks too: back to it with the points he had there, or the whole level again.
+    // Before it, everything earned in this level is lost: the retry starts from the points it began with.
     // Going down together with the boss (or to its leftovers before the portal opens) is still losing the fight
     const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
     const bossRetryPoints = inBossFight ? Math.round(bossFightStart.points * (1 - BOSS_RETRY_PENALTY)) : 0;
-    const levelRetryPoints = levelStart.points;
+    const atCheckpoint = !inBossFight && !revisit && Boolean(checkpointSave);
+    const levelRetryPoints = atCheckpoint ? checkpointSave.points : levelStart.points;
     // [R] tries the boss again (the button on the card for it); the other button restarts the level
-    retryAfterDefeat = inBossFight ? retryBossAfterDefeat : retryLevel;
+    retryAfterDefeat = inBossFight ? retryBossAfterDefeat : atCheckpoint ? retryFromCheckpoint : retryLevel;
     bossPowers.clear();
     bossWeakness.clear();
     hud.hideBossBar();
@@ -2461,7 +2542,9 @@
     }
     points = levelRetryPoints;
     refreshPoints();
-    hud.showGameOver(retryLevel, { ...run, points, lostPoints: Math.max(0, run.points - levelRetryPoints) });
+    hud.showGameOver(retryAfterDefeat, {
+      ...run, points, lostPoints: Math.max(0, run.points - levelRetryPoints), onRestartLevel: atCheckpoint ? retryLevel : null
+    });
   }
 
   /**
@@ -2720,6 +2803,7 @@
     updateStory(gameDeltaSeconds);
     puzzles.update(gameDeltaSeconds, player, enemies);
     checkPitFall();
+    checkCheckpoint(gameDeltaSeconds);
     checkStickyWebs();
     if (!player.isDefeated) {
       if (isTraining) waves.update(gameDeltaSeconds);

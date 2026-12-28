@@ -193,13 +193,26 @@
     }
 
     /** The quest is done: impediments that wait for it stop. */
-    onQuestDone() {
+    onQuestDone({ quiet = false } = {}) {
       this.questDone = true;
       this.list.forEach(entry => {
         if (!entry.untilQuest) return;
         this.stop(entry);
+        if (quiet) return;
         this.c.say('IT STOPPED!', this.c.player.x, this.c.player.y + 2.2, '#9ad0ff');
       });
+    }
+
+    /** The air left in the dome (it goes on running out from there) and what the birds hold or dropped, for a checkpoint. */
+    snapshot() {
+      const { air, heartTimer, thieves = [], drops = [] } = this.state;
+      return { air: this.has('airTimer') ? air : undefined, heartTimer, loot: [...thieves, ...drops].map(({ loot }) => loot).filter(Boolean) };
+    }
+
+    restore({ air, heartTimer }) {
+      if (air === undefined) return;
+      this.state.air = air;
+      this.state.heartTimer = heartTimer;
     }
 
     // ==========================================

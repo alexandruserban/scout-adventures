@@ -93,7 +93,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | 10 | TECHNO-ATLANTIS | THE ABYSSAL JET SQUID | TIDEFOLK | fish people | catch 10 of 30 garbage pieces | underwater, air bubbles |
 | 11 | NEON SPELL CITY | THE NEON WYRM | GLOWRUNNERS | cyborgs | kill no natives' creatures | hallucinations |
 | 12 | THE CLOCKWORK SKY CITADEL | THE CLOCKWORK MOUSE KING | COGWRIGHTS | mechanical arms | stop the wind machine | headwind blasts, metal grit storm |
-| 13 | THE MECH DRAGON KEEP | THE DRAKELING WARLORD | IRONWARDENS | four-armed robots | gather 15 robot parts | thieving robot birds |
+| 13 | THE MECH DRAGON KEEP | THE DRAKELING WARLORD | IRONWARDENS | four-armed robots | gather 10 robot parts | thieving robot birds |
 | 14 | THE QUANTUM RIFT | THE VOID KNIGHT | VOIDWALKERS | third eye, tentacle legs | free trapped natives | glitching platforms, time skips |
 | 15 | THE STARWIZARD STATION | THE COSMIC ARCHMAGE | ORBITERS | big-headed aliens | gather 15 videos | air timer, camera spotlights |
 | — | THE LAB (interlude world on the map, not a level) | — | GREYLINGS | only green eyes in the dark | — | — |
@@ -654,13 +654,13 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 **Natives say**
 - "SCAN COMPLETE: SQUISHY ORGANIC DETECTED. THREAT LEVEL: MILDLY CONFUSED. PROCEED."
 - "WE BUILT AUTOMATED ROBO-BIRDS TO PATROL THE KEEP. UNFORTUNATELY, SOMEONE DOWNLOADED MAGPIE.EXE INTO THEIR BRAINS."
-- "NOW THE BIRDS SWOOP DOWN AND MUG US FOR SPARE PARTS. RECOVER 15 COMPONENTS, PLEASE."
+- "NOW THE BIRDS SWOOP DOWN AND MUG US FOR SPARE PARTS. RECOVER 10 COMPONENTS, PLEASE."
 - "IF A BIRD SNATCHES SOMETHING FROM YOUR POCKETS, SMACK IT BEFORE IT FLIES OFF SCREEN! DO NOT LET IT ESCAPE WITH OUR KNEECAPS!"
 
 **Quest: Spare parts**
 - **Goal:** collect the **parts of a broken robot** scattered around the level. Each part looks like a real robot piece (gear, head, arm, battery, spring, nut, leg, chip), drawn bigger with a **glowing outline** so it stands out.
-- **Editor:** place the parts. **15 robot parts** are needed.
-- **Done:** 15/15 parts collected. Bonus points after the boss.
+- **Editor:** place the parts. **10 robot parts** are needed (15 are placed, so 5 are spare).
+- **Done:** 10/10 parts collected. Bonus points after the boss.
 
 **Impediment: thieving robot birds**
 - Robot birds **dive and steal** a collected item (a coin or a robot part).

@@ -4800,7 +4800,7 @@
         "impediments": [
           {"kind":"thieves"}
         ],
-        "quest": {"kind":"collect","item":"part","count":15,"title":"Spare parts"},
+        "quest": {"kind":"collect","item":"part","count":10,"title":"Spare parts"},
         "questItems": [
           {"x":21.139,"y":3.36},
           {"x":36.075,"y":5.274},

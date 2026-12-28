@@ -31,7 +31,8 @@
     },
     crypto: {
       name: 'Crypto coin', plural: 'Crypto coins', icon: '₿', use: 'collect',
-      palette: { k: '#5a3200', o: '#f7931a', y: '#ffc14d', w: '#fff3cf' },
+      // Green, so they're never taken for the usual gold coins
+      palette: { k: '#06381f', o: '#16b35f', y: '#5cf09a', w: '#f2fff6' },
       rows: [
         '...kkkk...',
         '.kkooook..',

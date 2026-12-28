@@ -366,13 +366,20 @@
    * or its boss, and never turns up in a level before that world's (see metMonsters).
    */
   const EVERYWHERE_MONSTERS = Object.freeze(['mushroom', 'mutant', 'nutling']);
+  /**
+   * The first this-many levels' monsters stay behind there: from the next level on, none of them (nor
+   * the mushroom and the nutling, there from the start) turn up again. Only the mutants, always new, go on.
+   */
+  const EARLY_LEVELS = 7;
+  const EARLY_MONSTERS = Object.freeze(['mushroom', 'nutling']);
   /** A world's own monsters: its creatures and its boss. */
   const monstersOf = theme => [...((theme.natives && theme.natives.kinds) || []), ...(theme.boss ? [theme.boss.kind] : [])];
 
   /**
    * The monsters that may appear in a level, given the worlds played up to it (ids, in order, its own
    * last): the ones belonging to no world, those worlds' creatures and bosses, and any monster no
-   * world claims.
+   * world claims. After EARLY_LEVELS worlds, those first worlds' monsters are out again (but never the
+   * level's own).
    * @param {string[]} worldIds
    * @returns {(kind: string) => boolean}
    */
@@ -382,7 +389,14 @@
       const theme = THEMES.find(other => other.id === id);
       if (theme) monstersOf(theme).forEach(kind => met.add(kind));
     });
-    const claimed = new Set(THEMES.flatMap(monstersOf));
+    if (worldIds.length > EARLY_LEVELS) {
+      const kindsOf = ids => THEMES.filter(theme => ids.includes(theme.id)).flatMap(monstersOf);
+      const later = kindsOf(worldIds.slice(EARLY_LEVELS));
+      [...EARLY_MONSTERS, ...kindsOf(worldIds.slice(0, EARLY_LEVELS))]
+        .filter(kind => !later.includes(kind))
+        .forEach(kind => met.delete(kind));
+    }
+    const claimed = new Set([...EVERYWHERE_MONSTERS, ...THEMES.flatMap(monstersOf)]);
     return kind => met.has(kind) || !claimed.has(kind);
   }
 
@@ -399,11 +413,11 @@
 
   /**
    * A level's monsters with any not met yet (see metMonsters) swapped for its world's own creature,
-   * where they stood (or a mushroom, in a world without one).
+   * where they stood (or a mutant, in a world without one).
    */
   function withMetMonsters(enemies, theme, worldIds) {
     const isMet = metMonsters(worldIds);
-    const stand = (theme.natives && theme.natives.kinds[0]) || 'mushroom';
+    const stand = (theme.natives && theme.natives.kinds[0]) || 'mutant';
     return enemies.map(enemy => {
       if (isMet(enemy.kind)) return enemy;
       const { power, genome, ...rest } = enemy;
@@ -836,11 +850,15 @@
     const natives = theme.natives || null;
     // Only monsters already met by this world (its place in the usual run order)
     const isMet = metMonsters([...RUN_ORDER.slice(0, position), theme.id]);
-    const skyKinds = SKY_KINDS.filter(isMet);
+    // (after the early levels, whose monsters stay behind: the creatures of the worlds since then)
+    const earlyKinds = SKY_KINDS.filter(isMet);
+    const sinceThen = THEMES.filter(other => RUN_ORDER.slice(EARLY_LEVELS, position).includes(other.id));
+    const skyKinds = earlyKinds.length ? earlyKinds : sinceThen.flatMap(other => (other.natives ? other.natives.kinds : []));
+    const hasMushrooms = isMet('mushroom');
     const rollEnemy = x => {
       const roll = random();
-      if (roll < 0.08) return { kind: 'mushroom', x };
-      if (roll < 0.36) return { kind: pick(skyKinds), x };
+      if (roll < 0.08 && hasMushrooms) return { kind: 'mushroom', x };
+      if (roll < 0.36 && skyKinds.length) return { kind: pick(skyKinds), x };
       return { kind: 'mutant', x, power: Math.min(MAX_POWER, basePower + Math.floor((x / arena.start) * 2.5)) };
     };
     // Fewer monsters in the first levels: they stand further apart
@@ -1083,7 +1101,7 @@
       icon: '🌲',
       flavor: 'Hop the gaps, grab the coins, and find out what rules these woods!',
       theme: 'forest',
-      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 2.21 }
+      boss: { kind: 'jelly', signature: 'lightning', name: 'KING THUNDER JELLY', flavor: 'A giant jelly crackling with lightning! Jump when it lands!', sizeScale: 1.4 }
     },
     {
       id: 'dungeon',
@@ -1777,9 +1795,10 @@
    * The "BOSS AHEAD!" sign just before the boss arena: on the ground about BOSS_SIGN_GAP before the
    * arena's start, at the nearest spot (never in a pit, never under a low ledge, never in the
    * arena). Null when the level turns it off (bossSign false) or has no arena or ground. The game
-   * puts it up; the level editor shows it.
+   * puts it up; the level editor shows it. Its text stands still, in the world's own ink, so it can
+   * always be read.
    * @param {object} level a level or layout (its ground, platforms, arena and bossSign)
-   * @returns {{x:number, height:number, text:string, effect:string, ink:string}|null}
+   * @returns {{x:number, height:number, text:string, effect:string}|null}
    */
   function bossSign(level) {
     if (!level || level.bossSign === false || !level.arena || !Number.isFinite(level.arena.start)) return null;
@@ -1799,7 +1818,7 @@
     }
     for (const x of spots) {
       const under = groundAt(x);
-      if (under && isClear(x, under[2] || 0)) return { x, height: under[2] || 0, text: BOSS_SIGN_TEXT, effect: 'blink', ink: '#ff5a4a' };
+      if (under && isClear(x, under[2] || 0)) return { x, height: under[2] || 0, text: BOSS_SIGN_TEXT, effect: 'still' };
     }
     return null;
   }

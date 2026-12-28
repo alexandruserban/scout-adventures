@@ -9,7 +9,7 @@
  *
  *   const powers = new Forest.BossPowers({ scene, effects, particles, projectiles, cameraController,
  *     sprites, getPhysics, skyY, spawnMinion, say });
- *   powers.start({ signature: 'lightning', arena, boss, player });
+ *   powers.start({ signature: 'meteorRain', arena, boss, player });
  *   powers.setStage(2);
  *   powers.update(deltaSeconds);   // every frame
  *   powers.clear();                // when the boss is beaten, or the level is left
@@ -564,17 +564,7 @@
   // ==========================================
   /** `cast(p, stage)`: p is the BossPowers engine, stage how hard it hits: 1 or 2 (see STAGE_INTENSITY). */
   const POWERS = {
-    /** King Thunder Jelly: lightning bolts strike from the sky, one always where the boy stands. */
-    lightning: {
-      name: '⚡ LIGHTNING STORM!', color: '#fff36b',
-      cast(p, stage) {
-        const spots = [p.player.x];
-        for (let i = 0; i < stage + 1; i++) spots.push(p.randomX());
-        spots.forEach((x, i) => p.later(i * 0.25, () => p.pillar({
-          x: p.clampX(x), width: 1.1, height: 14, warn: 1.1, active: 0.35, color: '#fff36b', warnColor: '#ffe14a', sound: () => Sfx.jellyZap()
-        })));
-      }
-    },
+    // King Thunder Jelly, the first boss, has none: only its own jumps and the zap where it lands
 
     /** The Cinder Golem: a rain of flaming rocks from above. */
     meteorRain: {

@@ -31,14 +31,14 @@
       synth.playTone({ wave: 'square', frequency: 140, endFrequency: 420, duration: 0.12, volume: 0.12 });
     },
 
-    /** Scott pushing off the ground: boot, cloth and a little air. */
+    /** Scott pushing off the ground: he is light, so soft air and a faint scuff. */
     scottJump() {
-      if (!playRecording('jump', 0.35)) this.jump();
+      if (!playRecording('jump', 0.18)) this.jump();
     },
 
     /** Scott's somersault in the air: a bright rising puff (8-bit: a two-step chirp). */
     doubleJump() {
-      if (playRecording('doubleJump', 0.38)) return;
+      if (playRecording('doubleJump', 0.21)) return;
       synth.playTone({ wave: 'square', frequency: 260, endFrequency: 540, duration: 0.08, volume: 0.12 });
       synth.playTone({ wave: 'square', frequency: 540, endFrequency: 840, duration: 0.1, volume: 0.12, delay: 0.06 });
     },

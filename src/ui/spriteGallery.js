@@ -1,7 +1,7 @@
 /**
  * "Sprite Gallery" modal showcasing the game's pixel art. The hero and the scenery are always there;
- * each creature's sprites unlock once the boy has met one (it's in the scrapbook), and until then
- * it shows as a dark silhouette. The random mutants shown are the ones he has met.
+ * each creature's sprites unlock once the boy has beaten one (it's in the scrapbook), and until then
+ * it shows as a dark silhouette. The random mutants shown are the ones he has beaten.
  */
 (function (Forest) {
   const { scaleCanvas, asciiToCanvas } = Forest.PixelCanvas;
@@ -36,11 +36,11 @@
     overlay.querySelector('.gallery-card').scrollTop = 0;
   }
 
-  function isMet(speciesId) {
+  function isBeaten(speciesId) {
     return Boolean(Forest.Scrapbook.entryFor(speciesId));
   }
 
-  /** The sprite painted solid dark: a creature not met yet. */
+  /** The sprite painted solid dark: a creature not beaten yet. */
   function silhouette(canvas) {
     const copy = document.createElement('canvas');
     copy.width = canvas.width;
@@ -53,9 +53,9 @@
     return copy;
   }
 
-  /** All the frames of a creature that's been met, or just its silhouette. */
+  /** All the frames of a creature that's been beaten, or just its silhouette. */
   function creatureItems(speciesId, frames) {
-    if (isMet(speciesId)) return frames;
+    if (isBeaten(speciesId)) return frames;
     return [{ canvas: silhouette(frames[0].canvas), caption: LOCKED_CAPTION, locked: true }];
   }
 
@@ -88,7 +88,7 @@
       { canvas: scaleCanvas(Boy.defeated, ZOOM), caption: 'Defeated' }
     ]);
 
-    addSection(isMet('mushroom') ? 'EVIL MUSHROOM' : '??? (LOCKED)', creatureItems('mushroom', [
+    addSection(isBeaten('mushroom') ? 'EVIL MUSHROOM' : '??? (LOCKED)', creatureItems('mushroom', [
       { canvas: asciiToCanvas(Mushroom.walk[0], ZOOM), caption: 'Patrol' },
       { canvas: asciiToCanvas(Mushroom.aggro, ZOOM), caption: 'Aggro (Fangs)' },
       { canvas: asciiToCanvas(Mushroom.squash, ZOOM), caption: 'Hit: Squash' },
@@ -107,7 +107,7 @@
       }
       return creatureItems(speciesId, frames);
     });
-    const metSky = skyCreatures.filter(([speciesId]) => isMet(speciesId)).length;
+    const metSky = skyCreatures.filter(([speciesId]) => isBeaten(speciesId)).length;
     addSection(`LEVEL MONSTERS & BOSSES (${metSky}/${skyCreatures.length})`, skyCreatureItems);
 
     addMonsterForgeSection();
@@ -120,7 +120,7 @@
   }
 
   /**
-   * The random mutants he has met: the specimen of every mutant species in the scrapbook.
+   * The random mutants he has beaten: the specimen of every mutant species in the scrapbook.
    * (Forest.MonsterForge loads after this script, so it's looked up lazily.)
    */
   function addMonsterForgeSection() {
@@ -132,7 +132,7 @@
     const section = addSection(`MONSTER FORGE MUTANTS (${specimens.length}/${mutantSpecies.length})`, []);
     const row = section.querySelector('.sprite-row');
     if (specimens.length === 0) {
-      row.appendChild(createElement('div', 'sprite-caption', 'NONE MET YET: EVERY NEW KIND OF MUTANT YOU MEET SHOWS UP HERE'));
+      row.appendChild(createElement('div', 'sprite-caption', 'NONE BEATEN YET: EVERY NEW KIND OF MUTANT YOU BEAT SHOWS UP HERE'));
       return;
     }
     fillMonsterRow(row, specimens);

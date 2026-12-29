@@ -1,7 +1,7 @@
 /**
  * Training: practise against creatures picked from the scrapbook.
  *
- * For each species the boy has met, the player can tick it for training and choose how many
+ * For each species the boy has beaten, the player can tick it for training and choose how many
  * to fight and at which difficulty (Easy / Normal / Hard). The picks are remembered between
  * visits. buildSession() turns them into one custom wave for Forest.WaveDirector.startCustom.
  * The player also picks the map: any world of the adventure (its look and rules) or a random one.

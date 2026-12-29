@@ -523,8 +523,7 @@
     // Anything appearing once the boss fight starts (the boss, sidekicks, split jellies, broodlings) stays on screen
     if (!isTraining && !revisit && level && level.boss && arenaState !== ArenaState.CLOSED) confineToArena(enemy);
     if (isTraining) return;
-    const { species, isNew } = Scrapbook.recordEncounter(enemy, level.name);
-    if (isNew && !revisit) announceNewSpecies(species);
+    Scrapbook.recordEncounter(enemy);
   }
 
   /** A new page in the scrapbook: a toast, and points for it. */
@@ -1498,7 +1497,7 @@
     } else if (arenaState === ArenaState.BOSS_DOWN) {
       // Minions still dropping in when the boss fell go up as soon as they can be hit
       enemies.forEach(enemy => {
-        if (enemy.isBossCompanion && enemy.isHittable) enemy.defeat();
+        if (enemy.isBossCompanion && enemy.isHittable) collapse(enemy);
       });
       // The bar stays up for whatever the boss split into: their health together, out of the boss's own
       const leftoverHp = enemies.reduce((total, enemy) => total + (enemy.isGone || enemy.isBossCompanion ? 0 : Math.max(0, enemy.hp)), 0);
@@ -1773,8 +1772,14 @@
     bossFallSpot = { x: enemy.x, y: enemy.centerY };
     // With their leader gone, the sidekicks blow up too
     enemies.forEach(other => {
-      if (other.isBossCompanion && other.isHittable) other.defeat();
+      if (other.isBossCompanion && other.isHittable) collapse(other);
     });
+  }
+
+  /** A sidekick goes up with its boss: the boy didn't beat it, so it earns no scrapbook page. */
+  function collapse(companion) {
+    companion.fellWithBoss = true;
+    companion.defeat();
   }
 
   /**
@@ -2487,6 +2492,7 @@
     if (enemy.isLevelMonster) levelMonstersDefeated++;
     // A "harm none" quest minds which creatures fall
     if (quests) quests.onEnemyDefeated(enemy);
+    if (enemy.fellWithBoss) return;
     const { species, isNew } = Scrapbook.recordDefeat(enemy, level.name);
     if (isNew) announceNewSpecies(species);
   }

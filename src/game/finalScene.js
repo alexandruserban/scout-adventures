@@ -562,11 +562,8 @@
     openPortal() {
       if (this.portalTime !== null) return;
       this.portalTime = 0;
-      // The birds and the music box break off
-      if (Forest.InterludeMusic) {
-        Forest.InterludeMusic.start('faction');
-        Forest.InterludeMusic.effect('portal');
-      }
+      // The meadow's music plays on, until the view pulls back
+      if (Forest.InterludeMusic) Forest.InterludeMusic.effect('portal');
     }
 
     tickLines(deltaSeconds) {
@@ -658,6 +655,11 @@
         const passes = moment => before < moment && this.after >= moment;
         const { InterludeMusic } = Forest;
         if (InterludeMusic) {
+          // Out of the sphere: the meadow's music fades into its minor twin, which plays on under THE END ?
+          if (passes(REVEAL_AT)) {
+            InterludeMusic.stop();
+            InterludeMusic.start('void');
+          }
           if (passes(APPLE_FALLS_AT + APPLE_FALL_SECONDS)) InterludeMusic.effect('apple');
           if (passes(FIRST_BITE_AT + BITE_SECONDS / 2)) InterludeMusic.effect('bite');
           if (passes(REVEAL_AT + REVEAL_SECONDS * 0.3)) InterludeMusic.effect('reveal');

@@ -5,6 +5,8 @@
  *  - 'table' (the lab): machine chimes: an electrical hum, metallic bell chimes ticking out a
  *    mechanical pattern through an echo, little computer blips and the odd servo whir.
  *  - 'meadow' (the final scene): warm major chords, a slow music-box tune and birds singing.
+ *  - 'void' (the view pulls back, THE END ?): the meadow's music box gone minor and mysterious, over
+ *    swelling strings and a slow heartbeat. High enough to be heard on a phone's speaker.
  * The scene's sound effects (the scan's charge, the straps snapping...) play here too.
  *
  * It has its own AudioContext: the game's (Forest.Synth) is frozen while a story page or interlude
@@ -325,6 +327,44 @@
   }
 
   // ==========================================
+  // THE END ? : the meadow's music box, seen from the Void
+  // ==========================================
+  /** Am, F, Dm, E as semitones from A4. */
+  const VOID_CHORDS = [[-24, -12, -9, -5], [-28, -16, -12, -9], [-19, -12, -7, -4], [-17, -10, -5, -1]];
+  const VOID_TUNE = [
+    [7, null, 12, null, 3, null, 7, null], [8, null, 7, null, 3, null, 0, null],
+    [5, null, 8, null, 12, null, 8, null], [11, null, 7, null, 2, null, -1, null]
+  ];
+
+  function startVoid() {
+    due = { chord: context.currentTime + 0.3 };
+    musicBus.chimes = makeEcho(musicBus, MEADOW_BEAT_SECONDS * 1.5, 0.45, 0.5);
+  }
+
+  function scheduleVoid(until) {
+    while (due.chord < until) {
+      const at = due.chord;
+      const seconds = MEADOW_BEAT_SECONDS * 8;
+      VOID_CHORDS[step % 4].forEach((semitones, index) => {
+        const chordNote = { wave: 'sawtooth', at, attack: 1.2, hold: seconds - 2.2, release: 2, destination: musicBus, filter: { frequency: 1100 } };
+        note({ ...chordNote, frequency: noteHz(semitones), volume: index === 0 ? 0.05 : 0.022 });
+        // A second, slightly detuned string beside it
+        note({ ...chordNote, frequency: noteHz(semitones) * 1.005, volume: index === 0 ? 0.03 : 0.016 });
+      });
+      VOID_TUNE[step % 4].forEach((semitones, beat) => {
+        const beatAt = at + beat * MEADOW_BEAT_SECONDS;
+        // The heartbeat: two soft thuds a bar
+        if (beat === 0 || beat === 4) note({ wave: 'sine', frequency: 120, endFrequency: 48, at: beatAt, attack: 0.008, release: 0.5, volume: 0.16, destination: musicBus });
+        if (semitones === null) return;
+        note({ wave: 'sine', frequency: noteHz(semitones), at: beatAt, attack: 0.008, release: 1.9, volume: 0.07, destination: musicBus.chimes });
+        note({ wave: 'sine', frequency: noteHz(semitones + 12), at: beatAt, attack: 0.004, release: 0.8, volume: 0.022, destination: musicBus.chimes });
+      });
+      step++;
+      due.chord += seconds;
+    }
+  }
+
+  // ==========================================
   // Running it
   // ==========================================
   function tick() {
@@ -343,14 +383,15 @@
     const until = context.currentTime + LOOKAHEAD_SECONDS;
     if (setting === 'table') scheduleLab(until);
     else if (setting === 'meadow') scheduleMeadow(until);
+    else if (setting === 'void') scheduleVoid(until);
     else scheduleFaction(until);
   }
 
-  /** Start the music for an interlude in this setting ('faction', 'table' or 'meadow'). */
+  /** Start the music for an interlude in this setting ('faction', 'table', 'meadow' or 'void'). */
   function start(which) {
     stop(true);
     if (!ensureContext()) return;
-    setting = which === 'table' || which === 'meadow' ? which : 'faction';
+    setting = ['table', 'meadow', 'void'].includes(which) ? which : 'faction';
     step = 0;
     held = [];
     musicBus = context.createGain();
@@ -366,6 +407,7 @@
     effectsBus.connect(context.destination);
     if (setting === 'table') startLab();
     else if (setting === 'meadow') startMeadow();
+    else if (setting === 'void') startVoid();
     else startFaction();
     tick();
     timer = setInterval(tick, TICK_MS);

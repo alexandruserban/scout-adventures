@@ -1056,7 +1056,7 @@ The last portal opens on what Scott takes for a planet much like the old Earth. 
 >
 > Somewhere behind me, twenty-two impossible worlds sit stitched together like a glowing quilt across The Void—linked now, trading air and music and stories instead of starving alone in the dark. Even the weird ones. *Especially* the weird ones.
 >
-> As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody on Earth will ever believe.
+> As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody here on Earth would believe.
 >
 > Right after I find out what an apple tastes like.
 
@@ -1064,7 +1064,7 @@ The last portal opens on what Scott takes for a planet much like the old Earth. 
 
 > **Scott** *(savoring)*: Sweet. Crunchy. A little sour. So that's an apple.
 >
-> *[The birds go quiet and the light turns red: a **red portal** opens in front of him]*
+> *[The birds fly off and the light turns red: a **red portal** opens in front of him]*
 >
 > **Scott** *(confused)*: A portal? But I didn't hit anything with my sword...
 >
@@ -1077,5 +1077,7 @@ The last portal opens on what Scott takes for a planet much like the old Earth. 
 > **Scott** *(sighing)*: ...Oh, great Bob.
 
 *(He gets up, the apple in one hand and his sword in the other, and takes one step towards it. The view pulls back until glass closes round the sky: his planet is a sphere floating in the Void, among the domes he linked, with a small red light blinking inside. THE END, and a moment later a "?". Whether he goes in is never shown.)*
+
+**Music:** the warm music-box tune of the opening plays on through the portal and his last lines. When the view pulls back it fades into the same music box in minor, with swelling strings and a slow heartbeat, which plays on under THE END ? until the scene is left.
 
 (These lines are Level 22's "Final scene" box in the level editor.)

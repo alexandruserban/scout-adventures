@@ -1,5 +1,5 @@
 /**
- * The "Scrapbook" modal: a page for every species, filled in once the boy has met one.
+ * The "Scrapbook" modal: a page for every species, filled in once the boy has beaten one.
  * The game is paused while it's open.
  *
  * Every discovered page can also be ticked for training, with how many to fight and at which
@@ -67,7 +67,7 @@
     page.appendChild(createElement('div', 'scrap-latin', species.latin));
     page.appendChild(createElement('div', 'scrap-common', species.common));
     page.appendChild(createElement('div', 'scrap-stats',
-      `SEEN ${entry.seen} · DEFEATED ${entry.defeated}<br>FIRST SEEN: ${typeof entry.firstWave === 'string' ? entry.firstWave : (entry.firstWave > 0 ? `WAVE ${entry.firstWave}` : 'THE MUSHROOM PATCH')}`, true));
+      `SEEN ${entry.seen} · DEFEATED ${entry.defeated}<br>FIRST BEATEN: ${typeof entry.firstWave === 'string' ? entry.firstWave : (entry.firstWave > 0 ? `WAVE ${entry.firstWave}` : 'THE MUSHROOM PATCH')}`, true));
     page.appendChild(createElement('div', 'scrap-note', species.note));
 
     if (entry.specimen) {
@@ -204,7 +204,7 @@
     const page = createElement('div', 'scrap-card undiscovered');
     page.appendChild(createElement('div', 'scrap-portrait', '?'));
     page.appendChild(createElement('div', 'scrap-latin', '???'));
-    page.appendChild(createElement('div', 'scrap-common', 'Not yet discovered'));
+    page.appendChild(createElement('div', 'scrap-common', 'Not yet beaten'));
     return page;
   }
 

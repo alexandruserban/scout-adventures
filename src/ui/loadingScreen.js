@@ -35,7 +35,7 @@
     'Press jump again in mid-air for a double jump.',
     'Attack while falling to slam down on the creatures below.',
     'Every coin is worth 20 points once the boss is beaten.',
-    'Beat a mutant to add its species to your scrapbook, and earn points.',
+    'Beat a monster to add its species to your scrapbook, and earn points.',
     'Every boss has three stages, and every stage brings more minions!',
     'Every boss arena has small ledges: get up high to dodge its attacks!',
     'Every boss has its own special power. Watch for the blinking warning!',

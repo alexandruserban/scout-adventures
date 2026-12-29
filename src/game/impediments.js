@@ -34,7 +34,7 @@
     underwater: { label: 'Underwater + air bubbles', settings: { seconds: [30, 5, 'seconds of air in a full tank'], bubble: [10, 1, 'seconds of air per bubble'], every: [4, 0.5, 'seconds between bubbles'] } },
     airTimer: { label: 'Air runs out', settings: { seconds: [300, 10, 'seconds of air'], heartEvery: [60, 5, 'then a heart lost every N seconds'] } },
     hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'] } },
-    glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'] } },
+    glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'], high: [0.45, 0.05, 'share of them that drop him from high up, where there is room (0 to 1)'], buried: [0.3, 0.05, 'share of them that leave him stuck in the ground (0 to 1)'] } },
     resonance: { label: 'Shattering ledges on the beat (tick "shatter")', settings: { period: [4, 0.1, 'seconds per beat'] } },
     reversed: { label: 'Reversed controls now and then', settings: { interval: [18, 1, 'seconds between'], seconds: [5, 0.5, 'seconds reversed'] } },
     thieves: { label: 'Thieving robot birds', settings: { interval: [14, 1, 'seconds between thieves'] } },
@@ -42,7 +42,7 @@
     silentFilm: { label: 'Silent film (no sound, flicker)', settings: { interval: [6, 0.5, 'seconds between flickers'] } },
     spatula: { label: 'Giant spatula sweeps', settings: { interval: [12, 1, 'seconds between sweeps'] } },
     caramel: { label: 'Sticky floors (tick "sticky" on ground)', settings: {} },
-    bassDrop: { label: 'Bass drops knock you back', settings: { interval: [8, 0.5, 'seconds between drops'] } },
+    bassDrop: { label: 'Bass drops throw you back or forward', settings: { interval: [8, 0.5, 'seconds between drops'] } },
     quakes: { label: 'Earthquakes (the hammer robot pounds the ground)', settings: { interval: [12, 0.5, 'seconds between hammer blows'], stumble: [0.8, 0.1, 'seconds he staggers when on his feet'] } },
     calm: { label: 'Just no world hazard (any impediment turns off its own wind / bombs)', settings: {} }
   };
@@ -101,6 +101,39 @@
     return canvas;
   }
 
+  /** A time skip that goes wrong lets him out this high above the ground... */
+  const SKIP_DROP_HEIGHT = 8;
+  /** ...but never this close to a gate, which he could sail over from up there. */
+  const SKIP_GATE_DISTANCE = 22;
+
+  /** Or it leaves him stuck in the ground, for this many blows of the sword. */
+  const SKIP_BURIED_HITS = 3;
+  /** Not where a trap, a gate or the edge of a pit is this close, as he can't get away. */
+  const BURIED_CLEARANCE = 2.5;
+  const BURIED_EDGE = 0.9;
+
+  /** The loose earth heaped up round him when he's stuck in the ground. */
+  function makeMoundCanvas() {
+    const rows = [
+      '......dd............dd......',
+      '...ddllldd..dd...ddlllddd...',
+      '.ddllmmmlldddlddddlmmmmllldd',
+      'dlmmmdmmmmmllmmmmmmmdmmmmmld',
+      'dmmkmmmmdmmmmmmdmmmmmmkmmmmd'
+    ];
+    const colors = { d: '#5a3a22', l: '#9a6a42', m: '#7a5232', k: '#2a1a0e' };
+    const canvas = document.createElement('canvas');
+    canvas.width = rows[0].length;
+    canvas.height = rows.length;
+    const context = canvas.getContext('2d');
+    rows.forEach((row, y) => [...row].forEach((key, x) => {
+      if (!colors[key]) return;
+      context.fillStyle = colors[key];
+      context.fillRect(x, y, 1, 1);
+    }));
+    return canvas;
+  }
+
   /** How far a lamp and a brazier light up a dark dome (world units). */
   const LAMP_LIGHT = 3;
   const BRAZIER_LIGHT = 5;
@@ -140,6 +173,8 @@
      * @param {function(string, number, number, string=)} c.say floating text
      * @param {function(number, number)} c.shake shake the screen (magnitude, seconds)
      * @param {function(): boolean} [c.isBoySafe] he's where no monster attacks (see Natives.havenOf)
+     * @param {function(number, number): boolean} [c.isMonsterNear] is a monster close to this spot?
+     * @param {function(number, number): number} [c.depthShiftAt] see LevelScenery
      * @param {function(number)} c.spawnGhost a clone of the boy drops in near x
      * @param {function(): (string|null)} c.steal a robot bird takes something; returns what (or null)
      * @param {function(string)} c.giveBack and he gets it back
@@ -317,6 +352,8 @@
           break;
         case 'glitch':
         case 'resonance':
+          this.dropMesh(s.mound);
+          s.mound = null;
           this.c.world.terrain.setFlicker(null);
           break;
         case 'silentFilm':
@@ -824,24 +861,76 @@
       document.body.style.setProperty('--wobble-phase', String(Math.sin(this.time * 1.3) * entry.strength));
     }
 
-    /** Every now and then he's snapped back to where he was a couple of seconds ago. */
+    /** Is there still something to stand on at this spot (its ledge may have blinked out or moved on)? */
+    isFirm({ x, y }) {
+      const below = this.c.world.terrain.surfaceBelow(x, y + 0.1, 0.1);
+      return Boolean(below) && Math.abs(below.top - y) < 0.3;
+    }
+
+    /** Can he drop onto this spot from high up: open air above solid ground, no gate near? */
+    canDropOnto({ x, y }) {
+      const below = this.c.world.terrain.surfaceBelow(x, y + SKIP_DROP_HEIGHT, 0.4);
+      return Boolean(below) && Boolean(below.isGround) && Math.abs(below.top - y) < 0.3
+        && !(this.level.doors || []).some(door => Math.abs(door.x - x) < SKIP_GATE_DISTANCE);
+    }
+
+    /** Can he be left stuck in the ground here: solid earth, and nothing about that would hurt him? */
+    canBuryAt({ x, y }) {
+      const below = this.c.world.terrain.surfaceBelow(x, y + 0.1, 0.1);
+      if (!below || !below.isGround || below.isSticky) return false;
+      if (x - below.left < BURIED_EDGE || below.right - x < BURIED_EDGE) return false;
+      const isClear = ({ x: left, width = 0 }) => x < left - BURIED_CLEARANCE || x > left + width + BURIED_CLEARANCE;
+      const { traps = [], specialTraps = [], doors = [] } = this.level;
+      return [...traps, ...specialTraps, ...doors].every(isClear) && !(this.c.isMonsterNear && this.c.isMonsterNear(x, y));
+    }
+
+    /** The heap of earth round him while he's stuck in it, smaller with every blow. */
+    updateMound(player) {
+      const s = this.state;
+      if (!player.isBuried) {
+        this.dropMesh(s.mound);
+        s.mound = null;
+        return;
+      }
+      if (!s.mound) s.mound = this.addCanvasMesh(makeMoundCanvas(), 1.1, 0.31);
+      const size = 0.55 + 0.45 * (player.buriedHits / player.buriedMaxHits);
+      s.mound.scale.set(size, size, 1);
+      s.mound.position.set(player.x, player.y + (5 * PIXEL_SCALE * 1.1 * size) / 2 - 0.04, 0.31);
+    }
+
+    /**
+     * Every now and then he's snapped back to where he stood a couple of seconds ago. Sometimes the
+     * rift gets the height wrong: he drops onto that spot from way up, or is stuck in the ground
+     * there until he digs himself out with the sword.
+     */
     update_glitch(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
-      if (!entry.skip || !active || inArena) return;
+      this.updateMound(player);
+      if (!entry.skip || !active || inArena || player.isBuried) return;
       s.trail.push({ time: this.time, x: player.x, y: player.y, grounded: player.isGrounded });
       while (s.trail.length && s.trail[0].time < this.time - 3) s.trail.shift();
       s.skipTimer -= deltaSeconds;
       if (s.skipTimer > 0) return;
+      const spots = s.trail.filter(point => point.grounded && this.time - point.time >= 2 && this.isFirm(point));
+      if (!spots.length) return; // nowhere firm to put him just now: as soon as there is
       s.skipTimer = entry.skip * randomBetween(0.8, 1.2);
-      const back = s.trail.find(point => point.grounded && this.time - point.time >= 2 && this.time - point.time <= 3);
-      if (!back) return;
+      const chance = Math.random();
+      const highSpot = chance < entry.high ? spots.find(point => this.canDropOnto(point)) : null;
+      const isBurying = chance >= entry.high && chance < entry.high + entry.buried;
+      const earthSpot = isBurying ? spots.find(point => this.canBuryAt(point)) : null;
+      const back = highSpot || earthSpot || spots[0];
       this.c.particles.burst(player.x, player.y + 0.7, 16, '#b38bff', 1.3, 0.5);
       player.x = back.x;
       player.y = back.y;
       player.velocityX = 0;
       player.velocityY = 0;
+      if (highSpot) {
+        player.y += SKIP_DROP_HEIGHT;
+        player.dropFromAir();
+      }
+      if (earthSpot) player.bury(SKIP_BURIED_HITS, this.c.depthShiftAt ? this.c.depthShiftAt(back.x, back.y) : 0);
       this.c.particles.burst(player.x, player.y + 0.7, 16, '#6af0ff', 1.3, 0.5);
-      this.c.say('...WAIT, AGAIN?', player.x, player.y + 2.2, '#b38bff');
+      this.c.say(highSpot ? 'WHY AM I UP HERE?!' : earthSpot ? 'STUCK! DIG WITH THE SWORD!' : '...WAIT, AGAIN?', player.x, player.y + 2.2, '#b38bff');
       document.body.classList.remove('time-skip');
       void document.body.offsetWidth;
       document.body.classList.add('time-skip');
@@ -1112,7 +1201,10 @@
       }
     }
 
-    /** The bass drops: a shockwave throws him backwards (unless he's in the air). */
+    /**
+     * The bass drops: a shockwave throws him backwards or forwards, he can't tell which (unless he's
+     * in the air). Never forwards into a pit: backwards then.
+     */
     update_bassDrop(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
       if (!active || inArena) return;
@@ -1126,7 +1218,13 @@
       s.bassWarned = false;
       this.c.effects.spawnRing({ color: '#ff7ad9', x: player.x, y: player.y + 0.4, fromScale: 0.5, toScale: 9, lifetime: 0.5 });
       Sfx.slamImpact();
-      if (player.isGrounded) this.shove = -player.facing * 9;
+      if (!player.isGrounded) return;
+      const speed = 9;
+      const reach = speed / -Math.log(0.08) + 0.3; // (as far as a shove of this speed carries him)
+      const isSafeAhead = [0.25, 0.5, 0.75, 1].every(share => Number.isFinite(
+        this.c.world.terrain.floorBelow(player.x + player.facing * reach * share, player.y + 0.3)));
+      const isForward = isSafeAhead && Math.random() < 0.5;
+      this.shove = (isForward ? 1 : -1) * player.facing * speed;
     }
 
     // ==========================================

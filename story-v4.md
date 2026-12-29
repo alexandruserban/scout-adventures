@@ -719,7 +719,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Impediment: glitching platforms and time skips**
 - Some platforms **flicker in and out**.
-- Every so often Scott is **snapped back** to where he was **2–3 seconds ago**. The picture looks like a tape being rewound (violet, with torn bands), unlike the Neon City's drifting colors and the Pixie Queen's sweep of rainbow light.
+- Every so often Scott is **snapped back** to where he was **2–3 seconds ago** (only to ground that is still there). Sometimes the rift gets the height wrong: it drops him from **way above the ground** ("WHY AM I UP HERE?!", never near the puzzle gate), or leaves him **stuck in the ground** up to his chest until three blows of the sword dig him out (never beside a trap, a pit's edge or a monster). The picture looks like a tape being rewound (violet, with torn bands), unlike the Neon City's drifting colors and the Pixie Queen's sweep of rainbow light.
 
 **End text**
 > So *that's* what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.
@@ -1041,7 +1041,7 @@ Each of these worlds still has its own people in the game (their look, names and
 
 **Impediment: rhythm stage and bass drops**
 - **Platforms move to the beat** of the music.
-- Periodic **bass drops** send out shockwaves that knock Scott backward.
+- Periodic **bass drops** send out shockwaves that throw Scott backward or forward, at random (never forward into a pit). In the air he's safe.
 
 **Events**
 - **The Tentacle King of Rock is defeated, and the final portal opens:**

@@ -27,6 +27,11 @@
   const SPRITE_SCALE = 0.85;
   const UNITS_PER_PIXEL = PIXEL_SCALE * SPRITE_SCALE;
   const MESH_Z = 0.3;
+  /** Sunk into the ground (see bury): just behind the ground's front, with this share of his height under it. */
+  const BURIED_Z = 0.09;
+  const BURIED_SHARE = 0.62;
+  const BURIED_RISE_SPEED = 3;
+  const DIRT_COLORS = ['#7a5232', '#9a6a42', '#5a3a22', '#2a1a0e'];
 
   // --- Health ---
   /** Default hearts; the difficulty level normally decides (see reset). */
@@ -206,6 +211,10 @@
       /** What he's standing on (so a moving platform can carry him). */
       this.groundSurface = null;
       this.coyoteSeconds = 0;
+      /** Sunk into the ground: sword blows still needed to dig himself out, and how deep he's shown. */
+      this.buriedHits = 0;
+      this.buriedMaxHits = 0;
+      this.buriedDepth = 0;
       /** Last spot safely on solid ground, where he comes back after falling in a pit. */
       this.safeX = x;
       this.safeY = GROUND_Y;
@@ -267,6 +276,11 @@
       return this.state === PlayerState.ATTACK || this.state === PlayerState.AIR_ATTACK;
     }
 
+    /** Stuck in the ground up to his chest: he can turn round and swing the sword, nothing else. */
+    get isBuried() {
+      return this.buriedHits > 0 && !this.isDefeated;
+    }
+
     get isAboveGround() {
       return this.y > GROUND_Y;
     }
@@ -278,6 +292,13 @@
       if (this.isIncapacitated) {
         // Remember it, so a jump pressed as he recovers from a hit still happens
         this.jumpBufferSeconds = JUMP_BUFFER_SECONDS;
+        return;
+      }
+
+      if (this.isBuried) {
+        this.particles.burst(this.x, this.y + 0.1, 6, DIRT_COLORS[0], 0.6, 0.4);
+        this.setSquash(0.92, 1.08);
+        if (this.events.onStuckInPlace) this.events.onStuckInPlace();
         return;
       }
 
@@ -510,6 +531,7 @@
 
       this.x = clamp(this.x, this.minX, this.maxX);
       this.stopAtWalls(xAtStart);
+      this.updateBuried(deltaSeconds, xAtStart);
       this.relaxSquash(deltaSeconds);
       this.syncMeshes();
     }
@@ -630,6 +652,59 @@
         this.state = PlayerState.FALL;
         this.showFrame(this.sprites.fall);
       }
+    }
+
+    /** Put somewhere in mid-air (a time skip): he falls from there, with one jump left to steer his landing. */
+    dropFromAir() {
+      this.isGrounded = false;
+      this.coyoteSeconds = 0;
+      this.jumpsRemaining = MAX_JUMPS - 1;
+      this.bodyMesh.rotation.z = 0;
+      if (this.isIncapacitated) return;
+      this.enterState(PlayerState.FALL);
+      this.showFrame(this.sprites.fall);
+    }
+
+    /** Put into the ground (a time skip): `hits` blows of the sword on the earth get him out. `depthShift`: how far back the ground is drawn. */
+    bury(hits, depthShift = 0) {
+      if (this.isDefeated) return;
+      this.buriedHits = hits;
+      this.buriedMaxHits = hits;
+      this.buriedZ = BURIED_Z + depthShift;
+      this.buriedDepth = this.height * BURIED_SHARE;
+      this.isGrounded = true;
+      this.jumpBufferSeconds = 0;
+      this.enterState(PlayerState.IDLE);
+      this.showFrame(this.sprites.idle[0]);
+      this.sprayDirt(14, 1);
+    }
+
+    /** A blow of the sword on the earth he's stuck in: up he comes a little, and out with the last one. */
+    digOut() {
+      this.buriedHits--;
+      this.sprayDirt(this.buriedHits > 0 ? 12 : 24, this.buriedHits > 0 ? 0.9 : 1.25);
+      if (this.buriedHits > 0) return;
+      this.buriedDepth = 0;
+      this.setSquash(0.82, 1.2);
+      Sfx.crateBreak();
+    }
+
+    sprayDirt(count, power) {
+      this.particles.burst(this.x, this.y + 0.15, 8, DIRT_COLORS[0], 1.1, 0.45);
+      if (this.effects && this.effects.spray) this.effects.spray(this.x, this.y + 0.2, { count, colors: DIRT_COLORS, power, spreadX: 1 });
+    }
+
+    /** He stays where he's stuck, and rises to the depth the earth left still holds him at. */
+    updateBuried(deltaSeconds, x) {
+      if (this.isDefeated) this.buriedHits = 0;
+      if (!this.isBuried) {
+        this.buriedDepth = 0;
+        return;
+      }
+      this.x = x;
+      this.velocityX = 0;
+      const depth = this.height * BURIED_SHARE * (this.buriedHits / this.buriedMaxHits);
+      this.buriedDepth = Math.max(depth, this.buriedDepth - BURIED_RISE_SPEED * deltaSeconds);
     }
 
     /** Standing on a ferry or lift: move along with it. */
@@ -923,6 +998,7 @@
       this.particles.burst(tipX, tipY, 6, GRASS_DUST, 1.0, 0.35); // grass
       this.effects.spawnRing({ color: '#ffeaa7', x: tipX, y: tipY + 0.1, fromScale: 0.2, toScale: 1.4, lifetime: 0.2 });
 
+      if (this.isBuried) this.digOut();
       this.events.onSlamLanded(this.getSlamHitArea());
     }
 
@@ -1027,13 +1103,15 @@
       this.slamMesh.visible = isAttacking && !this.isInPortal;
 
       this.bodyMesh.scale.set(this.facing * this.scaleX, this.scaleY, 1);
-      this.bodyMesh.position.set(this.x, this.y + (this.height * this.scaleY) / 2, MESH_Z);
+      const footY = this.y - this.buriedDepth;
+      const z = this.isBuried ? this.buriedZ : MESH_Z;
+      this.bodyMesh.position.set(this.x, footY + (this.height * this.scaleY) / 2, z);
 
       this.slamMesh.scale.set(this.facing, 1, 1);
       this.slamMesh.position.set(
         this.x + this.slamMeshOffset.x * this.facing,
-        this.y + this.height / 2 + this.slamMeshOffset.y,
-        MESH_Z
+        footY + this.height / 2 + this.slamMeshOffset.y,
+        z
       );
       this.slamMesh.material.opacity = this.bodyMesh.material.opacity;
     }

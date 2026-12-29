@@ -257,7 +257,7 @@
       attack: () => {
         if (isPaused) return;
         // A swing right next to a native talks to them instead (see Forest.Natives)
-        if (natives && natives.handleSwing(player, isMonsterNear(player.x, player.y))) return;
+        if (natives && !player.isBuried && natives.handleSwing(player, isMonsterNear(player.x, player.y))) return;
         // With a cold he may sneeze instead (see Forest.HeroLook)
         if (heroLook.trySneeze(player)) return;
         player.startAttack();
@@ -678,7 +678,7 @@
       scene: stage.scene, camera: stage.camera, canvas: stage.renderer.domElement,
       world, particles, effects, player,
       say: (text, x, y, color) => floatingText.spawn(text, x, y, color),
-      isBoySafe,
+      isBoySafe, isMonsterNear, depthShiftAt: (x, top) => scenery.depthShiftAt(x, top),
       spawnGhost, steal: stealFromBoy, giveBack: giveBackToBoy,
       shake: (magnitude, seconds) => cameraController.shake(magnitude, seconds)
     });

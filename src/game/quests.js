@@ -414,18 +414,20 @@
           && Math.abs(item.y - area.centerY) < area.halfHeight + (item.sprite.height * PIXEL_SCALE * item.scale) / 2;
         if (!overlaps) return;
         hits++;
-        this.strike(item);
+        this.strike(item, true);
       });
       return hits;
     }
 
     /** A quest item struck (or, for one marked `touch`, touched) is done: it goes dark and stops bobbing. */
-    strike(item) {
+    strike(item, bySword = false) {
       item.taken = true;
       this.darken(item);
       this.particles.burst(item.x, item.y, 16, '#ffeaa7', 1.4, 0.5);
       this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
       Sfx.leverFlip();
+      // (One that's only touched isn't struck by the sword)
+      if (bySword) Sfx.swordClang(0.35);
       this.count();
     }
 

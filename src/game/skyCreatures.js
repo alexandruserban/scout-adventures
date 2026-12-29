@@ -306,7 +306,7 @@
       if (damage <= 0) {
         this.setSquash(1.04, 0.96);
         this.particles.burst(this.x, this.centerY, 6, '#d8e4ff', 1.0, 0.25);
-        Sfx.creatureLand();
+        Sfx.swordClang();
         return;
       }
       if (wasStunned) damage *= 2;
@@ -316,11 +316,11 @@
       this.particles.burst(this.x, this.centerY, 10, this.colors.main, 1.4, 0.5);
       this.particles.burst(this.x, this.centerY, 6, this.colors.accent, 1.1, 0.4);
 
+      Sfx.creatureHit();
       if (this.hp <= 0) {
         this.defeat();
         return;
       }
-      Sfx.creatureHit();
       // Bosses have super armour: they flinch but are never knocked back or stunned
       if (this.isBoss) {
         this.setSquash(1.08, 0.92);

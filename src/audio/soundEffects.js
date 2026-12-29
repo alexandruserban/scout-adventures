@@ -1,6 +1,26 @@
-/** Retro 8-bit sound effects, generated procedurally (no audio files needed). */
+/**
+ * Retro 8-bit sound effects, generated procedurally, and the sword's recorded ones (Forest.SwordClips;
+ * should they not be ready, the 8-bit version is heard instead).
+ */
 (function (Forest) {
   const synth = Forest.Synth;
+
+  /** The sword's recordings, by kind: swing, hit (a monster), ground, clang (metal). */
+  const swordClips = Object.fromEntries(Object.entries(Forest.SwordClips || {})
+    .map(([kind, files]) => [kind, { takes: files.map(file => synth.loadClip(file)), last: -1 }]));
+  /** Each blow is a touch higher or lower than recorded. */
+  const PITCH_SPREAD = 0.06;
+
+  /** Play one of the recordings of this kind, never the same twice in a row. @returns {boolean} false: none ready */
+  function playSword(kind, volume) {
+    const clips = swordClips[kind];
+    if (!clips) return false;
+    const { takes, last } = clips;
+    let index = Math.floor(Math.random() * takes.length);
+    if (index === last) index = (index + 1) % takes.length;
+    clips.last = index;
+    return synth.playClip(takes[index], { volume, rate: 1 + (Math.random() * 2 - 1) * PITCH_SPREAD });
+  }
 
   Forest.SoundEffects = {
     jump() {
@@ -15,6 +35,7 @@
 
     /** Heavy two-handed sword swoosh with a metallic ring. */
     swordSwing() {
+      if (playSword('swing', 0.4)) return;
       synth.playNoise({
         duration: 0.14, filterType: 'bandpass', filterFrequency: 1800, endFilterFrequency: 250,
         resonance: 2.5, volume: 0.24, endVolume: 0.01
@@ -22,7 +43,19 @@
       synth.playTone({ wave: 'triangle', frequency: 880, endFrequency: 320, duration: 0.12, volume: 0.08, endVolume: 0.001 });
     },
 
-    /** Sword slamming into the ground: low thump plus dirt crunch. */
+    /** The blade coming down on the ground after a swing. */
+    swordGround() {
+      if (!playSword('ground', 0.4)) this.slamImpact();
+    },
+
+    /** The blade on metal: armour, a shield, a lever, a machine. */
+    swordClang(volume = 0.5) {
+      if (playSword('clang', volume)) return;
+      synth.playTone({ wave: 'triangle', frequency: 1320, endFrequency: 990, duration: 0.18, volume: 0.14, endVolume: 0.005 });
+      synth.playTone({ wave: 'square', frequency: 660, endFrequency: 440, duration: 0.12, volume: 0.06 });
+    },
+
+    /** Something heavy slamming into the ground: low thump plus dirt crunch. */
     slamImpact() {
       synth.playTone({
         wave: 'sine', frequency: 140, endFrequency: 40, sweepDuration: 0.18,
@@ -31,9 +64,9 @@
       synth.playNoise({ duration: 0.12, filterType: 'lowpass', filterFrequency: 1400, endFilterFrequency: 200, volume: 0.3 });
     },
 
-    /** Crunchy impact with a high squeak. */
+    /** The sword's blow, with the mushroom's own high squeak. */
     mushroomHit() {
-      synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 70, duration: 0.15, volume: 0.25 });
+      if (!playSword('hit', 0.6)) synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 70, duration: 0.15, volume: 0.25 });
       synth.playTone({ wave: 'sawtooth', frequency: 550, endFrequency: 280, duration: 0.1, volume: 0.08 });
     },
 
@@ -145,7 +178,9 @@
       synth.playNoise({ duration: 0.08, filterType: 'lowpass', filterFrequency: 900, volume: 0.12 });
     },
 
+    /** The sword lands on a monster. */
     creatureHit() {
+      if (playSword('hit', 0.6)) return;
       synth.playTone({ wave: 'square', frequency: 330, endFrequency: 110, duration: 0.1, volume: 0.13 });
       synth.playNoise({ duration: 0.06, filterType: 'highpass', filterFrequency: 2500, volume: 0.1 });
     },
@@ -227,8 +262,7 @@
 
     /** A sword bouncing off an energy shield. */
     shieldBlock() {
-      synth.playTone({ wave: 'triangle', frequency: 1320, endFrequency: 990, duration: 0.18, volume: 0.14, endVolume: 0.005 });
-      synth.playTone({ wave: 'square', frequency: 660, endFrequency: 440, duration: 0.12, volume: 0.06 });
+      this.swordClang();
     },
 
     shieldUp() {

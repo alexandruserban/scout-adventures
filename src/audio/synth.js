@@ -1,8 +1,12 @@
 /**
  * Tiny Web Audio synthesizer: one-shot tones and filtered noise bursts.
- * All game sounds are generated procedurally from these two building blocks.
+ * Nearly all game sounds are generated procedurally from these two building blocks; the sword's are
+ * short recordings (Forest.SwordClips), played with playClip.
  */
 (function (Forest) {
+  /** Anything quieter than this at the start of a recording is silence. */
+  const CLIP_SILENCE = 0.01;
+
   class Synth {
     constructor() {
       /** @type {AudioContext|null} created lazily: browsers only allow audio after a user gesture */
@@ -144,6 +148,52 @@
       filter.connect(gain);
       gain.connect(this.output);
       source.start(start);
+    }
+
+    /**
+     * Decode a short recording ahead of time (no need to wait for a tap).
+     * @param {string} base64 the sound file
+     * @returns {{buffer: AudioBuffer|null, start: number}} filled in once it's decoded
+     */
+    loadClip(base64) {
+      const clip = { buffer: null, start: 0 };
+      try {
+        const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+        const OfflineContextClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        new OfflineContextClass(1, 1, 44100).decodeAudioData(bytes.buffer, buffer => {
+          // Skip the silence the mp3 format puts in front: a blow must be heard at once
+          const samples = buffer.getChannelData(0);
+          const first = samples.findIndex(sample => Math.abs(sample) > CLIP_SILENCE);
+          clip.start = Math.max(0, first / buffer.sampleRate - 0.002);
+          clip.buffer = buffer;
+        }, () => {});
+      } catch (error) {
+        // Can't be decoded here: playClip says so, and the caller makes the sound itself
+      }
+      return clip;
+    }
+
+    /**
+     * Play a recording from loadClip.
+     * @param {object} clip
+     * @param {object} [options]
+     * @param {number} [options.volume]
+     * @param {number} [options.rate] speed and pitch (1: as recorded)
+     * @returns {boolean} false when it isn't ready
+     */
+    playClip(clip, { volume = 1, rate = 1 } = {}) {
+      if (!clip || !clip.buffer) return false;
+      if (this.muted) return true;
+      const ctx = this.resume();
+      const source = ctx.createBufferSource();
+      source.buffer = clip.buffer;
+      source.playbackRate.value = rate;
+      const gain = ctx.createGain();
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(this.output);
+      source.start(ctx.currentTime, clip.start);
+      return true;
     }
 
     createNoiseBuffer(seconds) {

@@ -917,7 +917,7 @@
       const tipX = this.x + this.facing * (frame.bladeTip.x - FRAME_SIZE / 2) * UNITS_PER_PIXEL;
       const tipY = Math.max(this.y + 0.05, this.y + (FRAME_SIZE - frame.bladeTip.y) * UNITS_PER_PIXEL);
 
-      Sfx.slamImpact();
+      Sfx.swordGround();
       this.cameraController.shake(0.07, 0.14);
       this.particles.burst(tipX, tipY, 10, '#8d6849', 1.3, 0.45); // dirt
       this.particles.burst(tipX, tipY, 6, GRASS_DUST, 1.0, 0.35); // grass

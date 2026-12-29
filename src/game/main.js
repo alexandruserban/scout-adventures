@@ -878,7 +878,8 @@
     if (Forest.HeroVoice) Forest.HeroVoice.setLevel(index + 1);
     if (!isRevisit) interludeWatched = false;
     if (!course) levelStart = { points, coins: coinsCollected, coinsOffered, maxHp };
-    if (!isRevisit) Forest.Stats.raise('furthestLevel', index + 1);
+    // (Trying a level out from the test picker or the editor isn't reaching it)
+    if (!isRevisit && !isTestLevel && !isCampaignTest) Forest.Stats.raise('furthestLevel', index + 1);
     levelCoins = 0;
     levelCoinsPicked = 0;
     levelMonstersDefeated = 0;
@@ -2806,10 +2807,9 @@
     const { startHearts } = Difficulty.current;
     // The chosen world's look and rules, with fresh random ledges every session
     const themes = Levels.themes;
-    const mapId = Training.mapId;
-    const theme = mapId === Training.RANDOM_MAP
-      ? themes[Math.floor(Math.random() * themes.length)]
-      : themes.find(entry => entry.id === mapId) || themes[0];
+    const reached = Training.reachedMaps;
+    const mapId = Training.mapId === Training.RANDOM_MAP ? reached[Math.floor(Math.random() * reached.length)] : Training.mapId;
+    const theme = themes.find(entry => entry.id === mapId) || themes[0];
     trainingTotal = session.total;
     loadBehindScreen({
       icon: '🎯',

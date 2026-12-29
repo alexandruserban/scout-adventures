@@ -46,7 +46,7 @@
     const found = Scrapbook.discoveredCount;
     const total = Scrapbook.totalSpecies;
     summary.innerHTML = `
-      <div>SPECIES FOUND: <b>${found} / ${total}</b></div>
+      <div>SPECIES COLLECTED: <b>${found} / ${total}</b></div>
       <div class="scrapbook-progress"><div style="width:${(found / total) * 100}%"></div></div>`;
     renderTrainingBar();
 
@@ -131,7 +131,7 @@
     trainingBar.innerHTML = '';
     trainingBar.appendChild(createElement('div', 'training-bar-text', speciesCount
       ? `🎯 TRAINING: <b>${creatureCount}</b> ${creatureCount === 1 ? 'CREATURE' : 'CREATURES'} FROM <b>${speciesCount}</b> SPECIES`
-      : '🎯 TRAINING: tick <b>☐ TRAIN</b> on any page you have found to practise against it.', true));
+      : '🎯 TRAINING: tick <b>☐ TRAIN</b> on any creature you have collected to practise against it.', true));
 
     trainingBar.appendChild(createMapPicker());
 
@@ -153,9 +153,11 @@
     trainingBar.appendChild(buttons);
   }
 
-  /** ◀ MAP ▶: steps through every world of the adventure, plus a random one. */
+  /** ◀ MAP ▶: steps through the worlds he has reached in the adventure, plus a random one of them. */
   function createMapPicker() {
-    const maps = [Training.RANDOM_MAP, ...Forest.Levels.themes.map(theme => theme.id)];
+    const reached = Training.reachedMaps;
+    // (Nothing to pick at random from a single world)
+    const maps = reached.length > 1 ? [Training.RANDOM_MAP, ...reached] : reached;
     const labelFor = id => {
       if (id === Training.RANDOM_MAP) return '🎲 RANDOM WORLD';
       const theme = Forest.Levels.themes.find(entry => entry.id === id);
@@ -168,9 +170,10 @@
     };
     const picker = createElement('div', 'training-map');
     picker.appendChild(createElement('span', 'training-map-title', 'MAP:'));
-    picker.appendChild(createButton('◀', 'pixel-btn small-btn train-step', () => step(-1), { title: 'Previous map' }));
+    const disabled = maps.length < 2;
+    picker.appendChild(createButton('◀', 'pixel-btn small-btn train-step', () => step(-1), { title: 'Previous map', disabled }));
     picker.appendChild(createElement('span', 'training-map-name', labelFor(Training.mapId)));
-    picker.appendChild(createButton('▶', 'pixel-btn small-btn train-step', () => step(1), { title: 'Next map' }));
+    picker.appendChild(createButton('▶', 'pixel-btn small-btn train-step', () => step(1), { title: 'Next map', disabled }));
     return picker;
   }
 

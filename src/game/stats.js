@@ -30,6 +30,9 @@
         Object.keys(EMPTY).forEach(key => {
           if (Number.isFinite(saved.stats[key]) && saved.stats[key] >= 0) stats[key] = saved.stats[key];
         });
+        // He can't have got further than the level after the ones he has cleared (playing a test
+        // level used to count as reaching it)
+        stats.furthestLevel = Math.min(stats.furthestLevel, stats.levelsCleared + 1);
         return stats;
       }
     } catch (error) {

@@ -63,7 +63,7 @@
       ['⚔', 'MONSTERS DEFEATED', number(stats.monstersDefeated)],
       ['🪙', 'COINS COLLECTED', number(stats.coinsCollected)],
       ['💔', 'GAME OVERS', number(stats.gameOvers)],
-      ['📖', 'SPECIES DISCOVERED', `${Scrapbook.discoveredCount} OF ${Scrapbook.totalSpecies}`],
+      ['📖', 'SPECIES COLLECTED', `${Scrapbook.discoveredCount} OF ${Scrapbook.totalSpecies}`],
       ...Object.keys(Difficulty.LEVELS).map(id => [DIFFICULTY_ICONS[id] || '', `HIGH SCORE (${Difficulty.LEVELS[id].label})`, number(bestPoints(id))])
     ];
     list.replaceChildren(...rows.map(([icon, label, value]) => {

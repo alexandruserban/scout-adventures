@@ -4,7 +4,8 @@
  * For each species the boy has beaten, the player can tick it for training and choose how many
  * to fight and at which difficulty (Easy / Normal / Hard). The picks are remembered between
  * visits. buildSession() turns them into one custom wave for Forest.WaveDirector.startCustom.
- * The player also picks the map: any world of the adventure (its look and rules) or a random one.
+ * The player also picks the map: a world he has reached in the adventure (its look and rules), or a
+ * random one of those.
  *
  * Training never changes the scrapbook's counts or the high scores.
  */
@@ -39,6 +40,24 @@
 
   function isKnownMap(id) {
     return id === RANDOM_MAP || Forest.Levels.themes.some(theme => theme.id === id);
+  }
+
+  /** The worlds of the adventure he has reached so far, in the adventure's order (always the first). */
+  function reachedMaps() {
+    const themeIds = Forest.Levels.themes.map(theme => theme.id);
+    const campaign = ((Forest.CampaignLevels && Forest.CampaignLevels.levels) || [])
+      .map(level => level && level.world)
+      .filter(id => themeIds.includes(id));
+    const order = campaign.length ? campaign : themeIds;
+    const furthest = Forest.Stats ? Forest.Stats.all.furthestLevel : 0;
+    return [...new Set(order.slice(0, Math.max(1, furthest)))];
+  }
+
+  /** The chosen map, or the first world when that one hasn't been reached. */
+  function currentMap() {
+    const reached = reachedMaps();
+    if (mapId === RANDOM_MAP && reached.length > 1) return RANDOM_MAP;
+    return reached.includes(mapId) ? mapId : reached[0];
   }
 
   function loadMap() {
@@ -159,13 +178,18 @@
     LEVEL_IDS,
     RANDOM_MAP,
 
-    /** The world training takes place in: an id of Forest.Levels.themes, or RANDOM_MAP. */
+    /** The world training takes place in: one of `reachedMaps`, or RANDOM_MAP. */
     get mapId() {
-      return mapId;
+      return currentMap();
+    },
+
+    /** Ids of the worlds he can train in: the ones he has reached in the adventure. */
+    get reachedMaps() {
+      return reachedMaps();
     },
 
     setMap(id) {
-      if (!isKnownMap(id)) return;
+      if (!isKnownMap(id) || (id !== RANDOM_MAP && !reachedMaps().includes(id))) return;
       mapId = id;
       save();
     },

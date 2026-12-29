@@ -2025,13 +2025,25 @@
       else delete lv.cutscene;
     }));
     // Which of its lines are recorded (a line whose words change is silent until it's recorded again)
-    const spokenLines = (lv.cutscene || []).filter(line => !line.trim().startsWith('['));
-    if (spokenLines.length) {
+    const addVoiceHint = script => {
+      const spokenLines = (script || []).filter(line => !line.trim().startsWith('['));
+      if (!spokenLines.length) return;
       const recorded = Object.keys(Forest.InterludeVoices || {});
       const silent = spokenLines.filter(line => !recorded.some(text => line.replace(/\*/g, '').trim().endsWith(`: ${text}`)));
       questPanel.append(hintElement(`🔊 ${spokenLines.length - silent.length} of ${spokenLines.length} lines have a voice.${silent.length ? ` Silent: ${silent.map(line => `"${line.slice(0, 40)}"`).join(', ')}` : ''}`));
-    }
+    };
+    addVoiceHint(lv.cutscene);
     questPanel.append(hintElement('"Name (manner): words" or "[what happens]". [..raises the sword..] scans it red; [swoosh] / [flash] flashes white; in the lab, [..the straps snap..] breaks him free.'));
+    // The final scene goes on after the last level's end text
+    if (state.index === state.levels.length - 1 || lv.finalLines) {
+      questPanel.append(panelLabel('Final scene, after his first bite of the apple (one line per row; last level only)'));
+      questPanel.append(linesBox(lv.finalLines, 6, 'e.g.\nScott: So that is an apple.\n[a red portal opens]\nScott: Oh, great Bob.', lines => {
+        if (lines.length) lv.finalLines = lines;
+        else delete lv.finalLines;
+      }));
+      addVoiceHint(lv.finalLines);
+      questPanel.append(hintElement('[..a portal opens..] tears the red portal open, and THE END gets its "?". Another [direction] is a silent moment.'));
+    }
     questPanel.append(field("dome's name sign", checkbox(lv.domeSign !== false, checked => {
       if (checked) delete lv.domeSign;
       else lv.domeSign = false;

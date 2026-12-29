@@ -395,7 +395,7 @@
     setTimeout(() => bus.disconnect(), (end - context.currentTime + 0.2) * 1000);
   }
 
-  /** The scene's sound effects: 'charge' (the scan), 'whoosh' (the flash), 'thump' (straining), 'snap' (straps), 'jump', 'apple' (it lands in the grass), 'bite', 'reveal' (the glass comes into view). */
+  /** The scene's sound effects: 'charge' (the scan), 'whoosh' (the flash), 'thump' (straining), 'snap' (straps), 'jump', 'apple' (it lands in the grass), 'bite', 'reveal' (the glass comes into view), 'portal' (a red portal tears open), 'question' (THE END... ?). */
   function effect(name) {
     if (!context || !effectsBus || isMuted()) return;
     const at = context.currentTime + 0.01;
@@ -420,6 +420,12 @@
     } else if (name === 'reveal') {
       note({ wave: 'sine', frequency: 74, endFrequency: 36, at, attack: 0.05, release: 4, volume: 0.3, destination: out });
       [15, 22, 27].forEach((semitones, index) => note({ wave: 'sine', frequency: noteHz(semitones), at: at + 0.5 + index * 0.35, attack: 0.01, release: 2.6, volume: 0.05, destination: out }));
+    } else if (name === 'portal') {
+      note({ wave: 'sawtooth', frequency: 48, endFrequency: 130, at, attack: 0.5, hold: 0.3, release: 2.4, volume: 0.16, destination: out, filter: { frequency: 700 } });
+      noise({ at, duration: 1.6, type: 'bandpass', frequency: 200, endFrequency: 1700, q: 0.8, volume: 0.22, destination: out });
+      note({ wave: 'sine', frequency: 80, endFrequency: 32, at: at + 0.75, attack: 0.01, release: 2.8, volume: 0.35, destination: out });
+    } else if (name === 'question') {
+      [-9, -3].forEach((semitones, index) => note({ wave: 'triangle', frequency: noteHz(semitones), at: at + index * 0.3, attack: 0.02, hold: 0.2, release: 2.2, volume: 0.1, destination: out }));
     } else if (name === 'bite') {
       noise({ at, duration: 0.09, type: 'bandpass', frequency: 1900, q: 0.9, volume: 0.4, destination: out });
       noise({ at: at + 0.07, duration: 0.14, type: 'bandpass', frequency: 1100, q: 1.2, volume: 0.25, destination: out });

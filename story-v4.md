@@ -1060,4 +1060,22 @@ The last portal opens on what Scott takes for a planet much like the old Earth. 
 >
 > Right after I find out what an apple tastes like.
 
-*(An apple drops into the grass beside him. He picks it up, looks at it, and takes a bite. The view pulls back until glass closes round the sky: his planet is a sphere floating in the Void, among the domes he linked. THE END.)*
+*(An apple drops into the grass beside him. He picks it up, looks at it, and takes a bite.)*
+
+> **Scott** *(savoring)*: Sweet. Crunchy. A little sour. So that's an apple.
+>
+> *[The birds go quiet and the light turns red: a **red portal** opens in front of him]*
+>
+> **Scott** *(confused)*: A portal? But I didn't hit anything with my sword...
+>
+> **Scott** *(uneasy)*: And why is it red?
+>
+> **Scott** *(thoughtful)*: I could stay. I have grass. I have a sky. I have a whole tree of these.
+>
+> *[The portal hums. He looks at the apple, then at the portal]*
+>
+> **Scott** *(sighing)*: ...Oh, great Bob.
+
+*(He gets up, the apple in one hand and his sword in the other, and takes one step towards it. The view pulls back until glass closes round the sky: his planet is a sphere floating in the Void, among the domes he linked, with a small red light blinking inside. THE END, and a moment later a "?". Whether he goes in is never shown.)*
+
+(These lines are Level 22's "Final scene" box in the level editor.)

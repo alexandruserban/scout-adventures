@@ -703,5 +703,6 @@
   }
 
   Cutscene.parseLine = parseLine;
+  Cutscene.LineVoice = LineVoice;
   Forest.Cutscene = Cutscene;
 })(window.Forest);

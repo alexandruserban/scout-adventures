@@ -5,9 +5,12 @@
  *
  * The last level's end text opens it (with its recording, if it has one: see Forest.StoryVoices), a
  * paragraph at a time. Then an apple drops off the tree beside him, he takes it and finally finds
- * out what an apple tastes like. Then the view pulls back, and back, until glass closes round the
+ * out what an apple tastes like. The level's `finalLines` follow (written as an interlude's script, see
+ * Forest.Cutscene.parseLine, and spoken if they're recorded): a direction with a portal in it, "[a red
+ * portal opens]", tears a red portal open in front of him. He thinks it over, gets up, apple in one
+ * hand and sword in the other, and takes one step towards it. Then the view pulls back, and back, until glass closes round the
  * picture: his planet is one more dome, a whole sphere, floating in the Void. He never notices.
- * THE END. A tap, click or key moves on; SKIP ends the scene.
+ * THE END, and with the portal still blinking in there, a "?". Nobody sees if he goes in. A tap, click or key moves on; SKIP ends the scene.
  */
 (function (Forest) {
   const WIDTH = 320;
@@ -25,6 +28,13 @@
   const BOY_X = 110;
   const TRUNK_X = 74;
   const APPLE_X = 125;
+  /** The red portal, on the hill in front of him. */
+  const PORTAL_X = 168;
+  const PORTAL_HALF_WIDTH = 11;
+  const PORTAL_HALF_HEIGHT = 19;
+  const PORTAL_OPEN_SECONDS = 1.6;
+  /** How far his one step takes him (pixels). */
+  const STEP_PIXELS = 9;
 
   // After the text (seconds)
   const APPLE_FALLS_AT = 0.8;
@@ -32,10 +42,20 @@
   const APPLE_TAKEN_AT = 2.6;
   const FIRST_BITE_AT = 4.4;
   const BITE_SECONDS = 0.7;
+  /** His last lines come here (everything else waits for them), then he gets up and takes a step. */
+  const LINES_AT = 6.4;
+  const STANDS_AT = 6.8;
+  const STEP_AT = 7.8;
+  const STEP_SECONDS = 0.9;
   /** The view pulls back out of the sphere. */
-  const REVEAL_AT = 8;
+  const REVEAL_AT = 9.4;
   const REVEAL_SECONDS = 8;
   const THE_END_AT = REVEAL_AT + REVEAL_SECONDS + 0.6;
+  /** With a portal waiting for him: THE END... ? */
+  const QUESTION_AT = THE_END_AT + 2.4;
+  /** What happens without words is on for this long; a spoken line is followed by a breath. */
+  const DIRECTION_SECONDS = 3;
+  const LINE_GAP_SECONDS = 0.7;
 
   /** The screen's canvas is this many times finer than the painted picture, so the sphere stays sharp far off. */
   const FINENESS = 2;
@@ -355,13 +375,14 @@
      * @param {object} options
      * @param {string[]} [options.story] the text that opens it, in paragraphs
      * @param {{src:string, words:Array<[number, number]>}} [options.voice] the text read aloud
+     * @param {string[]} [options.lines] what he says and what happens once he has his apple
      * @param {() => void} options.onDone
      */
     static play(options) {
       return new FinalScene(options);
     }
 
-    constructor({ story = [], voice = null, onDone = () => {} }) {
+    constructor({ story = [], voice = null, lines = [], onDone = () => {} }) {
       this.story = (story || []).filter(text => String(text || '').trim());
       this.onDone = onDone;
       this.time = 0;
@@ -370,6 +391,14 @@
       /** Seconds since the text was over (null while it's on). */
       this.after = null;
       this.random = Math.random;
+      const { Cutscene } = Forest;
+      this.lines = Cutscene ? (lines || []).map(Cutscene.parseLine).filter(Boolean) : [];
+      this.lineIndex = -1;
+      this.lineTime = 0;
+      this.quietTime = 0;
+      this.lineVoice = this.lines.length ? new Cutscene.LineVoice() : null;
+      /** Seconds since the red portal began to open (null: there's none). */
+      this.portalTime = null;
 
       this.backdrop = paintBackdrop();
       this.hill = paintHill();
@@ -393,7 +422,7 @@
       this.caption.className = 'final-caption';
       this.endTitle = document.createElement('div');
       this.endTitle.className = 'final-title';
-      this.endTitle.textContent = 'THE END';
+      this.endTitle.innerHTML = '<b>THE END<i>?</i></b>';
       this.skip = document.createElement('button');
       this.skip.className = 'cutscene-skip';
       this.skip.textContent = 'SKIP ▶▶';
@@ -502,10 +531,67 @@
       this.after = 0;
     }
 
-    /** A tap or key: the next paragraph, then the end, then out. */
+    // --- His last lines ---
+    get hasLinesLeft() {
+      return this.lineIndex < this.lines.length;
+    }
+
+    get lastMoment() {
+      return this.portalTime === null ? THE_END_AT : QUESTION_AT;
+    }
+
+    nextLine() {
+      this.lineIndex++;
+      this.lineTime = 0;
+      this.quietTime = 0;
+      this.lineVoice.quiet();
+      const line = this.lines[this.lineIndex];
+      const isSaid = Boolean(line) && line.kind === 'say';
+      this.caption.classList.toggle('show', isSaid);
+      if (!line) return;
+      if (isSaid) {
+        this.caption.textContent = line.text;
+        this.lineVoice.say(line);
+        this.wasSpoken = this.lineVoice.isSpeaking;
+      } else if (/portal\b.*\bopens?\b/i.test(line.text)) {
+        this.openPortal();
+      }
+      this.lineVoice.prepare(this.lines.slice(this.lineIndex + 1).find(later => later.kind === 'say'));
+    }
+
+    openPortal() {
+      if (this.portalTime !== null) return;
+      this.portalTime = 0;
+      // The birds and the music box break off
+      if (Forest.InterludeMusic) {
+        Forest.InterludeMusic.start('faction');
+        Forest.InterludeMusic.effect('portal');
+      }
+    }
+
+    tickLines(deltaSeconds) {
+      if (this.lineIndex < 0) {
+        this.nextLine();
+        return;
+      }
+      this.lineTime += deltaSeconds;
+      const line = this.lines[this.lineIndex];
+      if (line.kind !== 'say') {
+        if (this.lineTime >= DIRECTION_SECONDS) this.nextLine();
+        return;
+      }
+      if (this.lineVoice.isSpeaking) return;
+      this.quietTime += deltaSeconds;
+      // Heard: only a breath more. Silent (or cut short): the time it takes to read
+      const reading = Math.max(MIN_PARAGRAPH_SECONDS, line.text.length * SECONDS_PER_CHARACTER);
+      if (this.lineTime >= reading || (this.wasSpoken && this.lineTime > 1 && this.quietTime >= LINE_GAP_SECONDS)) this.nextLine();
+    }
+
+    /** A tap or key: the next paragraph or line, then the end, then out. */
     next() {
       if (this.after !== null) {
-        if (this.after >= THE_END_AT) this.finish();
+        if (this.after >= LINES_AT && this.hasLinesLeft) this.nextLine();
+        else if (this.after >= this.lastMoment) this.finish();
         else this.after = Math.max(this.after, this.nextMoment());
         return;
       }
@@ -520,7 +606,7 @@
 
     /** What a tap skips to while the apple falls and is eaten, and the view pulls back. */
     nextMoment() {
-      return [APPLE_FALLS_AT, APPLE_TAKEN_AT, FIRST_BITE_AT, REVEAL_AT, THE_END_AT].find(moment => moment > this.after);
+      return [APPLE_FALLS_AT, APPLE_TAKEN_AT, FIRST_BITE_AT, LINES_AT, REVEAL_AT, THE_END_AT, QUESTION_AT].find(moment => moment > this.after);
     }
 
     tickText(deltaSeconds) {
@@ -560,19 +646,25 @@
       }
       if (this.audio && this.audio.paused && !this.audio.ended && this.time > 0.5) this.playVoice();
       this.time += deltaSeconds;
+      if (this.portalTime !== null) this.portalTime += deltaSeconds;
       if (this.after === null) {
         this.tickText(deltaSeconds);
+      } else if (this.after >= LINES_AT && this.hasLinesLeft) {
+        this.tickLines(deltaSeconds);
       } else {
         const before = this.after;
         this.after += deltaSeconds;
+        if (this.hasLinesLeft) this.after = Math.min(this.after, LINES_AT);
         const passes = moment => before < moment && this.after >= moment;
         const { InterludeMusic } = Forest;
         if (InterludeMusic) {
           if (passes(APPLE_FALLS_AT + APPLE_FALL_SECONDS)) InterludeMusic.effect('apple');
           if (passes(FIRST_BITE_AT + BITE_SECONDS / 2)) InterludeMusic.effect('bite');
           if (passes(REVEAL_AT + REVEAL_SECONDS * 0.3)) InterludeMusic.effect('reveal');
+          if (this.portalTime !== null && passes(QUESTION_AT)) InterludeMusic.effect('question');
         }
         this.endTitle.classList.toggle('show', this.after >= THE_END_AT);
+        this.endTitle.classList.toggle('asks', this.portalTime !== null && this.after >= QUESTION_AT);
       }
       this.draw(deltaSeconds);
     }
@@ -592,6 +684,8 @@
       this.drawShade(context);
       context.drawImage(this.trunk, 0, 0);
       this.drawCrown(context);
+      this.drawRedLight(context);
+      this.drawPortal(context);
       this.drawBoy(context);
       this.drawFallingApple(context);
       this.drawLeaves(context, deltaSeconds);
@@ -640,6 +734,7 @@
       screen.drawImage(picture, 0, 0, 1, PAINT_HEIGHT, 0, top, left + 1, PAINT_HEIGHT * scale);
       screen.drawImage(picture, WIDTH - 1, 0, 1, PAINT_HEIGHT, left + WIDTH * scale - 1, top, left + 1, PAINT_HEIGHT * scale);
       screen.drawImage(picture, left, top, WIDTH * scale, PAINT_HEIGHT * scale);
+      this.drawPortalBlink(screen, left + PORTAL_X * scale, top + this.portalY * scale, leaving, scale);
       // The glass: darker and bluer towards its edge, with the light sliding over it
       const glass = screen.createRadialGradient(x, y, radius * 0.72, x, y, radius);
       glass.addColorStop(0, 'rgba(20, 40, 90, 0)');
@@ -730,10 +825,13 @@
     }
 
     drawBirds(context) {
+      // They're off the moment the portal opens
+      const fled = this.portalTime === null ? 0 : this.portalTime;
+      if (fled > 4) return;
       context.fillStyle = '#33516b';
       for (let n = 0; n < 5; n++) {
-        const x = Math.round(((this.time * 7 + n * 9 + 120) % (WIDTH + 60)) - 30);
-        const y = Math.round(SKY_EXTRA + 46 + Math.abs(n - 2) * 4 + Math.sin(this.time * 0.8 + n) * 2);
+        const x = Math.round(((this.time * 7 + n * 9 + 120) % (WIDTH + 60)) - 30 + fled * 40);
+        const y = Math.round(SKY_EXTRA + 46 + Math.abs(n - 2) * 4 + Math.sin(this.time * 0.8 + n) * 2 - fled * 30);
         const wing = Math.sin(this.time * 7 + n * 1.3) > 0 ? -1 : 1;
         context.fillRect(x, y, 1, 1);
         context.fillRect(x - 1, y + (wing < 0 ? -1 : 0), 1, 1);
@@ -765,7 +863,7 @@
     }
 
     drawBoy(context) {
-      const { sitting } = Forest.BoySprites;
+      const { sitting, facing } = Forest.BoySprites;
       const { after } = this;
       let frame = sitting.rest[Math.sin(this.time * 1.7) > 0.2 ? 1 : 0];
       if (after !== null && after >= APPLE_TAKEN_AT) {
@@ -774,7 +872,82 @@
         const biting = sinceBite >= 0 && sinceBite % 2.4 < BITE_SECONDS;
         frame = biting ? sitting.eating : sitting.holding;
       }
-      context.drawImage(frame, BOY_X - 12, hillTop(BOY_X) - 23);
+      let x = BOY_X;
+      if (this.portalTime !== null) {
+        // The apple is forgotten in his hand; when he has made up his mind (has he?) he gets up
+        frame = sitting.holding;
+        if (after > LINES_AT) frame = after < STANDS_AT ? facing.rising : facing.standing;
+        const step = (after - STEP_AT) / STEP_SECONDS;
+        if (step > 0) x += Math.round(STEP_PIXELS * Math.min(1, step));
+        if (step > 0 && step < 1) frame = facing.step[Math.floor(step * 4)];
+      }
+      context.drawImage(frame, x - 12, hillTop(x) - 23);
+    }
+
+    /** The portal's middle, in the painted picture. */
+    get portalY() {
+      return hillTop(PORTAL_X) - PORTAL_HALF_HEIGHT + 1;
+    }
+
+    /** How far open it is, 0..1. */
+    get portalOpen() {
+      return this.portalTime === null ? 0 : ease(this.portalTime / PORTAL_OPEN_SECONDS);
+    }
+
+    /** The whole land in red light, strongest round the portal; it eases off as the view pulls back. */
+    drawRedLight(context) {
+      const open = this.portalOpen;
+      if (!open) return;
+      const away = this.after === null ? 0 : ease((this.after - REVEAL_AT) / REVEAL_SECONDS);
+      const strength = open * (1 - 0.6 * away) * (0.92 + 0.08 * Math.sin(this.time * 5));
+      context.save();
+      context.globalCompositeOperation = 'multiply';
+      context.fillStyle = `rgba(210, 40, 50, ${0.62 * strength})`;
+      context.fillRect(0, 0, WIDTH, PAINT_HEIGHT);
+      context.globalCompositeOperation = 'lighter';
+      const glow = context.createRadialGradient(PORTAL_X, this.portalY, 6, PORTAL_X, this.portalY, 74);
+      glow.addColorStop(0, `rgba(255, 60, 50, ${0.6 * strength})`);
+      glow.addColorStop(1, 'rgba(255, 60, 50, 0)');
+      context.fillStyle = glow;
+      context.fillRect(PORTAL_X - 74, this.portalY - 74, 148, 148);
+      context.restore();
+    }
+
+    /** The red portal: a slit that tears open into a slow whirl with a burning rim. */
+    drawPortal(context) {
+      const open = this.portalOpen;
+      if (!open) return;
+      const halfHeight = PORTAL_HALF_HEIGHT * Math.min(1, open * 2);
+      const halfWidth = Math.max(1, PORTAL_HALF_WIDTH * open);
+      for (let dy = -Math.ceil(halfHeight); dy <= halfHeight; dy++) {
+        for (let dx = -Math.ceil(halfWidth); dx <= halfWidth; dx++) {
+          const distance = Math.hypot(dx / halfWidth, dy / halfHeight);
+          if (distance > 1) continue;
+          const whirl = Math.sin(Math.atan2(dy / halfHeight, dx / halfWidth) * 2 + distance * 8 - this.time * 3.5);
+          context.fillStyle = distance > 0.86 ? (whirl > 0 ? '#ffb09a' : '#ff5a44')
+            : whirl > 0.55 ? '#e0283a' : whirl > -0.1 ? '#9c1026' : distance < 0.35 ? '#1c0208' : '#560814';
+          context.fillRect(PORTAL_X + dx, Math.round(this.portalY) + dy, 1, 1);
+        }
+      }
+      // Sparks drifting up out of it
+      for (let n = 0; n < 9; n++) {
+        const life = (this.time * 0.45 + n * 0.37) % 1;
+        context.fillStyle = n % 2 ? '#ff8a6a' : '#ff3a3a';
+        if (life < open) context.fillRect(Math.round(PORTAL_X + Math.sin(n * 2.4 + life * 5) * (13 + n)), Math.round(this.portalY + 16 - life * 44), 1, 1);
+      }
+    }
+
+    /** From far off: a small red light, blinking inside the glass. */
+    drawPortalBlink(screen, x, y, leaving, scale) {
+      if (!this.portalOpen || leaving <= 0) return;
+      const radius = 34 * scale;
+      const blink = leaving * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(this.time * 3), 2));
+      const light = screen.createRadialGradient(x, y, 0, x, y, radius);
+      light.addColorStop(0, `rgba(255, 90, 70, ${blink})`);
+      light.addColorStop(0.3, `rgba(255, 30, 40, ${0.6 * blink})`);
+      light.addColorStop(1, 'rgba(255, 30, 40, 0)');
+      screen.fillStyle = light;
+      screen.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
 
     drawFallingApple(context) {
@@ -810,6 +983,7 @@
       this.done = true;
       document.removeEventListener('keydown', this.advance, true);
       this.stopVoice();
+      if (this.lineVoice) this.lineVoice.close();
       if (Forest.InterludeMusic) Forest.InterludeMusic.stop();
       if (Forest.Music && Forest.Music.setStoryShowing) Forest.Music.setStoryShowing(false);
       this.root.remove();

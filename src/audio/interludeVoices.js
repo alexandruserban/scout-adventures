@@ -26,6 +26,11 @@
     "Freezing steel under my spine. One dim lamp hangs right over me. I can't sit up—something thin and cold is whirring inches from my ribs, and green eyes are watching me from the dark.": "src/levels/level-15/interlude-01.mp3",
     "I am strapped to an alien medical table. Being probed.": "src/levels/level-15/interlude-02.mp3",
     "Then it hits me. The domes, the Void... none of it was a prophecy. It's an experiment, and I'm the lab rat. Not for long.": "src/levels/level-15/interlude-03.mp3",
-    "Whoever you are, prepare to get whacked!": "src/levels/level-15/interlude-04.mp3"
+    "Whoever you are, prepare to get whacked!": "src/levels/level-15/interlude-04.mp3",
+    "Sweet. Crunchy. A little sour. So that's an apple.": "src/levels/level-22/interlude-01.mp3",
+    "A portal? But I didn't hit anything with my sword...": "src/levels/level-22/interlude-02.mp3",
+    "And why is it red?": "src/levels/level-22/interlude-03.mp3",
+    "I could stay. I have grass. I have a sky. I have a whole tree of these.": "src/levels/level-22/interlude-04.mp3",
+    "...Oh, great Bob.": "src/levels/level-22/interlude-05.mp3"
   };
 })(window.Forest);

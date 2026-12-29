@@ -2088,6 +2088,11 @@ body.pixie-zap #game-container::after {
   transition: opacity 1.4s;
 }
 
+/* (The "?" comes later, beside the words, without moving them) */
+.final-title b { position: relative; font-weight: inherit; }
+.final-title i { position: absolute; left: 100%; padding-left: 0.3em; font-style: normal; color: #ff5a50; opacity: 0; transition: opacity 1.2s; }
+.final-title.asks i { opacity: 1; }
+
 .final-caption.show, .final-title.show { opacity: 1; }
 
 @media (orientation: portrait) {

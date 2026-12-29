@@ -375,6 +375,25 @@
     holding: renderPose({ legs: SITTING_LEGS, arms: { near: 72, far: -28 }, armLength: 4, scarfStyle: 'wave', drawExtras: appleAt(17, 10) }),
     eating: renderPose({ legs: SITTING_LEGS, arms: { near: 118, far: -28 }, armLength: 4, scarfStyle: 'wave', drawExtras: appleAt(16, 6) })
   };
+  // ...and on his feet again, the apple in one hand and his sword in the other: standing, and a step
+  const swordInHand = (ctx, offsetX, offsetY) => {
+    drawLine(ctx, offsetX + 6, offsetY + 17, offsetX + 1, offsetY + 20, 'i', 1);
+    plot(ctx, offsetX + 7, offsetY + 15, 'O');
+    plot(ctx, offsetX + 6, offsetY + 16, 'I');
+    plot(ctx, offsetX + 7, offsetY + 17, 'I');
+  };
+  const withAppleAndSword = legs => renderPose({
+    legs, arms: { near: 72, far: -28 }, armLength: 4, scarfStyle: 'wave',
+    drawExtras: (ctx, x, y) => {
+      swordInHand(ctx, x, y);
+      appleAt(17, 10)(ctx, x, y);
+    }
+  });
+  const facing = {
+    rising: withAppleAndSword({ near: [40, 80], far: [-10, 60] }),
+    standing: withAppleAndSword({ near: [6, 0], far: [-6, 0] }),
+    step: [0, 1, 2, 3].map(i => withAppleAndSword({ near: walkLegAngles((i / 4) * Math.PI * 2), far: walkLegAngles((i / 4) * Math.PI * 2 + Math.PI) }))
+  };
   const jumpRise = renderPose({ // stretched upward, back leg trailing, arms thrown up
     legs: { near: [5, 5], far: [-25, 35] }, arms: { near: 118, far: 150 }, scarfStyle: 'hang', hasSheathedSword: true
   });
@@ -631,6 +650,7 @@
     push,
     crouch,
     sitting,
+    facing,
     jumpRise,
     jumpApex,
     fall,

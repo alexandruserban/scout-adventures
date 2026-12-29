@@ -2025,6 +2025,7 @@
     Forest.Game.setPaused(true, 'cutscene');
     Forest.FinalScene.play({
       ...opening,
+      lines: isCampaign && campaignLevels[runOrder.length - 1] ? campaignLevels[runOrder.length - 1].finalLines : [],
       onDone: () => {
         Forest.Game.setPaused(false, 'cutscene');
         then();

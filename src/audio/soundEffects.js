@@ -5,7 +5,7 @@
 (function (Forest) {
   const synth = Forest.Synth;
 
-  /** The sword's recordings, by kind: swing, hit (a monster), ground, clang (metal). */
+  /** The sword's recordings, by kind: swing, hit (flesh: a monster), ground (earth), wood (anything hard). */
   const swordClips = Object.fromEntries(Object.entries(Forest.SwordClips || {})
     .map(([kind, files]) => [kind, { takes: files.map(file => synth.loadClip(file)), last: -1 }]));
   /** Each blow is a touch higher or lower than recorded. */
@@ -45,14 +45,13 @@
 
     /** The blade coming down on the ground after a swing. */
     swordGround() {
-      if (!playSword('ground', 0.4)) this.slamImpact();
+      if (!playSword('ground', 0.33)) this.slamImpact();
     },
 
-    /** The blade on metal: armour, a shield, a lever, a machine. */
-    swordClang(volume = 0.5) {
-      if (playSword('clang', volume)) return;
-      synth.playTone({ wave: 'triangle', frequency: 1320, endFrequency: 990, duration: 0.18, volume: 0.14, endVolume: 0.005 });
-      synth.playTone({ wave: 'square', frequency: 660, endFrequency: 440, duration: 0.12, volume: 0.06 });
+    /** The blade on something hard (armour, a shield, a lever, a machine, a crate): a wooden thunk, never metal. */
+    swordWood(volume = 0.5) {
+      if (playSword('wood', volume)) return;
+      synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 120, duration: 0.09, volume: 0.3 });
     },
 
     /** Something heavy slamming into the ground: low thump plus dirt crunch. */
@@ -262,7 +261,7 @@
 
     /** A sword bouncing off an energy shield. */
     shieldBlock() {
-      this.swordClang();
+      this.swordWood();
     },
 
     shieldUp() {
@@ -338,8 +337,9 @@
       synth.playNoise({ duration: 0.12, filterType: 'lowpass', filterFrequency: 500, endFilterFrequency: 250, volume: 0.07 });
     },
 
-    /** A crate smashed by the sword: a crack and a clatter of splinters. */
+    /** A crate smashed by the sword: a thunk, a crack and a clatter of splinters. */
     crateBreak() {
+      this.swordWood(0.45);
       synth.playNoise({ duration: 0.25, filterType: 'bandpass', filterFrequency: 1800, endFilterFrequency: 400, resonance: 1.5, volume: 0.22 });
       synth.playTone({ wave: 'square', frequency: 220, endFrequency: 70, duration: 0.12, volume: 0.1, endVolume: 0.005 });
     },

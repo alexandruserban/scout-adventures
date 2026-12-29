@@ -427,7 +427,7 @@
       this.particles.burst(item.x, item.y, 8, '#9ad0ff', 1, 0.4);
       Sfx.leverFlip();
       // (One that's only touched isn't struck by the sword)
-      if (bySword) Sfx.swordClang(0.35);
+      if (bySword) Sfx.swordWood(0.4);
       this.count();
     }
 

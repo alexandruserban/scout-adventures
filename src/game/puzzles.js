@@ -599,7 +599,7 @@
         const overlaps = Math.abs(entry.x - centerX) <= halfWidth + LEVER_HALF
           && Math.abs(entry.y + LEVER_HEIGHT / 2 - centerY) <= halfHeight + LEVER_HEIGHT / 2;
         if (!overlaps) return;
-        Sfx.swordClang(0.35);
+        Sfx.swordWood(0.4);
         entry.cooldown = LEVER_COOLDOWN;
         this.setSwitch(entry, !entry.isOn);
         count++;

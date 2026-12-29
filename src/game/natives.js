@@ -1372,7 +1372,8 @@
           this.effects.spray(native.x, native.top + 1.5, { count: 4, colors: DIRT_COLORS, power: 0.7 });
         }
         if (native.trapHits > 0) {
-          if (Forest.SoundEffects.creatureHit) Forest.SoundEffects.creatureHit();
+          // (The blade digs into the earth round him, not into him)
+          if (Forest.SoundEffects.swordGround) Forest.SoundEffects.swordGround();
           native.earth.material.color.setScalar(0.6 + 0.4 * (native.trapHits / TRAP_HITS));
           return;
         }

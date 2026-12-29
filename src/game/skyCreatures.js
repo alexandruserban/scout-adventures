@@ -306,7 +306,7 @@
       if (damage <= 0) {
         this.setSquash(1.04, 0.96);
         this.particles.burst(this.x, this.centerY, 6, '#d8e4ff', 1.0, 0.25);
-        Sfx.swordClang();
+        Sfx.swordWood();
         return;
       }
       if (wasStunned) damage *= 2;

@@ -350,7 +350,7 @@
       this.state = PlayerState.JUMP;
       this.showFrame(this.sprites.jumpRise);
       this.setSquash(0.82, 1.2); // stretch on take-off
-      Sfx.jump();
+      Sfx.scottJump();
       this.particles.burst(this.x, this.y + 0.1, 5, GRASS_DUST, 0.6, 0.3);
     }
 

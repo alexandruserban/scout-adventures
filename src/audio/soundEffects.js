@@ -1,19 +1,22 @@
 /**
- * Retro 8-bit sound effects, generated procedurally, and the sword's recorded ones (Forest.SwordClips;
- * should they not be ready, the 8-bit version is heard instead).
+ * Retro 8-bit sound effects, generated procedurally, and the recorded ones of the sword and Scott's
+ * jumps (Forest.SwordClips, Forest.JumpClips; should they not be ready, the 8-bit version is heard).
  */
 (function (Forest) {
   const synth = Forest.Synth;
 
-  /** The sword's recordings, by kind: swing, hit (flesh: a monster), ground (earth), wood (anything hard). */
-  const swordClips = Object.fromEntries(Object.entries(Forest.SwordClips || {})
+  /**
+   * The recordings by kind. Sword: swing, hit (flesh: a monster), ground (earth), wood (anything hard).
+   * Scott: jump, doubleJump.
+   */
+  const recordings = Object.fromEntries(Object.entries({ ...Forest.SwordClips, ...Forest.JumpClips })
     .map(([kind, files]) => [kind, { takes: files.map(file => synth.loadClip(file)), last: -1 }]));
-  /** Each blow is a touch higher or lower than recorded. */
+  /** Each one is a touch higher or lower than recorded. */
   const PITCH_SPREAD = 0.06;
 
   /** Play one of the recordings of this kind, never the same twice in a row. @returns {boolean} false: none ready */
-  function playSword(kind, volume) {
-    const clips = swordClips[kind];
+  function playRecording(kind, volume) {
+    const clips = recordings[kind];
     if (!clips) return false;
     const { takes, last } = clips;
     let index = Math.floor(Math.random() * takes.length);
@@ -23,19 +26,26 @@
   }
 
   Forest.SoundEffects = {
+    /** A creature leaping (Scott has his own: scottJump). */
     jump() {
       synth.playTone({ wave: 'square', frequency: 140, endFrequency: 420, duration: 0.12, volume: 0.12 });
     },
 
-    /** Upbeat two-step rising chirp. */
+    /** Scott pushing off the ground: boot, cloth and a little air. */
+    scottJump() {
+      if (!playRecording('jump', 0.35)) this.jump();
+    },
+
+    /** Scott's somersault in the air: a bright rising puff (8-bit: a two-step chirp). */
     doubleJump() {
+      if (playRecording('doubleJump', 0.38)) return;
       synth.playTone({ wave: 'square', frequency: 260, endFrequency: 540, duration: 0.08, volume: 0.12 });
       synth.playTone({ wave: 'square', frequency: 540, endFrequency: 840, duration: 0.1, volume: 0.12, delay: 0.06 });
     },
 
     /** Heavy two-handed sword swoosh: plain air, no ring of steel. */
     swordSwing() {
-      if (playSword('swing', 0.4)) return;
+      if (playRecording('swing', 0.4)) return;
       synth.playNoise({
         duration: 0.14, filterType: 'bandpass', filterFrequency: 1800, endFilterFrequency: 250,
         resonance: 0.8, volume: 0.24, endVolume: 0.01
@@ -44,12 +54,12 @@
 
     /** The blade coming down on the ground after a swing. */
     swordGround() {
-      if (!playSword('ground', 0.33)) this.slamImpact();
+      if (!playRecording('ground', 0.33)) this.slamImpact();
     },
 
     /** The blade on something hard (armour, a shield, a lever, a machine, a crate): a wooden thunk, never metal. */
     swordWood(volume = 0.5) {
-      if (playSword('wood', volume)) return;
+      if (playRecording('wood', volume)) return;
       synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 120, duration: 0.09, volume: 0.3 });
     },
 
@@ -64,7 +74,7 @@
 
     /** The sword's blow, with the mushroom's own high squeak. */
     mushroomHit() {
-      if (!playSword('hit', 0.6)) synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 70, duration: 0.15, volume: 0.25 });
+      if (!playRecording('hit', 0.6)) synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 70, duration: 0.15, volume: 0.25 });
       synth.playTone({ wave: 'sawtooth', frequency: 550, endFrequency: 280, duration: 0.1, volume: 0.08 });
     },
 
@@ -178,7 +188,7 @@
 
     /** The sword lands on a monster. */
     creatureHit() {
-      if (playSword('hit', 0.6)) return;
+      if (playRecording('hit', 0.6)) return;
       synth.playTone({ wave: 'square', frequency: 330, endFrequency: 110, duration: 0.1, volume: 0.13 });
       synth.playNoise({ duration: 0.06, filterType: 'highpass', filterFrequency: 2500, volume: 0.1 });
     },

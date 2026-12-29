@@ -25,7 +25,7 @@
   const COLORS = { main: '#3fb6ff', accent: '#d8f6ff' };
 
   const WALK_SPEED = 3.4;
-  const WALK_FRAME_SECONDS = 0.1;
+  const WALK_FRAME_SECONDS = 0.06;
   /** He jumps, it jumps too (a moment later), when he's this close. */
   const COPY_JUMP_RANGE = 6;
   const COPY_JUMP_DELAY = 0.22;

@@ -57,7 +57,7 @@
       ['🗺', 'ADVENTURES STARTED', number(stats.adventuresStarted)],
       ['🏆', 'ADVENTURES COMPLETED', number(stats.adventuresCompleted)],
       ['✨', 'LEVELS CLEARED', number(stats.levelsCleared)],
-      ['🚩', 'FURTHEST LEVEL', stats.furthestLevel ? `${stats.furthestLevel} OF ${Forest.Levels.themes.length}` : '-'],
+      ['🚩', 'FURTHEST LEVEL', stats.furthestLevel ? number(stats.furthestLevel) : '-'],
       ['🌟', 'PERFECT LEVELS', number(stats.perfectLevels)],
       ['👑', 'BOSSES DEFEATED', number(stats.bossesDefeated)],
       ['⚔', 'MONSTERS DEFEATED', number(stats.monstersDefeated)],

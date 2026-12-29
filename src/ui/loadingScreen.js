@@ -24,7 +24,7 @@
   const FADE_MS = 350;
   /** After booting, the full bar stays up this long before fading. */
   const BOOT_SETTLE_MS = 300;
-  const BOY_FRAME_MS = 110;
+  const BOY_FRAME_MS = 60;
   /** The story types itself out, one letter every this many ms. */
   const TYPE_MS_PER_LETTER = 28;
   const TYPE_TICK_MS = 30;

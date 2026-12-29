@@ -129,6 +129,8 @@
   const THIGH_LENGTH = 3.5;
   const SHIN_LENGTH = 3.5;
   const ARM_LENGTH = 5;
+  const UPPER_ARM_LENGTH = 3;
+  const FOREARM_LENGTH = 3;
 
   /**
    * Work out knee and ankle positions for a leg.
@@ -149,25 +151,44 @@
     return { hip, knee, ankle };
   }
 
+  /**
+   * The boot at each angle of the shin, as [x, y, colour] from the ankle: the foot turns with the leg.
+   * `below`: how far its lowest pixel is under the ankle.
+   */
+  const BOOTS = {
+    flat: { below: 0, pixels: [[0, -1, 'B'], [1, -1, 'd'], [2, -1, 'd'], [0, 0, 'B'], [1, 0, 'd'], [2, 0, 'd'], [3, 0, 'd']] },
+    // Landing on the heel
+    toeUp: { below: 0, pixels: [[0, -1, 'B'], [1, -1, 'd'], [2, -1, 'd'], [3, -1, 'd'], [0, 0, 'B'], [1, 0, 'd'], [2, 0, 'd']] },
+    // Pushing off: the heel has left the ground
+    heelUp: { below: 1, pixels: [[0, -1, 'B'], [1, -1, 'd'], [2, -1, 'd'], [0, 0, 'B'], [1, 0, 'd'], [2, 0, 'd'], [1, 1, 'd'], [2, 1, 'd'], [3, 1, 'd']] },
+    // Lifted behind him: the toes hang down
+    toeDown: { below: 2, pixels: [[0, -1, 'B'], [1, -1, 'd'], [0, 0, 'B'], [1, 0, 'd'], [0, 1, 'B'], [1, 1, 'd'], [1, 2, 'd'], [2, 2, 'd']] }
+  };
+
+  /** @param {number} shinAngle degrees from straight down (+ = foot in front of the knee) */
+  function bootFor(shinAngle) {
+    if (shinAngle > 14) return BOOTS.toeUp;
+    if (shinAngle > -30) return BOOTS.flat;
+    return shinAngle > -52 ? BOOTS.heelUp : BOOTS.toeDown;
+  }
+
   /** Lowest point of either ankle, used to stand the body on the bottom row. */
   function lowestAnkleY(nearLeg, farLeg) {
     return Math.round(Math.max(nearLeg.ankle.y, farLeg.ankle.y));
   }
 
-  function drawLeg(ctx, leg, offsetX, offsetY, pantsColor) {
+  function drawLeg(ctx, leg, offsetX, offsetY, pantsColor, boot = BOOTS.flat) {
     drawLine(ctx, offsetX + leg.hip.x, offsetY + leg.hip.y, offsetX + leg.knee.x, offsetY + leg.knee.y, pantsColor, LIMB_THICKNESS);
     drawLine(ctx, offsetX + leg.knee.x, offsetY + leg.knee.y, offsetX + leg.ankle.x, offsetY + leg.ankle.y, pantsColor, LIMB_THICKNESS);
 
-    // Boot: three-pixel shaft plus a toe pointing forward
+    // A lifted shin is nearly level: a second row keeps it as thick as the rest of the leg
+    if (boot === BOOTS.toeDown) {
+      drawLine(ctx, offsetX + leg.knee.x, offsetY + leg.knee.y - 1, offsetX + leg.ankle.x + 1, offsetY + leg.ankle.y - 1, pantsColor, 2);
+    }
+
     const ankleX = Math.round(offsetX + leg.ankle.x);
     const ankleY = Math.round(offsetY + leg.ankle.y);
-    plot(ctx, ankleX, ankleY - 1, 'B');
-    plot(ctx, ankleX + 1, ankleY - 1, 'd');
-    plot(ctx, ankleX + 2, ankleY - 1, 'd');
-    plot(ctx, ankleX, ankleY, 'B');
-    plot(ctx, ankleX + 1, ankleY, 'd');
-    plot(ctx, ankleX + 2, ankleY, 'd');
-    plot(ctx, ankleX + 3, ankleY, 'd');
+    boot.pixels.forEach(([x, y, color]) => plot(ctx, ankleX + x, ankleY + y, color));
   }
 
   /**
@@ -201,6 +222,35 @@
     plot(ctx, handX, handY + 1, 's');
     plot(ctx, handX + 1, handY + 1, 's');
     plot(ctx, handX + 2, handY + 1, isNearSide ? 's' : 'S');
+  }
+
+  /**
+   * An arm bent at the elbow, for running: the upper arm swings from the shoulder and the forearm
+   * points forward of it, ending in a fist.
+   * @param {number} angle upper arm, degrees from straight down (+ = forward)
+   * @param {number} elbowBend degrees the forearm is raised forward from the line of the upper arm
+   */
+  function drawBentArm(ctx, shoulder, angle, elbowBend, offsetX, offsetY, isNearSide) {
+    const startX = offsetX + shoulder.x;
+    const startY = offsetY + shoulder.y;
+    const elbowX = startX + Math.sin(toRadians(angle)) * UPPER_ARM_LENGTH;
+    const elbowY = startY + Math.cos(toRadians(angle)) * UPPER_ARM_LENGTH;
+    const handX = elbowX + Math.sin(toRadians(angle + elbowBend)) * FOREARM_LENGTH;
+    const handY = elbowY + Math.cos(toRadians(angle + elbowBend)) * FOREARM_LENGTH;
+    const sleeve = isNearSide ? 'l' : 'J';
+    if (isNearSide) {
+      // A dark edge behind and under the sleeve sets it off from the jacket
+      drawLine(ctx, startX - 1, startY + 1, elbowX - 1, elbowY + 1, 'J', LIMB_THICKNESS);
+      drawLine(ctx, elbowX, elbowY + 1, handX, handY + 1, 'J', 2);
+    }
+    drawLine(ctx, startX, startY, elbowX, elbowY, isNearSide ? 'k' : 'J', LIMB_THICKNESS);
+    drawLine(ctx, elbowX, elbowY, handX, handY, sleeve, 2);
+    const fistX = Math.round(handX) + 1;
+    const fistY = Math.round(handY);
+    plot(ctx, fistX, fistY, 's');
+    plot(ctx, fistX + 1, fistY, 's');
+    plot(ctx, fistX, fistY + 1, 'S');
+    plot(ctx, fistX + 1, fistY + 1, isNearSide ? 's' : 'S');
   }
 
   /** Sword sheathed on the back: a short upright hilt peeks out behind the neck. */
@@ -252,6 +302,9 @@
    * @property {boolean} [hasSheathedSword]
    * @property {number} [upperBodyShiftX] lean of head/torso/arms in pixels
    * @property {number} [armLength] shoulder to hand in pixels (shorter: elbows bent)
+   * @property {{near:number, far:number}} [elbows] how far each elbow is bent, in degrees (none: straight arms)
+   * @property {boolean} [turningFeet] the boots turn with the shins (none: always flat)
+   * @property {number} [lift] pixels both feet are off the ground (the airborne moment of a run)
    * @property {boolean} [palmsForward] hands upright at the ends of the arms, palms out (pushing)
    * @property {number} [bodyShiftX] the whole body moved sideways in its frame, in pixels
    * @property {number} [upperBodyShiftY]
@@ -266,26 +319,38 @@
     const farLeg = solveLeg(HIP_FAR, pose.legs.far[0], pose.legs.far[1]);
 
     // Lower the whole body so the lowest boot rests on the bottom row
-    const gapBelowFeet = FEET_ROW - lowestAnkleY(nearLeg, farLeg);
+    const boots = {
+      near: pose.turningFeet ? bootFor(pose.legs.near[0] - pose.legs.near[1]) : BOOTS.flat,
+      far: pose.turningFeet ? bootFor(pose.legs.far[0] - pose.legs.far[1]) : BOOTS.flat
+    };
+    const lowestRow = pose.turningFeet
+      ? Math.max(Math.round(nearLeg.ankle.y) + boots.near.below, Math.round(farLeg.ankle.y) + boots.far.below)
+      : lowestAnkleY(nearLeg, farLeg);
+    const gapBelowFeet = FEET_ROW - lowestRow;
     const bodyDrop = pose.centered ? Math.round(gapBelowFeet / 2) : gapBelowFeet;
-    const legsY = originY + bodyDrop;
+    // (never so high that his hair leaves the frame)
+    const legsY = originY + Math.max(bodyDrop - (pose.lift || 0), pose.turningFeet ? 0 : -Infinity);
     const upperX = originX + (pose.upperBodyShiftX || 0);
     const upperY = legsY + (pose.upperBodyShiftY || 0);
 
     // Back to front
     if (pose.hasSheathedSword) drawSheathedSword(ctx, upperX, upperY);
     drawScarfTail(ctx, upperX, upperY, pose.scarfStyle || 'hang', pose.scarfPhase || 0);
-    if (pose.arms) drawArm(ctx, SHOULDER_FAR, pose.arms.far, upperX, upperY, false, pose.armLength, pose.palmsForward);
+    const drawPoseArm = (shoulder, side) => {
+      if (pose.elbows) drawBentArm(ctx, shoulder, pose.arms[side], pose.elbows[side], upperX, upperY, side === 'near');
+      else drawArm(ctx, shoulder, pose.arms[side], upperX, upperY, side === 'near', pose.armLength, pose.palmsForward);
+    };
+    if (pose.arms) drawPoseArm(SHOULDER_FAR, 'far');
     const drawLegs = () => {
-      drawLeg(ctx, farLeg, originX, legsY, 'P');
-      drawLeg(ctx, nearLeg, originX, legsY, 'p');
+      drawLeg(ctx, farLeg, originX, legsY, 'P', boots.far);
+      drawLeg(ctx, nearLeg, originX, legsY, 'p', boots.near);
     };
     if (!pose.legsInFront) drawLegs();
     drawAsciiArt(ctx, HIPS, originX + HIPS_X, legsY + HIPS_Y);
     drawAsciiArt(ctx, TORSO, upperX + HEAD_X, upperY + TORSO_TOP_Y);
     if (pose.legsInFront) drawLegs();
     drawAsciiArt(ctx, HEADS[pose.expression || 'normal'], upperX + HEAD_X, upperY);
-    if (pose.arms) drawArm(ctx, SHOULDER_NEAR, pose.arms.near, upperX, upperY, true, pose.armLength, pose.palmsForward);
+    if (pose.arms) drawPoseArm(SHOULDER_NEAR, 'near');
     if (pose.drawExtras) pose.drawExtras(ctx, upperX, upperY);
   }
 
@@ -305,27 +370,61 @@
     renderPose({ legs: { near: [6, 0], far: [-6, 0] }, arms: { near: 10, far: -4 }, hasSheathedSword: true, upperBodyShiftY: 1 })
   ];
 
-  // 8-frame walk: legs follow a sine stride, knees bend while swinging forward,
-  // arms swing opposite the legs, and the scarf flutters.
-  const WALK_FRAME_COUNT = 8;
+  // 12-frame walk. He covers ground fast, so it's really an easy run: long strides, the heel swinging
+  // up behind him, the knee driving forward, a moment with both feet off the ground in each step,
+  // elbows bent and pumping against the legs, the body leaning into it and the scarf streaming.
+  const WALK_FRAME_COUNT = 12;
+  const WALK_LEAN = 1;
+  /** One leg through a whole stride: [share of the stride, thigh angle, knee bend]. */
+  const STRIDE_KEYS = [
+    [0, 34, 14], // the foot lands in front
+    [0.16, 12, 30], // the knee gives as his weight comes over it
+    [0.36, -34, 8], // pushing off behind
+    [0.5, -20, 66], // the heel swings up
+    [0.68, 18, 92], // the knee drives through
+    [0.86, 44, 50], // reaching forward
+    [1, 34, 14]
+  ];
+  /** Each step (half a stride) in frames: he sinks as his weight lands, then springs off the ground. */
+  const STEP_SINKS = [0, 1, 1, 0, 0, 0];
+  const STEP_LIFTS = [0, 0, 0, 0, 0, 1];
 
-  function walkLegAngles(phase) {
-    const forwardSwing = Math.cos(phase);
-    const thighAngle = 28 * Math.sin(phase);
-    const kneeBend = forwardSwing > 0 ? 55 * forwardSwing : 8 * -forwardSwing;
-    return [thighAngle, kneeBend];
+  function strideLegAngles(share) {
+    const at = ((share % 1) + 1) % 1;
+    const next = STRIDE_KEYS.findIndex(([key]) => key > at);
+    const [from, thighFrom, kneeFrom] = STRIDE_KEYS[next - 1];
+    const [to, thighTo, kneeTo] = STRIDE_KEYS[next];
+    const t = (at - from) / (to - from);
+    const eased = t * t * (3 - 2 * t);
+    const blend = (t + eased) / 2;
+    return [thighFrom + (thighTo - thighFrom) * blend, kneeFrom + (kneeTo - kneeFrom) * blend];
   }
 
   const walk = [];
   for (let i = 0; i < WALK_FRAME_COUNT; i++) {
-    const phase = (i / WALK_FRAME_COUNT) * Math.PI * 2;
+    const share = i / WALK_FRAME_COUNT;
+    const inStep = i % (WALK_FRAME_COUNT / 2);
+    const swing = Math.cos(share * Math.PI * 2 - 0.3);
     walk.push(renderPose({
-      legs: { near: walkLegAngles(phase), far: walkLegAngles(phase + Math.PI) },
-      arms: { near: -28 * Math.sin(phase), far: 28 * Math.sin(phase) },
+      legs: { near: strideLegAngles(share), far: strideLegAngles(share + 0.5) },
+      arms: { near: -8 - 42 * swing, far: -8 + 42 * swing },
+      elbows: { near: 88 - 14 * swing, far: 88 + 14 * swing },
+      turningFeet: true,
+      lift: STEP_LIFTS[inStep],
+      upperBodyShiftX: WALK_LEAN,
+      upperBodyShiftY: STEP_SINKS[inStep],
       scarfStyle: 'wave',
-      scarfPhase: phase,
+      scarfPhase: share * Math.PI * 2,
       hasSheathedSword: true
     }));
+  }
+
+  /** A slow, careful step (the final scene). */
+  function slowStepLegAngles(phase) {
+    const forwardSwing = Math.cos(phase);
+    const thighAngle = 28 * Math.sin(phase);
+    const kneeBend = forwardSwing > 0 ? 55 * forwardSwing : 8 * -forwardSwing;
+    return [thighAngle, kneeBend];
   }
 
   // 6-frame push: leaning in, arms out and both palms flat on the crate's face, legs set back in
@@ -392,7 +491,7 @@
   const facing = {
     rising: withAppleAndSword({ near: [40, 80], far: [-10, 60] }),
     standing: withAppleAndSword({ near: [6, 0], far: [-6, 0] }),
-    step: [0, 1, 2, 3].map(i => withAppleAndSword({ near: walkLegAngles((i / 4) * Math.PI * 2), far: walkLegAngles((i / 4) * Math.PI * 2 + Math.PI) }))
+    step: [0, 1, 2, 3].map(i => withAppleAndSword({ near: slowStepLegAngles((i / 4) * Math.PI * 2), far: slowStepLegAngles((i / 4) * Math.PI * 2 + Math.PI) }))
   };
   const jumpRise = renderPose({ // stretched upward, back leg trailing, arms thrown up
     legs: { near: [5, 5], far: [-25, 35] }, arms: { near: 118, far: 150 }, scarfStyle: 'hang', hasSheathedSword: true

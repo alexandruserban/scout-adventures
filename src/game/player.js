@@ -97,7 +97,7 @@
 
   // --- Animation timing (seconds per frame) ---
   const IDLE_FRAME_SECONDS = 0.45;
-  const WALK_FRAME_SECONDS = 0.08;
+  const WALK_FRAME_SECONDS = 0.042;
   /** Pushing a crate steps more slowly than walking. */
   const PUSH_FRAME_SECONDS = 0.13;
   const SQUASH_RECOVERY_RATE = 12;
@@ -989,7 +989,8 @@
     advanceLoopingAnimation(frames, secondsPerFrame, deltaSeconds) {
       this.animationTimer += deltaSeconds;
       if (this.animationTimer > secondsPerFrame) {
-        this.animationTimer = 0;
+        // What's left over counts for the next frame, so the pace is the same at any frame rate
+        this.animationTimer = Math.min(this.animationTimer - secondsPerFrame, secondsPerFrame);
         this.animationFrame = (this.animationFrame + 1) % frames.length;
         this.showFrame(frames[this.animationFrame]);
       }

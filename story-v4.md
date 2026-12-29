@@ -597,7 +597,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Done:** zero glitch cats killed when the boss dies. Bonus points.
 
 **Impediment: pill hallucinations**
-- The screen **wobbles** and slowly **shifts colors**.
+- The screen **wobbles**. The colors are the real ones about half the time, then **drift slowly** away and back (every 24 seconds).
 - Some platforms are **fake**, and Scott falls through them.
 
 **End text**

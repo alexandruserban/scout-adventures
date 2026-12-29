@@ -1891,9 +1891,10 @@ body.screen-noir .film-overlay {
   margin-left: 4px;
 }
 
-/* The Neon Dream's hallucinations: colours drift and the picture sways (--wobble: how much) */
+/* The Neon Dream's hallucinations: the picture sways, and now and then the colours drift slowly away
+   from the real ones and back (--color-drift: 0 for the real colours, --color-way: 1 or -1) */
 body.hallucinating #game-container canvas {
-  filter: hue-rotate(calc(var(--wobble-phase, 0) * 70deg)) saturate(1.4);
+  filter: hue-rotate(calc(var(--color-drift, 0) * var(--color-way, 1) * 70deg)) saturate(calc(1 + var(--color-drift, 0) * 0.4));
   transform: skewX(calc(var(--wobble-phase, 0) * 1.5deg)) scale(1.02);
 }
 

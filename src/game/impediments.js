@@ -33,7 +33,7 @@
     asteroids: { label: 'Asteroid rain', settings: { interval: [2.2, 0.1, 'seconds between asteroids'] } },
     underwater: { label: 'Underwater + air bubbles', settings: { seconds: [30, 5, 'seconds of air in a full tank'], bubble: [10, 1, 'seconds of air per bubble'], every: [4, 0.5, 'seconds between bubbles'] } },
     airTimer: { label: 'Air runs out', settings: { seconds: [300, 10, 'seconds of air'], heartEvery: [60, 5, 'then a heart lost every N seconds'] } },
-    hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'] } },
+    hallucination: { label: 'Hallucinations (tick "fake" on ledges)', settings: { strength: [1, 0.1, 'how wobbly'], cycle: [24, 1, 'seconds from one colour drift to the next'] } },
     glitch: { label: 'Glitching ledges (tick "glitch") + time skips', settings: { period: [3.2, 0.1, 'seconds per flicker'], skip: [16, 1, 'seconds between time skips (0: none)'], high: [0.45, 0.05, 'share of them that drop him from high up, where there is room (0 to 1)'], buried: [0.3, 0.05, 'share of them that leave him stuck in the ground (0 to 1)'] } },
     resonance: { label: 'Shattering ledges on the beat (tick "shatter")', settings: { period: [4, 0.1, 'seconds per beat'] } },
     reversed: { label: 'Reversed controls now and then', settings: { interval: [18, 1, 'seconds between'], seconds: [5, 0.5, 'seconds reversed'] } },
@@ -100,6 +100,9 @@
     [[3, 3], [4, 3], [3, 4]].forEach(([x, y]) => context.fillRect(x, y, 1, 1));
     return canvas;
   }
+
+  /** Of every hallucination cycle, this share shows the dome's real colours, untouched. */
+  const REAL_COLORS_SHARE = 0.5;
 
   /** A time skip that goes wrong lets him out this high above the ground... */
   const SKIP_DROP_HEIGHT = 8;
@@ -857,7 +860,17 @@
       }
     }
 
+    /**
+     * The picture sways all the time; the colours are the real ones for half of each cycle, then
+     * drift slowly away and back, one way round the colour wheel and the next time the other.
+     */
     update_hallucination(entry) {
+      const cycles = this.time / Math.max(4, entry.cycle);
+      const drifted = Math.max(0, (cycles % 1) - REAL_COLORS_SHARE) / (1 - REAL_COLORS_SHARE);
+      const drift = Math.sin(drifted * Math.PI) ** 2;
+      const way = Math.floor(cycles) % 2 ? -1 : 1;
+      document.body.style.setProperty('--color-drift', (drift * entry.strength).toFixed(4));
+      document.body.style.setProperty('--color-way', String(way));
       document.body.style.setProperty('--wobble-phase', String(Math.sin(this.time * 1.3) * entry.strength));
     }
 

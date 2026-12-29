@@ -33,14 +33,13 @@
       synth.playTone({ wave: 'square', frequency: 540, endFrequency: 840, duration: 0.1, volume: 0.12, delay: 0.06 });
     },
 
-    /** Heavy two-handed sword swoosh with a metallic ring. */
+    /** Heavy two-handed sword swoosh: plain air, no ring of steel. */
     swordSwing() {
       if (playSword('swing', 0.4)) return;
       synth.playNoise({
         duration: 0.14, filterType: 'bandpass', filterFrequency: 1800, endFilterFrequency: 250,
-        resonance: 2.5, volume: 0.24, endVolume: 0.01
+        resonance: 0.8, volume: 0.24, endVolume: 0.01
       });
-      synth.playTone({ wave: 'triangle', frequency: 880, endFrequency: 320, duration: 0.12, volume: 0.08, endVolume: 0.001 });
     },
 
     /** The blade coming down on the ground after a swing. */

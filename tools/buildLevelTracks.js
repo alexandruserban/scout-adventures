@@ -3,7 +3,8 @@
 // and the title menu's theme (src/menu-soundtrack/*.mid) into src/audio/menuTracks.js,
 // as base64, so the game can play them without fetch() (which fails on file:// and inside
 // the Flutter WebView's local assets).
-// Usage: node tools/buildLevelTracks.js   (re-run whenever a .mid file is added or changed)
+// Usage: node tools/buildLevelTracks.js   (re-run whenever a .mid file is added or changed; the levels'
+// come from tools/arrangeLevelTracks.js)
 const fs = require('fs');
 const path = require('path');
 

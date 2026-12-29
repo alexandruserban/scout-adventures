@@ -1,12 +1,12 @@
-// Composes the soundtracks of the six strange worlds as MIDI files in src/level-soundtrack:
+// Composes the soundtracks of the six strange worlds as MIDI files in src/level-soundtrack/themes:
 // a ragtime piano reel for the silent film, eerie synths aboard the mothership, a bright glockenspiel
 // tune for the rainbow, ever-rising arpeggios for the world that falls up, a tiptoeing xylophone
 // for the giant's kitchen and a rock anthem for the octopus band.
-// Usage: node tools/composeStrangeTracks.js && node tools/buildLevelTracks.js
+// Usage: node tools/composeStrangeTracks.js && node tools/arrangeLevelTracks.js && node tools/buildLevelTracks.js
 const fs = require('fs');
 const path = require('path');
 
-const OUTPUT_DIR = path.resolve(__dirname, '..', 'src', 'level-soundtrack');
+const OUTPUT_DIR = path.resolve(__dirname, '..', 'src', 'level-soundtrack', 'themes');
 const TICKS_PER_BEAT = 480;
 const DRUM_CHANNEL = 9;
 

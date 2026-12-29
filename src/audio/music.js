@@ -1,6 +1,6 @@
 /**
  * Background music: the title menu plays its own MIDI theme (src/menu-soundtrack); each world plays its own
- * MIDI soundtrack (src/level-soundtrack) on loop, and switches to its boss's fight theme
+ * MIDI soundtrack (src/level-soundtrack, arranged by tools/arrangeLevelTracks.js) on loop, and switches to its boss's fight theme
  * (src/boss-soundtrack) during the boss fight. A world without a track plays soundtrack.mp3,
  * and a procedural chiptune stands in if that file can't be played.
  */
@@ -226,10 +226,8 @@
       const song = this.onMenu ? parsedSong(MenuTracks, MENU_TRACK) : bossSong || songForTheme(this.themeId);
       if (!song || !song.notes.length) return false;
       try {
-        // Boss themes are written to end on the bar line, so they repeat without a pause
-        let options;
-        if (this.onMenu) options = { loopGap: MENU_LOOP_GAP };
-        else if (bossSong) options = { loopGap: 0 };
+        // The worlds' and bosses' tracks are written to end on the bar line, so they repeat without a pause
+        const options = { loopGap: this.onMenu ? MENU_LOOP_GAP : 0 };
         this.levelLoop = new Midi.MidiLoop(synth.resume(), song, LEVEL_TRACK_VOLUME, options);
         this.levelLoop.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
         this.levelLoop.start();

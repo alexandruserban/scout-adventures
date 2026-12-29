@@ -30,6 +30,8 @@
   const { createSprite, createSpriteMesh, removeMesh } = Forest.Graphics;
   const Art = Forest.QuestArt;
   const Sfx = Forest.SoundEffects;
+  /** All the queen's kisses brought back: she gives him a real one this long after (past the quest's jingle, with her bubble up). */
+  const KISS_DELAY_SECONDS = 1.5;
 
   const ITEM_Z = 0.27;
   /** Quest items bob up and down this much, this fast. */
@@ -318,6 +320,7 @@
       if (this.quest.kind !== 'pacifist' && this.got >= this.need) {
         this.isDone = true;
         Sfx.puzzleSolved();
+        if (this.quest.needsTrail) this.kissIn = KISS_DELAY_SECONDS;
         this.onDone();
       }
     }
@@ -432,6 +435,10 @@
     update(deltaSeconds, player, { inArena = false } = {}) {
       if (!this.quest) return;
       this.time += deltaSeconds;
+      if (this.kissIn > 0) {
+        this.kissIn -= deltaSeconds;
+        if (this.kissIn <= 0 && Forest.NativeVoice) Forest.NativeVoice.kiss();
+      }
       const bodyY = player.y + player.height / 2;
       this.items.forEach(item => {
         if (item.hidden) return;

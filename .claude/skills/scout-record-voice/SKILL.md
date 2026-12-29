@@ -11,6 +11,7 @@ description: Write or change spoken text in Pixel Scott (interlude dialog such a
 | level start / end page | `src/levels/level-<N>/start.md`, `end.md` (what the game shows), and the same words in the level's `storyStart` / `storyEnd` | `start.mp3`, `end.mp3` beside it, with word times in `src/audio/storyVoices.js` |
 | final scene (Scott under the apple tree, `src/game/finalScene.js`) | the last level's end page text: that level has no end page of its own | the last level's `end.mp3` |
 | natives' sayings | no real words: eight whispering voices with two phrases each, in turn, `src/audio/nativeVoice.js` | `src/natives/whisper-<1-8><a/b>.mp3` |
+| the Crystal Queen's kiss | `NativeVoice.kiss()`, played by `quests.js` when a `needsTrail` quest is done | `src/natives/kiss.mp3` (ElevenLabs sound effect) |
 | battle cries | `src/audio/heroVoice.js` | `src/hero/attack-<N>.mp3` (1-5 recorded by the user; 6-12 ElevenLabs, one more per level from level 8) |
 
 A changed interlude line goes silent (shown as text) until it is recorded again. A changed page is silent too, showing its new words, until it is recorded again. Pages are tied to the level's number: moving levels in the editor means renaming the folders too. `level-1/start.mp3` is the user's own recording: don't replace it unless asked.

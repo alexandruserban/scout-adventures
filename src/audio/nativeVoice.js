@@ -6,6 +6,7 @@
  *
  *   Forest.NativeVoice.speak('Welcome, traveller!', native);   // cuts off whoever was talking
  *   Forest.NativeVoice.stop();
+ *   Forest.NativeVoice.kiss();   // the Crystal Queen's thank-you: "mwah!" (src/natives/kiss.mp3)
  */
 (function (Forest) {
   /** Each voice has two different phrases, a clip each: src/natives/whisper-<N>a.mp3 and whisper-<N>b.mp3. */
@@ -22,6 +23,7 @@
     { id: 8 } // playful, high
   ];
   const VOLUME = 0.45;
+  const KISS_VOLUME = 0.9;
   /** How long they whisper: a moment, plus a little for every character (or till the phrase ends). */
   const BASE_SECONDS = 1;
   const SECONDS_PER_CHARACTER = 0.055;
@@ -40,6 +42,14 @@
       }
     });
   });
+
+  let kissClip = null;
+  try {
+    kissClip = new Audio('src/natives/kiss.mp3');
+    kissClip.preload = 'auto';
+  } catch (error) {
+    // No sound here: she kisses him silently
+  }
 
   let playing = null;
   let timer = 0;
@@ -88,11 +98,23 @@
     timer = setTimeout(() => fade(clip, volume), seconds * 1000);
   }
 
+  /** A big smacking kiss; it cuts off the whispering, and nobody's next words cut it off. */
+  function kiss() {
+    stop();
+    const Synth = Forest.Synth;
+    if (!kissClip || (Synth && (Synth.muted || Synth.volume <= 0 || Synth.backgrounded))) return;
+    kissClip.currentTime = 0;
+    kissClip.volume = KISS_VOLUME * (Synth ? Synth.volume : 1);
+    const played = kissClip.play();
+    if (played) played.catch(() => {});
+  }
+
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 
   Forest.NativeVoice = {
     speak,
     stop,
+    kiss,
     get isSpeaking() {
       return Boolean(playing && !playing.paused && !playing.ended);
     }

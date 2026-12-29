@@ -521,7 +521,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Every kiss** turns the screen pinker, and more big hearts float up over it.
 - **Reached too early**, she says: "You came! But my heart is still scattered all over the caves, and I can't leave without it." / "(how many) of my kisses still missing! Bring me every one, and I shall give you a real one."
 - **With all of them**, she says: "My champion! You carried all my kisses, all the way down here." / "That dreadful Big Rat dragged me into this hole. Two arms, two eyes... and still you found me!"
-- **Done:** she gives Scott **one real kiss**, and he falls in love. No kiss marks on his face. Bonus points after the boss.
+- **Done:** she gives Scott **one real kiss** (a "mwah!" is heard), and he falls in love. No kiss marks on his face. Bonus points after the boss.
 - The **Big Rat** is a **mutant** that carried the queen away. It is an in-level creature, not the boss (the boss is THE SHARDBACK COLOSSUS).
 
 **Events**

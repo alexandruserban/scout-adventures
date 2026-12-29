@@ -1271,6 +1271,8 @@
       icon: '🛸',
       flavor: 'An orbital tower of rune engines. The decks are polished slick: careful how you stop!',
       theme: 'station',
+      // Not the usual purple: it's a trap (his head swims, and the Mothership has him)
+      portal: 'green',
       future: true,
       physics: { slippery: true },
       boss: { kind: 'drone', signature: 'spellCircles', name: 'THE COSMIC ARCHMAGE', flavor: 'The station\'s mad wizard-machine wakes!', tip: 'Dodge its spells!', sizeScale: 2.86 }

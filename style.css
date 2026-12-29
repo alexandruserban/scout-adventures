@@ -2093,3 +2093,54 @@ body.pixie-zap #game-container::after {
 @media (orientation: portrait) {
   .final-caption { font-size: clamp(9px, 3vw, 13px); }
 }
+
+/* In love (Forest.LoveHaze): pink over the whole screen, and big hearts floating up through it */
+#love-haze,
+#love-haze > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#love-haze { z-index: 9; }
+
+#love-haze .love-tint {
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, #ff9ac8 0, #ff5aa5 70%, #ff3a90 100%);
+  transition: opacity 1.2s ease-out;
+}
+
+#love-haze .love-hearts { transition: opacity 1.2s ease-out; }
+
+#love-haze .love-hearts span {
+  position: absolute;
+  top: 100%;
+  color: #ff4f93;
+  line-height: 1;
+  animation: love-rise linear infinite;
+}
+
+#love-haze > .love-beat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff2a6d;
+  font-size: 60vmin;
+  line-height: 1;
+  opacity: 0;
+  animation: love-beat 0.9s ease-out;
+}
+
+@keyframes love-rise {
+  from { transform: translate(0, 0) rotate(-8deg); }
+  50% { transform: translate(4vw, -70vh) rotate(8deg); }
+  to { transform: translate(0, -140vh) rotate(-8deg); }
+}
+
+@keyframes love-beat {
+  0% { opacity: 0; transform: scale(0.3); }
+  30% { opacity: 0.55; transform: scale(1.05); }
+  50% { opacity: 0.45; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.5); }
+}

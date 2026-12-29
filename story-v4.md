@@ -28,17 +28,18 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - Just before every boss arena there is a blinking red **"BOSS AHEAD!"** sign (it can be turned off for a level in the editor).
 
 ### Gate puzzles
-- Every dome has a **puzzle stretch** of 3 gate-and-crate puzzles (Level 1 has 2), and **no two domes have the same set**, each using a different colour (blue, green, yellow). They use **height as well as distance**: ledges, raised buttons and crates that have to be dropped from above.
+- Up to Level 7 every dome has a **puzzle stretch** of 3 gate-and-crate puzzles (Level 1 has 2), and **no two domes have the same set**, each using a different colour (blue, green, yellow). They use **height as well as distance**: ledges, raised buttons and crates that have to be dropped from above.
 - In low-gravity domes (Moon, Atlantis, Rift, Rising) the ledges and gates are taller, so you can't just jump over them.
-- There are eight kinds of puzzle:
+- **From Level 8 on**, every dome has **one big puzzle of its own** (Level 15 has it after two smaller ones), built upwards as well as along, up to four floors high:
+  - **8** three levers that spring back: throw the farthest first. **9** a lift past two floors: the lever half way up, then the crate to the top. **10** one lever opens the gate above and shuts the one below. **11** a timed race up a tower, and another down. **12** a crate is a step first and a weight after. **13** a crate over a chasm on a high ferry. **14** two lifts, one above the other. **15** levers on alternate ends of three decks. **16** a weight on one button, a climb to the other, a race to the gate. **17** two levers, four gates: walk it one way, then the other. **18** a tower of trampolines. **19** a crate tumbles down three shelves, left and right. **20** one long lift, solved from the top floor down. **21** crates pave the holes for the ones behind them. **22** a weight by lift, then the highest lever, the next one, and run.
+- The kinds of puzzle up to Level 7:
   1. **High lever.** Push the crate under a high ledge, climb on it, double jump up and throw the lever there.
   2. **Drop the crate.** The crate sits on a ledge. Jump up and push it off onto a button on a raised step.
   3. **Timed perch.** Like the high lever, but with a timed button: race down and through before the gate shuts.
   4. **Airlock.** A timed lever opens the first gate and closes the second (an *inverted* gate, open until its switch is on). Push the crate through before the first gate shuts. When the lever springs back, the second gate opens; push the crate on to the button that opens the exit. A small ledge lets you climb back out if you go in without the crate.
-  5. **Two crates.** Push crate B off the high ledge onto a raised button, then bring crate A back to the first button. The gate needs both.
-  6. **Lift up.** Push the crate onto a lift at the bottom of a well, ride up with it, and push it off at the top onto the button on a high ledge. Push too early or too late and it drops into the well.
-  7. **Cascade.** A crate on a top ledge has to come down two drops: top ledge → middle ledge → onto a raised button.
-  8. **Ferry.** Push the crate onto a ferry while it's docked, ride it over the pit, and drop the crate into the slot on the far side. The slot holds the button, and the crate then fills it as a bridge.
+  5. **Lift up.** Push the crate onto a lift at the bottom of a well, ride up with it, and push it off at the top onto the button on a high ledge. Push too early or too late and it drops into the well.
+  6. **Cascade.** A crate on a top ledge has to come down two drops: top ledge → middle ledge → onto a raised button.
+  7. **Ferry.** Push the crate onto a ferry while it's docked, ride it over the pit, and drop the crate into the slot on the far side. The slot holds the button, and the crate then fills it as a bridge.
 - In heat domes the puzzle ledges give shade, and in dark domes lamps light the way.
 - Puzzle lifts and ferries **wait 3 seconds at each end**, so there's time to get the crate on. Push while the platform is away and the crate falls in the gap (smash it to get it back).
 
@@ -66,6 +67,8 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 ### Guardians and mutants
 - **Guardians are the bosses.** Every dome has one guardian (listed in the Boss column). Killing it opens the portal.
+- **From Level 16 on**, only mutants and the dome's own monster live in a dome.
+- **Portals are purple.** Only the one in Level 15 is green: it's the trap that leads to the Mothership. Nothing on screen says where a portal leads, or how many levels there are.
 - **Mutants** are other named monsters that the natives talk about: **Malario** (Level 3), the **Big Inflation Monster** (Level 5) and the **Big Rat** (Level 9). They are in-level creatures, **not bosses**.
 - Any other monster a native mentions is an in-level creature too. Only the guardian is ever the boss.
 
@@ -89,8 +92,8 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | 7 | THE SILENT MOON | THE STAR DEVOURER | LUNARI | hovering cyclopes | follow the rabbit, stop the hammer robot | low gravity, earthquakes |
 | — | FAT-V (interlude world on the map, not a level) | — | FAT-V | eyes in the dark | — | — |
 | 8 | THE HOLO FAE GARDEN | THE HOLO PIXIE QUEEN | GLIMMERFAE | four-armed insect folk | catch the pixie dust puffs the Pixie Queen drops | colour zaps |
-| 9 | THE CIRCUIT CRYSTAL CAVES | THE SHARDBACK COLOSSUS | GEMKIN | four arms, third eye | follow the kisses | crystal spikes, slippery crystal floors |
-| 10 | TECHNO-ATLANTIS | THE ABYSSAL JET SQUID | TIDEFOLK | fish people | catch 10 of 30 garbage pieces | underwater, air bubbles |
+| 9 | THE CIRCUIT CRYSTAL CAVES | THE SHARDBACK COLOSSUS | GEMKIN | four arms, third eye | collect the queen's 8 kisses | crystal spikes, slippery crystal floors |
+| 10 | TECHNO-ATLANTIS | THE ABYSSAL JET SQUID | TIDEFOLK | fish people | catch 10 garbage pieces | underwater, air bubbles |
 | 11 | NEON SPELL CITY | THE NEON WYRM | GLOWRUNNERS | cyborgs | kill no natives' creatures | hallucinations |
 | 12 | THE CLOCKWORK SKY CITADEL | THE CLOCKWORK MOUSE KING | COGWRIGHTS | mechanical arms | stop the wind machine | headwind blasts, metal grit storm |
 | 13 | THE MECH DRAGON KEEP | THE DRAKELING WARLORD | IRONWARDENS | four-armed robots | gather 10 robot parts | thieving robot birds |
@@ -163,10 +166,11 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | THE GLOOMWING QUEEN | CANOPY FOLK (wings, bird legs) | rescue 5 trapped natives | gusts, vanishing clouds |
 
 **Start text**
-> I hit the ground face-first. No welcome mat, no soft landing—just sky, gale-force wind, and gravity doing its absolute worst. Freezing air whipped my cheeks, thunder rattled my molars, and the entire atmosphere smelled aggressively of wet pigeon.
+> I hit the ground face-first. No welcome mat, no soft landing—just sky, gale-force wind, and gravity doing its absolute worst. Freezing air whipped my cheeks, thunder rattled my molars, and the entire atmosphere smelled aggressively of wet feathers.
 
 **Arrival line**
-> **Scott:** Am I dead? Is this the afterlife? Because if paradise smells like bird poop, I'd like to file a complaint. Also—who are those schmucks?
+> **Scott:** Am I dead? Is this the afterlife? Because if paradise smells like a wet crow, I'd like to file a complaint. Also—who are those schmucks?
+> **Scott** *(squinting past them)*: Ooh, they have a nicer background than ours! Ours is just painted trees. You can still see the brush strokes.
 
 **Natives say**
 - "Never seen anything walk up here without wings. How do you even stay on the clouds? Pure stubbornness?"
@@ -210,7 +214,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | THE CINDER GOLEM | GLOOMWARDS (bat people) | rescue the queen | darkness |
 
 **Start text**
-> *Swish-swash. Swish-swash.* Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it.
+> *Swish-swash. Swish-swash.* Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's boot. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it.
 
 **Arrival line**
 > **Scott:** Ugh! Smells like wet rocks, bat guano, and... someone's very old grandfather!
@@ -303,7 +307,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Quest: Recover the crypto**
 - **Goal:** collect the **coin symbols** (Bitcoin-like) spread across the map.
-- **Editor:** place the coins. **10 coins** are needed (15 are placed, so 5 are spare).
+- **Editor:** place the coins. **10 coins** are placed, and all 10 are needed.
 - **Done:** 10/10 coins collected. Bonus points after the boss.
 - The **Big Inflation Monster** is a **mutant**, an in-level creature, not the boss (the boss is THE FROST BEHEMOTH).
 
@@ -312,7 +316,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - The cold raises the **sneeze chance from 20% to 40%** in this dome. He never sneezes more than **twice in a row**: the swing after two sneezes is always a real attack.
 
 **End text**
-> My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue imaginary internet coins for four-armed yetis. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why.
+> My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue coins you can't hold, can't bite, and can't trade for jello—for a bunch of four-armed furballs. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why.
 
 ---
 
@@ -367,7 +371,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | THE STAR DEVOURER | LUNARI (hovering cyclopes) | follow the white rabbit, stop the hammer robot | low gravity, earthquakes |
 
 **Start text**
-> The second I stepped out of the portal, my ears popped and my boots barely agreed to stay on the ground. Grey dust, black sky, no ceiling—one careless step and I'm drifting off like a sneeze in slow motion. The good news is that I can breathe just fine. The bad news is that I look ridiculous doing everything else.
+> The second I stepped out of the portal, my ears popped and my boots barely agreed to stay on the ground. Grey dust everywhere, and a ceiling painted solid black, as if whoever decorated this dome ran out of blue. One careless step and I'm drifting off like a sneeze in slow motion. The good news is that I can breathe just fine. The bad news is that I look ridiculous doing everything else.
 
 **Player look:** Scott's usual look, **no helmet**.
 
@@ -497,7 +501,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 | Boss | Natives | Quest | Impediment |
 |---|---|---|---|
-| THE SHARDBACK COLOSSUS | GEMKIN (four arms, third eye) | follow the queen's kisses | crystal spikes, slippery crystal floors |
+| THE SHARDBACK COLOSSUS | GEMKIN (four arms, third eye) | collect all the queen's kisses | crystal spikes, slippery crystal floors |
 
 **Start text**
 > A high, glassy note rings through the cavern, humming straight inside my ribcage like a tuning fork. It's strangely soothing—right up until I lean against a wall and slice my sleeve wide open. Apparently, the architecture here is made of razor blades.
@@ -509,27 +513,28 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "Gasp! Look at this poor maimed creature—only *two* arms and *two* eyes! Who did this to you?!"
 - "Our home was once called The Mine. We serve the Crystal Queen—four arms, three luminous eyes, utterly breathtaking."
 - "A colossal Big Rat dragged our Queen into the depths! Our zappers bounced right off its fur!"
-- "Follow the glowing red kiss marks she left on the ledges! Hurry before the trail goes cold!"
+- "She left eight red kiss marks up on the ledges. Collect every last one: without them she won't come out!"
 - "Mind the polished floors! The crystal is slicker than a fresh-cut gem—once you start gliding, you don't stop!"
 
-**Quest: Follow the kisses**
-- **Goal:** find the queen by following clues: **red lip-shaped kisses** she has left on different platforms.
-- **Editor:** place the kiss markers along a path.
-- **When reached**, the queen says (once): "My champion! I knew someone would follow my little trail of kisses." / "That dreadful Big Rat dragged me all the way down here. Two arms, two eyes... and still you found me!"
-- **Done:** Scott reaches the queen. She **covers him in kisses**, and he finishes the level with kiss marks on his face (player look). Bonus points after the boss.
+**Quest: Collect the Queen's kisses**
+- **Goal:** collect **all 8** of the red lip-shaped **kisses** she left on high ledges, then find her. She can't be saved with even one missing (unlike the queen in Level 3, who only has to be reached).
+- **Every kiss** turns the screen pinker, and more big hearts float up over it.
+- **Reached too early**, she says: "You came! But my heart is still scattered all over the caves, and I can't leave without it." / "(how many) of my kisses still missing! Bring me every one, and I shall give you a real one."
+- **With all of them**, she says: "My champion! You carried all my kisses, all the way down here." / "That dreadful Big Rat dragged me into this hole. Two arms, two eyes... and still you found me!"
+- **Done:** she gives Scott **one real kiss**, and he falls in love. No kiss marks on his face. Bonus points after the boss.
 - The **Big Rat** is a **mutant** that carried the queen away. It is an in-level creature, not the boss (the boss is THE SHARDBACK COLOSSUS).
 
 **Events**
 - **Scott reaches the Crystal Queen:**
-  > **Crystal Queen:** *"My fearless two-armed champion! Mwah! Mwah! Mwah!"*
-  > **Scott** *(covered in red lipstick marks, stunned)*: *"Well... that's one way to say thank you."*
+  > **Crystal Queen:** *"You found every last one, my fearless two-armed champion! Come here. Mwah!"*
+  > **Scott** *(dreamy)*: *"Oh. Oh no. I think I'm in love."*
 
 **Impediment: sharp crystals and slippery floors**
 - **Crystal spikes** cost a heart when touched.
 - The polished crystal floors are **slippery**: Scott glides like on ice. (Not platforms shattering on a beat: the crumbling ledges already do that.)
 
 **End text**
-> Well... technically I *have* been kissed now. Repeatedly. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath.
+> Well... I have been kissed now. Once. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. And I think I'm in love. My knees have stopped working, and for once it isn't the slippery floor. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath.
 
 ---
 
@@ -537,7 +542,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 | Boss | Natives | Quest | Impediment |
 |---|---|---|---|
-| THE ABYSSAL JET SQUID | TIDEFOLK (fish people) | catch 10 of 30 falling garbage pieces | underwater, air bubbles |
+| THE ABYSSAL JET SQUID | TIDEFOLK (fish people) | catch 10 falling garbage pieces | underwater, air bubbles |
 
 **Start text**
 > *Bloob...* No air—freezing water rushing straight up my nose—*bloo-bloo—*
@@ -551,10 +556,10 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don't mention it."
 - "No gills, no scales... honestly, how do land-dwellers survive a light drizzle?"
 - "That bowl only holds so much! Catch the big air bubbles, or you'll be breathing ocean!"
-- "Trash is raining from the upper currents! Catch at least 10 pieces before they burst open across our streets!"
+- "Trash is raining from the upper currents! Catch 10 pieces before they burst open across our streets!"
 
 **Quest: Catch the garbage**
-- **Goal:** **30 pieces** of garbage fall from the sky, **spread evenly over the whole level** (each one falls as Scott reaches its stretch). Catch **at least 10**.
+- **Goal:** **10 pieces** of garbage fall from the sky, **spread evenly over the whole level** (each one falls as Scott reaches its stretch). Catch **all 10**: a missed one falls again a little later.
 - The garbage is **all sorts**: bin bags, soda cans, bottles, fishbones, old boots, tires, plastic bags, banana peels, cups.
 - Garbage that hits the ground **bursts into fragments**.
 - **Done:** 10 or more caught. Bonus points after the boss.
@@ -659,7 +664,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Quest: Spare parts**
 - **Goal:** collect the **parts of a broken robot** scattered around the level. Each part looks like a real robot piece (gear, head, arm, battery, spring, nut, leg, chip), drawn bigger with a **glowing outline** so it stands out.
-- **Editor:** place the parts. **10 robot parts** are needed (15 are placed, so 5 are spare).
+- **Editor:** place the parts. **10 robot parts** are placed, and all 10 are needed.
 - **Done:** 10/10 parts collected. Bonus points after the boss.
 
 **Impediment: thieving robot birds**
@@ -745,7 +750,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Quest: Delete the footage**
 - **Goal:** collect the **videos** scattered around the level.
-- **Editor:** place the video pickups. **10 videos** are needed (15 are placed, so 5 are spare).
+- **Editor:** place the video pickups. **10 videos** are placed, and all 10 are needed.
 - **Done:** 10/10 videos collected. Bonus points after the boss.
 
 **Impediment 1: air timer**
@@ -762,7 +767,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 >
 > That's it. All fifteen domes linked, just like FAT-V wanted. I step into the final portal, ready for my medal, my answers, and a hot meal—
 >
-> Wait. Why is this portal *purple*? Why does my head feel like it's stuffed with cotton? Everything's going blinding white...
+> Wait. Why is this portal *green*? All the others were purple. Why does my head feel like it's stuffed with cotton? Everything's going blinding white...
 
 ---
 

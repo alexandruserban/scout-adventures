@@ -100,17 +100,45 @@ const S={
   await pushTo(c,o+12);await until(()=>c.isGrounded,3000);await sleepG(300);
   ok(()=>`crate dropped into the slot, on the button (${f2(c.x)},${f2(c.y-G())})`,sw(ids[0]).isOn&&gate.isOpen);
   ok('across the crate and through the gate',await hopPast(p.exit+0.6));},
- async twoLevels(p,h,ids){const o=p.o;const a=crateNear(o+2.5,G()+h);const b=crateNear(o+9,G()+h+p.hi);const gate=door(p.exit);
-  await place(o+1.4,h);ok('gate shut at the start',!gate.isOpen);
-  ok(()=>`crate A pushed to the ledge (${f2(a.x)})`,await pushTo(a,o+5.2));
-  await place(a.x,h+1);
-  ok(()=>`double jump onto the high ledge (${boy()})`,await doubleJump(o+6.8,h+p.hi));
-  await pushTo(b,o+12);await until(()=>b.isGrounded,3000);await sleepG(400);
-  ok(()=>`crate B pushed off onto the raised button (${f2(b.x)},${f2(b.y-G())})`,sw(ids[1]).isOn);
-  await until(()=>__p.isGrounded,3000);L("    dbg after B",boy(),"A",f2(a.x),f2(a.y-G()),"B",f2(b.x),f2(b.y-G()));
-  await walkTo(o+5.7);await until(()=>__p.isGrounded,3000);await sleepG(200);if(__p.y-G()>h+0.5){await walkTo(a.x+0.78);await until(()=>__p.isGrounded,3000);await sleepG(200);}if(__p.x<a.x){key("ArrowRight",true);key("Space",true);await sleepG(200);key("Space",false);await until(()=>__p.x>a.x+0.9,3000);key("ArrowRight",false);await until(()=>__p.isGrounded,3000);await sleepG(300);}L("    dbg at A",boy(),"A",f2(a.x));ok(()=>`crate A pushed back onto the first button (${f2(a.x)})`,await pushTo(a,o+1.0));
-  await sleepG(300);ok('both buttons down, gate open',sw(ids[0]).isOn&&sw(ids[1]).isOn&&gate.isOpen);
-  ok('over crate B and through the gate',await hopPast(p.exit+0.6));}
+ /** A big puzzle (levels 8-22): plays its steps from bot-plans.json one by one; stops at the first that fails. */
+ async scripted(p,h){const o=p.o;const X=u=>o+u;const lv=()=>__p.y-G()-h;const pzl=__pz;const f=v=>typeof v==='number'?f2(v):v;
+  const near=(list,u)=>list.reduce((m,e)=>!m||Math.abs(e.x-X(u))<Math.abs(m.x-X(u))?e:m,null);
+  const [from,to]=p.patch;const crates=pzl.blocks.filter(c=>c.startX>=from&&c.startX<=to);
+  const movers=pzl.terrain.movingPlatforms.filter(m=>m.start.x>=from&&m.start.x<=to);
+  const tr=m=>m.move.dy?(m.top-m.start.y)/m.move.dy:(m.left-m.start.x)/m.move.dx;
+  const steerTo=x=>{const d=x-__p.x;const w=Math.abs(d)<0.12?0:Math.sign(d);key('ArrowRight',w>0);key('ArrowLeft',w<0);};
+  const letGo=()=>{key('ArrowRight',false);key('ArrowLeft',false);key('Space',false);};
+  const settled=async(ms=5000)=>{const v=await until(()=>__p.isGrounded,ms);await sleepG(200);return v;};
+  const hopTo=async x=>{await settled();key('Space',true);const t=performance.now()+4000;await until(()=>{steerTo(x);return !__p.isGrounded;},500);await until(()=>{steerTo(x);return __p.isGrounded||performance.now()>t;},4000);letGo();await sleepG(200);if(Math.abs(__p.x-x)>0.3)await walkTo(x,1500);return Math.abs(__p.x-x)<0.9;};
+  // On a slippery floor: steer against the slide until he stands
+  const brake=async()=>{if(!__p.isGrounded||Math.abs(__p.velocityX)<0.8)return;const d=Math.sign(__p.velocityX);const k=d>0?'ArrowLeft':'ArrowRight';key(k,true);await until(()=>__p.velocityX*d<0.4||!__p.isGrounded,1200);key(k,false);};
+  const does={
+   go:async u=>{const r=await walkTo(X(u),14000);await brake();return r;},
+   land:()=>settled(),
+   jump:async(u,v)=>{await settled();return doubleJump(X(u),h+v);},
+   hopOver:u=>hopTo(X(u)),
+   behind:async i=>{await settled();const c=crates[i];for(let k=0;k<3&&__p.x>c.x-0.7;k++)await hopTo(c.x-1.0);return __p.x<c.x-0.65;},
+   far:async i=>{await settled();const c=crates[i];for(let k=0;k<3&&__p.x<c.x+0.7;k++)await hopTo(c.x+1.0);return __p.x>c.x+0.65;},
+   on:async i=>{await settled();const c=crates[i];await doubleJump(c.x,c.y-G()+1);return Math.abs(__p.y-c.y-1)<0.1;},
+   push:async(i,u)=>{const c=crates[i];for(let k=0;k<4;k++){const y=c.y;if(!await pushTo(c,X(u),20000))return false;if(Math.abs(c.x-X(u))<0.15)return true;await until(()=>c.isGrounded,4000);if(c.isAway)return false;if(y-c.y>0.5)return true;}return false;},
+   settle:async(i,u,v)=>{const c=crates[i];await until(()=>c.isGrounded,4000);await sleepG(250);return Math.abs(c.x-X(u))<0.7&&Math.abs(c.y-G()-h-v)<0.1;},
+   pushOn:async(i,u,m)=>await pushOnto(crates[i],X(u))&&crates[i].support===movers[m]&&__p.isGrounded,
+   liftAt:async(m,when)=>{const l=movers[m];if(when==='top'||when==='end')return until(()=>(1-tr(l))*Math.abs(l.move.dy||l.move.dx)<0.05,30000);if(when.endsWith('New'))await until(()=>tr(l)>0.5,30000);return until(()=>tr(l)*Math.abs(l.move.dy||l.move.dx)<0.05,30000);},
+   liftOver:(m,v)=>until(()=>movers[m].top-G()-h>=v,20000),
+   lever:async(id,u,state)=>{await settled();const s=sw(id);const want=state!=='off';for(let k=0;k<8&&s.isOn!==want;k++){const right=__p.x>s.x;const off=Math.abs(__p.x-s.x);if(off<0.3||off>1.1){await walkTo(s.x+(right?0.75:-0.75),20000);await brake();await sleepG(300);await settled();if(Math.abs(__p.x-s.x)>1.1&&k<7)continue;}const r2=__p.x>s.x;await tap(r2?'ArrowLeft':'ArrowRight',40);await swing();}return s.isOn===want;},
+   isOn:async id=>until(()=>sw(id).isOn,2000),
+   open:async u=>{const d=near(pzl.doors,u);return until(()=>d.isOpen&&d.shown<1,3000);},
+   shut:async u=>{const d=near(pzl.doors,u);return until(()=>!d.isOpen,1500);},
+   hop:u=>hopPast(X(u),25000),
+   bounce:async(pad,u,v)=>{await settled();const x0=X(pad);for(let k=0;k<4;k++){let down=false;if(await until(()=>{steerTo(x0);if(__p.isGrounded&&!down){down=true;key('Space',true);}return __p.velocityY>10;},1600))break;key('Space',false);await sleepG(60);}key('Space',false);await until(()=>{steerTo(__p.velocityY>2&&Math.abs(X(u)-__p.x)>9?x0:X(u));return __p.isGrounded&&__p.velocityY<=0;},6000);letGo();await sleepG(200);return Math.abs(lv()-v)<0.15;}
+  };
+  does.ferryAt=does.liftAt;
+  await place(X(p.steps[0][1]),h);
+  // Where he has been lately, and the lifts, for the log when a step fails
+  const track=[];const watch=setInterval(()=>{track.push(f2(__p.x-o)+','+f2(lv())+(movers.length?'('+movers.map(m=>f2(m.top-G()-h)).join(' ')+')':''));if(track.length>40)track.shift();},150);
+  for(const [op,...args] of p.steps){const good=await does[op](...args);letGo();
+   if(!ok(()=>[op,...args.map(f)].join(' ')+'  | boy '+f2(__p.x-o)+','+f2(lv())+(crates.length?' crates '+crates.map(c=>f2(c.x-o)+','+f2(c.y-G()-h)).join(' '):''),good)){L('    lately',track.join(' '));clearInterval(watch);return;}}
+  clearInterval(watch);}
 };
 
 (async()=>{const plan=window.__plans[Number(new URLSearchParams(location.search).get('campaignTest'))-1];
@@ -118,6 +146,6 @@ const S={
  for(let i=0;i<8&&getComputedStyle(ls).display!=='none';i++){btn.click();await sleepG(800);}await sleepG(1000);
  if(window.__imp)(__imp.list||[]).forEach(e=>{if(e.kind==='glitch')e.skip=0;if(e.kind==='bassDrop')__imp.state.bassTimer=1e9;});L(`L${plan.level} ${plan.world} D ${plan.D} h ${plan.h}`);
  for(let k=0;k<plan.puzzles.length;k++){const p=plan.puzzles[k];const id=101+10*k;L(' ',p.kind,'at',p.o);
-  try{__p.invulnerableSeconds=1e9;await S[p.kind](p,plan.h,[id,id+1]);}catch(e){ok('EXCEPTION '+e.message,false);}
+  try{__p.invulnerableSeconds=1e9;await (p.steps?S.scripted({...p,patch:plan.patch},plan.h):S[p.kind](p,plan.h,[id,id+1]));}catch(e){ok('EXCEPTION '+e.message,false);}
   for(const k2 of ['ArrowRight','ArrowLeft','Space'])key(k2,false);}
-})().catch(e=>L('EXC',e.stack)).finally(()=>{const p=document.createElement('pre');p.id='__out';p.textContent='RESULT\n'+log.join('\n')+'\nFAILS '+(window.__fails||0)+'\nEND';document.body.append(p);});
+})().catch(e=>L('EXC',e.stack)).finally(()=>{const p=document.createElement('pre');p.id='__out';p.textContent='RESULT\n'+log.join('\n')+'\nFAILS '+(window.__fails||0)+'\nEND';document.body.append(p);window.__stopClock();});

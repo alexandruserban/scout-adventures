@@ -28,10 +28,12 @@ Write a probe (`scout-test-level`) that walks, pushes and jumps with real key ev
 ### The puzzle bot
 After a change to crates, gates, switches, lifts, ferries or the boy's movement, run the bot on the levels it can affect:
 
-    .claude/skills/scout-create-puzzle/bot.sh <output folder in the scratchpad> 4 12     # Git Bash, two levels at a time
+    .claude/skills/scout-create-puzzle/bot.sh <output folder in the scratchpad> 4 12     # Git Bash
 
-- `bot.js` solves the 8 puzzle kinds (highLever, dropCrate, timedPerch, airlock, liftUp, cascade, ferry, twoLevels) with real key presses. `bot-plans.json` says which kind sits where in each level.
-- Each level takes 2–4 minutes. Run two at a time: five at once all time out.
+- `bot.js` plays with real key presses. Levels 1-7: the kinds highLever, dropCrate, timedPerch, airlock, liftUp, cascade, ferry; `bot-plans.json` says which sits where.
+- Levels 8-22 each have one big puzzle with an idea of its own. Its plan is a list of `steps` (`["jump", u, v]`, `["push", crate, u]`, `["lever", id, u]`, `["liftAt", mover, "top"]`...; all of them are in `does` in `bot.js`), u along from the puzzle's `o`, v above its floor `h`. A new big puzzle needs only new steps.
+- Nothing is drawn, so five levels take about half a minute (`JOBS=5`). A failed step logs where he has been lately.
+- Level 1's plan is out of date (its gates were moved in the editor), and level 15's covers only the last puzzle, not the user's own first two gates.
 - It prints each level's failures and `FAILS n`; the full log is `out_N.txt` in the output folder.
 - To check whether a failure is new, run it again on the code from before your change (`git show <commit>^:src/game/puzzles.js`), then put your file back.
 - When you move a puzzle or add a new kind, update `bot-plans.json` (and `bot.js` for a new kind) to match.

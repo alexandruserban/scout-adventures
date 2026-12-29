@@ -1,1 +1,1 @@
-My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue imaginary internet coins for four-armed yetis. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why.
+My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue coins you can't hold, can't bite, and can't trade for jello—for a bunch of four-armed furballs. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why.

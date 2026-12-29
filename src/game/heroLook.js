@@ -1,14 +1,13 @@
 /**
  * How the boy looks (and what ails him) in a level, set in the level editor:
  *
- *   "look": { "skin": "#c68a5e", "cold": true, "sneeze": 40, "helmet": "space", "kisses": "quest" }
+ *   "look": { "skin": "#c68a5e", "cold": true, "sneeze": 40, "helmet": "space" }
  *
  *   - skin:   his skin tone (every frame of him is recoloured)
  *   - cold:   a runny nose, and a chance (`sneeze`, in percent, 20 if left out) that swinging the
  *             sword makes him sneeze instead: he's blown a step backwards and doesn't attack
  *   - helmet: 'space' (a glass fishbowl over his head), 'bubble' (the Tidefolk's air bowl) or
  *             'moto' (a full-face motorcycle-style space helmet with a dark visor)
- *   - kisses: lipstick marks on his face: true (all level long) or 'quest' (once the quest is done)
  */
 (function (Forest) {
   const { PIXEL_SCALE } = Forest.Config;
@@ -124,19 +123,6 @@
     return canvas;
   }
 
-  function paintKisses() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 9;
-    canvas.height = 7;
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#ff2a5a';
-    const lips = (ox, oy) => [[0, 0], [1, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2]]
-      .forEach(([x, y]) => context.fillRect(ox + x, oy + y, 1, 1));
-    lips(0, 0);
-    lips(4, 4);
-    return canvas;
-  }
-
   class HeroLook {
     /**
      * @param {object} options
@@ -155,14 +141,12 @@
       this.meshes = {};
       this.time = 0;
       this.shove = 0;
-      this.questDone = false;
     }
 
     /** Dress him for a level (or plain, with no look). */
     apply(look) {
       this.clearMeshes();
       this.look = look && typeof look === 'object' ? look : {};
-      this.questDone = false;
       this.shove = 0;
       this.setSkin(this.look.skin || null);
       if (HELMETS.includes(this.look.helmet)) {
@@ -176,10 +160,6 @@
         this.dripSprite = createSprite(paintDrip());
         this.meshes.drip = this.addMesh(this.dripSprite, UNITS_PER_PIXEL);
       }
-      if (this.look.kisses) {
-        this.kissSprite = createSprite(paintKisses());
-        this.meshes.kisses = this.addMesh(this.kissSprite, UNITS_PER_PIXEL);
-      }
     }
 
     addMesh(sprite, unitsPerPixel) {
@@ -192,9 +172,8 @@
     clearMeshes() {
       Object.values(this.meshes).forEach(mesh => removeMesh(this.scene, mesh, { disposeGeometry: true }));
       this.meshes = {};
-      [this.dripSprite, this.kissSprite, this.bowlSprite].forEach(sprite => { if (sprite) sprite.texture.dispose(); });
+      [this.dripSprite, this.bowlSprite].forEach(sprite => { if (sprite) sprite.texture.dispose(); });
       this.dripSprite = null;
-      this.kissSprite = null;
       this.bowlSprite = null;
     }
 
@@ -253,11 +232,7 @@
       return true;
     }
 
-    onQuestDone() {
-      this.questDone = true;
-    }
-
-    /** Keep his helmet, drip and kisses on his head, and carry out a sneeze. */
+    /** Keep his helmet and drip on his head, and carry out a sneeze. */
     update(deltaSeconds, player) {
       this.time += deltaSeconds;
       if (this.shove) {
@@ -281,7 +256,7 @@
       };
       const headX = player.x + facing * 0.06;
       const headY = player.y + player.height * 0.76 + (player.scaleY - 1) * player.height * 0.6;
-      const { helmet, drip, kisses } = this.meshes;
+      const { helmet, drip } = this.meshes;
       if (helmet) {
         helmet.visible = visible;
         place(helmet, headX, headY);
@@ -292,11 +267,6 @@
         const swing = (this.time * 0.6) % 1;
         place(drip, player.x + facing * 0.33, player.y + player.height * 0.62 - swing * 0.12);
         drip.scale.set(1, 0.7 + swing * 0.6, 1);
-      }
-      if (kisses) {
-        kisses.visible = visible && (this.look.kisses !== 'quest' || this.questDone);
-        place(kisses, player.x + facing * 0.12, player.y + player.height * 0.7);
-        kisses.scale.x = facing;
       }
     }
 

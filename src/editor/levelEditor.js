@@ -1232,7 +1232,7 @@
       if (type === 'lamp') propertiesElement.append(hintElement('Lights up a dark dome (the Darkness impediment): the boy sees around it. In the dungeon it is a brazier.'));
       if (['switch', 'door', 'block'].includes(type)) propertiesElement.append(...puzzleFields(type, item));
       Object.entries(item).forEach(([key, value]) => {
-        if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', 'talkAgain', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
+        if (type === 'native' && ['name', 'says', 'lines', 'tribe', 'quest', 'trapped', 'talkAgain', 'waitingLines', ...Object.keys(Forest.Natives.FEATURES)].includes(key)) return;
         if (type === 'quest' && key === 'item') return;
         if (type === 'platform' && ['fake', 'glitch', 'shatter', 'shade'].includes(key)) return;
         if (type === 'sign' && ['text', 'effect', 'size', 'ink', 'width', 'height'].includes(key)) return;
@@ -1733,9 +1733,18 @@
       if (checked) item[key] = true;
       else delete item[key];
     }));
+    const quest = level().quest;
+    const waiting = item.quest && quest && quest.kind === 'rescue' && quest.needsTrail ? [
+      hintElement('Said while pieces of the trail are still missing ({left}: how many):'),
+      linesBox(item.waitingLines, 2, 'e.g. {left} still missing!', lines => {
+        if (lines.length) item.waitingLines = lines;
+        else delete item.waitingLines;
+      })
+    ] : [];
     return [
       toggle('quest', '⭐ quest native'),
       toggle('trapped', 'trapped in earth'),
+      ...waiting,
       hintElement('Quest native: counts for a Rescue quest when the boy reaches it. Trapped: stuck in a block of earth until the sword breaks it (3 hits).')
     ];
   }
@@ -1852,6 +1861,9 @@
       if (quest.kind === 'catch') {
         questPanel.append(field('pieces falling', numberInput(quest.total ?? 20, value => setOrDrop('total', Math.max(1, Math.round(value))), 1)));
       }
+      if (quest.kind === 'rescue') {
+        questPanel.append(field('needs the whole trail', checkbox(quest.needsTrail, checked => setOrDrop('needsTrail', checked || null))));
+      }
       if (quest.kind === 'pacifist') {
         const creature = document.createElement('select');
         enemyKinds().forEach(id => creature.add(new Option(id, id)));
@@ -1874,8 +1886,8 @@
       const notes = {
         collect: `${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool).`,
         hit: `${items} quest item${items === 1 ? '' : 's'} placed (⭐ Quest tool) to strike with the sword.`,
-        rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); quest items are a trail.`,
-        catch: 'Pieces fall ahead of the boy one after another.',
+        rescue: `${people} ⭐ quest native${people === 1 ? '' : 's'} (tick "quest native" on a native); ${quest.needsTrail ? `all ${items} quest items must be collected first, each one turns the screen pinker.` : 'quest items are a trail.'}`,
+        catch: 'Pieces fall ahead of the boy one after another. With no more falling than he needs, a missed one falls again.',
         pacifist: 'Done as long as no creature of that kind is defeated (it fails on the first one).',
         chase: 'Now and then she flies in high over the boy, drops a pixie dust puff and flies off; only while he keeps moving on, not while he stays on one spot. It must be caught in the air or it bursts on the ground (placed quest items are not used). She stops coming near the arena.'
       };
@@ -1965,11 +1977,6 @@
     helmet.value = look.helmet || '';
     helmet.addEventListener('change', () => edit(() => setLook('helmet', helmet.value)));
     questPanel.append(field('helmet', helmet));
-    const kisses = document.createElement('select');
-    [['', 'none'], ['true', 'all level'], ['quest', 'once the quest is done']].forEach(([id, label]) => kisses.add(new Option(label, id)));
-    kisses.value = look.kisses === true ? 'true' : look.kisses || '';
-    kisses.addEventListener('change', () => edit(() => setLook('kisses', kisses.value === 'true' ? true : kisses.value)));
-    questPanel.append(field('kiss marks', kisses));
 
     // --- Speech bubbles
     questPanel.append(panelLabel('Speech bubbles (one per row)'));

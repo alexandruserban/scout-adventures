@@ -181,7 +181,7 @@
         'Gasp! Look at this poor maimed creature—only two arms and two eyes! Who did this to you?!',
         'Our home was once called The Mine. We serve the Crystal Queen—four arms, three luminous eyes, utterly breathtaking.',
         'A colossal Big Rat dragged our Queen into the depths! Our zappers bounced right off its fur!',
-        'Follow the glowing red kiss marks she left on the ledges! Hurry before the trail goes cold!',
+        'She left eight red kiss marks up on the ledges. Collect every last one: without them she won\'t come out!',
         'Mind the polished floors! The crystal is slicker than a fresh-cut gem—once you start gliding, you don\'t stop!'
       ]
     },
@@ -194,7 +194,7 @@
         'You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don\'t mention it.',
         'No gills, no scales... honestly, how do land-dwellers survive a light drizzle?',
         'That bowl only holds so much! Catch the big air bubbles, or you\'ll be breathing ocean!',
-        'Trash is raining from the upper currents! Catch at least 10 pieces before they burst open across our streets!'
+        'Trash is raining from the upper currents! Catch 10 pieces before they burst open across our streets!'
       ]
     },
     neon: {

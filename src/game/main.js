@@ -524,15 +524,18 @@
     if (!isTraining && !revisit && level && level.boss && arenaState !== ArenaState.CLOSED) confineToArena(enemy);
     if (isTraining) return;
     const { species, isNew } = Scrapbook.recordEncounter(enemy, level.name);
-    if (isNew && !revisit) {
-      points += Rewards.NEW_SPECIES_POINTS;
-      Sfx.newSpecies();
-      hud.showToast(
-        '📖 NEW SPECIES FOR THE SCRAPBOOK!',
-        `<i>${species.latin}</i><br>${species.common.toUpperCase()} &middot; +${Rewards.NEW_SPECIES_POINTS} POINTS`,
-        3.5
-      );
-    }
+    if (isNew && !revisit) announceNewSpecies(species);
+  }
+
+  /** A new page in the scrapbook: a toast, and points for it. */
+  function announceNewSpecies(species) {
+    points += Rewards.NEW_SPECIES_POINTS;
+    Sfx.newSpecies();
+    hud.showToast(
+      '📖 NEW SPECIES FOR THE SCRAPBOOK!',
+      `<i>${species.latin}</i><br>${species.common.toUpperCase()} &middot; +${Rewards.NEW_SPECIES_POINTS} POINTS`,
+      3.5
+    );
   }
 
   // ==========================================
@@ -801,7 +804,6 @@
     floatingText.spawn('QUEST COMPLETE!', player.x, player.y + player.height + 0.9, '#ffd84a');
     hud.showToast('⭐ QUEST COMPLETE', `${quests.describe()}: bonus points when the guardian falls!`, 4);
     impediments.onQuestDone();
-    heroLook.onQuestDone();
     playStoryMoment('questDone', { delay: 0.4 });
     refreshScore();
   }
@@ -899,7 +901,7 @@
     });
     loadBehindScreen({
       icon: worldTheme.icon,
-      heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : fromCheckpoint ? `LEVEL ${index + 1} · BACK TO THE CHECKPOINT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1} OF ${runOrder.length}`,
+      heading: isRevisit ? `DOME ${index + 1} · DRY RUN` : fromCheckpoint ? `LEVEL ${index + 1} · BACK TO THE CHECKPOINT` : course ? `LEVEL ${index + 1} · TRY AGAIN!` : `LEVEL ${index + 1}`,
       title: worldTheme.name,
       subtitle: worldTheme.flavor,
       story,
@@ -938,7 +940,7 @@
         Sfx.waveStart();
         hud.showBanner({
           title: `LEVEL ${level.number}: ${level.name}`,
-          subtitle: isRevisit ? 'A dry run: nothing counts. The portal back to the map is open at the end.' : level.flavor,
+          subtitle: isRevisit ? 'A dry run: nothing counts.' : level.flavor,
           variant: 'wave',
           seconds: 3.4
         });
@@ -999,7 +1001,6 @@
     impediments.restore(save.impediments);
     if (save.quests.isDone) {
       impediments.onQuestDone({ quiet: true });
-      heroLook.onQuestDone();
     }
     if (checkpoint) checkpoint.raise({ quiet: true });
     player.reset(save.spot.x, save.maxHp);
@@ -1033,7 +1034,7 @@
     const { arena } = level;
     const x = (arena.start + arena.end) / 2;
     arenaState = ArenaState.PORTAL;
-    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);
+    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x), color: level.portal }, enterPortal);
     portal.open();
   }
 
@@ -1789,7 +1790,7 @@
     Forest.Music.setBossFight(false); // back to the world's own music
     Forest.Stats.add('bossesDefeated');
     playStoryMoment('bossDefeated', { delay: 0.4 });
-    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x) }, enterPortal);
+    portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x), color: level.portal }, enterPortal);
     clearLevel();
   }
 
@@ -1798,10 +1799,9 @@
     arenaState = ArenaState.PORTAL;
     if (portal) portal.open();
     Sfx.newSpecies();
-    const isLast = levelIndex === runOrder.length - 1;
+    // (Where it leads is for him to find out)
     hud.showBanner({
       title: '🌀 STEP INTO THE PORTAL 🌀',
-      subtitle: isLast ? 'It leads home...' : 'It leads back to the map of the void.',
       variant: 'cleared',
       seconds: 3
     });
@@ -1934,7 +1934,11 @@
   function storyVoice(part, index) {
     const voices = Forest.StoryVoices || {};
     const voice = isCampaign ? voices[`${part}-${index + 1}`] : null;
-    return voice && Array.isArray(voice.paragraphs) && voice.paragraphs.length ? voice : null;
+    if (!voice || !Array.isArray(voice.paragraphs) || !voice.paragraphs.length) return null;
+    // Words rewritten since they were recorded: the new text shows, silent until it's recorded again
+    const own = campaignLevels[index] && campaignLevels[index][part === 'start' ? 'storyStart' : 'storyEnd'];
+    const plain = text => [].concat(text || []).join(' ').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
+    return plain(own) && plain(own) !== plain(voice.paragraphs) ? null : voice;
   }
 
   /**
@@ -2061,7 +2065,7 @@
     Forest.Game.setPaused(true, 'loading');
     Forest.LoadingScreen.showStory({
       icon: '🌀',
-      heading: `DOME ${levelIndex + 1} OF ${runOrder.length} FREED!`,
+      heading: `DOME ${levelIndex + 1} FREED!`,
       title: level.name,
       story: end.story,
       voice: end.voice,
@@ -2482,7 +2486,8 @@
     if (enemy.isLevelMonster) levelMonstersDefeated++;
     // A "harm none" quest minds which creatures fall
     if (quests) quests.onEnemyDefeated(enemy);
-    Scrapbook.recordDefeat(enemy);
+    const { species, isNew } = Scrapbook.recordDefeat(enemy, level.name);
+    if (isNew) announceNewSpecies(species);
   }
 
   /**

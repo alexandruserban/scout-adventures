@@ -355,6 +355,13 @@
       return best;
     }
 
+    /** The top of the ground or ledge under (x, fromY), crates and gates left out; null over a pit. */
+    fixedTopBelow(x, fromY) {
+      const tops = this.surfaces.filter(surface => !surface.isGone && x > surface.left && x < surface.right
+        && surface.top <= fromY + SURFACE_TOLERANCE).map(surface => surface.top);
+      return tops.length ? Math.max(...tops) : null;
+    }
+
     /** Height of the surface under (x, fromY), or -Infinity over a pit. */
     floorBelow(x, fromY, halfWidth = 0) {
       const surface = this.surfaceBelow(x, fromY, halfWidth);

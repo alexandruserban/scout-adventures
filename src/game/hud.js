@@ -88,7 +88,7 @@
      * @param {'wave'|'boss'|'cleared'} banner.variant colour scheme
      * @param {number} banner.seconds how long it stays up
      */
-    showBanner({ title, subtitle, variant, seconds }) {
+    showBanner({ title, subtitle = '', variant, seconds }) {
       const banner = this.bannerElement;
       banner.innerHTML = `<div class="banner-title">${title}</div><div class="banner-subtitle">${subtitle}</div>`;
       banner.className = '';

@@ -596,9 +596,9 @@
       const awningHeight = awningSprite.height * PIXEL_SCALE;
       awningMesh.position.set(centerX, underside - awningHeight / 2 + 0.06, 0.16);
       awningMesh.visible = visible;
-      const below = this.c.world.terrain.surfaceBelow(centerX, underside, 0);
-      // The shade reaches this far down (see update_heat), and no further than the floor below
-      const floor = Math.max(below ? below.top : platform.top - 7, platform.top - 7);
+      // The shade reaches this far down (see update_heat), and no further than the floor below (a
+      // crate standing in it doesn't cut it short: it falls behind the crate)
+      const floor = Math.max(this.c.world.terrain.fixedTopBelow(centerX, underside) ?? -Infinity, platform.top - 7);
       const height = Math.max(0.1, underside - floor);
       shadowMesh.scale.set(platform.right - platform.left + 0.2, height, 1);
       shadowMesh.position.set(centerX, floor + height / 2, 0.15);

@@ -711,9 +711,9 @@
           {"x":259.941,"y":1.095},
           {"x":281.641,"y":3.881}
         ],
-        "storyStart": ["I hit the ground face-first. No welcome mat, no soft landing—just sky, gale-force wind, and gravity doing its absolute worst. Freezing air whipped my cheeks, thunder rattled my molars, and the entire atmosphere smelled aggressively of wet pigeon."],
+        "storyStart": ["I hit the ground face-first. No welcome mat, no soft landing—just sky, gale-force wind, and gravity doing its absolute worst. Freezing air whipped my cheeks, thunder rattled my molars, and the entire atmosphere smelled aggressively of wet feathers."],
         "storyEnd": ["Hold on. That wasn't just surviving—I actually crossed into another dome. Nobody in my tribe has ever done that on purpose. Wait till the guys hear about this!","...Actually, no. To dust with those guys. They bolted the gate behind me and probably split my jello ration before my footprints cooled.","Still... standing at the rim of that second portal, something frozen inside my chest cracked open. Could this dizzy, terrifying warmth be... hope?"],
-        "speech": {"arrival":["Scott: Am I dead? Is this the afterlife? Because if paradise smells like bird poop, I'd like to file a complaint. Also—who are those schmucks?"],"questDone":["Scott: That's five! Try not to fly into a hurricane on the way home, guys!"]},
+        "speech": {"arrival":["Scott: Am I dead? Is this the afterlife? Because if paradise smells like a wet crow, I'd like to file a complaint. Also—who are those schmucks?","Scott (squinting past them): Ooh, they have a nicer background than ours! Ours is just painted trees. You can still see the brush strokes."],"questDone":["Scott: That's five! Try not to fly into a hurricane on the way home, guys!"]},
         "impediments": [
           {"kind":"gusts","strength":0.5}
         ],
@@ -1068,7 +1068,7 @@
           {"x":-0.846,"y":0,"talkAgain":true},
           {"x":344.3,"y":10.3,"quest":true,"name":"QUEEN","lines":["Free at last! That brute Malario kept me up here in the dark without a single bat to fan me.","You have the thanks of the whole colony, two-legs. Now do keep your voice down on the way out."]}
         ],
-        "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's gym sock. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
+        "storyStart": ["Swish-swash. Swish-swash. Water drips somewhere in the black, slow as a nervous heartbeat. The air is thick, warm, and deeply damp—like breathing inside someone else's boot. Far down the tunnel, a faint yellowish brazier flickers against wet stone. Naturally, instead of turning around like anyone with survival instincts, I walk straight toward it."],
         "storyEnd": ["Two domes down, four left on my map. Assuming the remaining four aren't just progressively worse basements. I pulled out my charcoal stub and inked their real names into the margins—if I'm going to die in The Void, at least my cartography will be museum-grade."],
         "speech": {"arrival":["Scott: Ugh! Smells like wet rocks, bat guano, and... someone's very old grandfather!"],"questDone":["Gloomward Queen: My hero! Try not to step on my cape—or the bats!","Scott: Sure thing, Your Fuzziness. Always happy to rescue royalty in the dark."]},
         "impediments": [
@@ -1083,7 +1083,7 @@
           {"x":31.317,"y":0},
           {"x":38.786,"y":0},
           {"x":44.723,"y":1.12},
-          {"x":53.0,"y":1.12},
+          {"x":53,"y":1.12},
           {"x":62.6,"y":1.12},
           {"x":71.3,"y":1.12},
           {"x":78.2,"y":1.12},
@@ -1325,7 +1325,6 @@
           {"x":366.993,"y":5.101},
           {"x":374.995,"y":2.171},
           {"x":264.329,"y":6.141},
-          {"x":266.871,"y":7.241},
           {"x":269.461,"y":6.141},
           {"x":271.766,"y":7.241},
           {"x":274.006,"y":6.141},
@@ -1338,7 +1337,6 @@
           {"x":319.419,"y":5.941},
           {"x":322.419,"y":5.941},
           {"x":212.649,"y":5.489},
-          {"x":215.386,"y":6.589},
           {"x":218.022,"y":5.489},
           {"x":220.425,"y":6.589},
           {"x":222.892,"y":5.489},
@@ -1346,7 +1344,6 @@
           {"x":228.022,"y":5.489},
           {"x":352.577,"y":5.049},
           {"x":357.798,"y":5.065},
-          {"x":363.372,"y":5.145},
           {"x":176.949,"y":6.574},
           {"x":179.949,"y":6.574},
           {"x":182.949,"y":6.574},
@@ -1370,13 +1367,10 @@
           {"x":43.442,"y":3.395},
           {"x":41.042,"y":4.689},
           {"x":43.442,"y":5.984},
-          {"x":41.042,"y":7.278},
           {"x":47.082,"y":7.345},
           {"x":50.75,"y":7.715},
           {"x":54.778,"y":8.29},
           {"x":58.848,"y":7.85},
-          {"x":63.118,"y":8.55},
-          {"x":63.818,"y":8.55},
           {"x":193.55,"y":10.5},
           {"x":199.4,"y":17.4},
           {"x":203.6,"y":17.3},
@@ -1506,14 +1500,14 @@
         ],
         "quest": {"kind":"collect","item":"spice","count":8,"title":"The lost spice"},
         "questItems": [
-          {"x":36.674,"y":2.383},
-          {"x":72.532,"y":3.4},
-          {"x":184.583,"y":1.906},
-          {"x":212.657,"y":1.901},
-          {"x":238.212,"y":1.901},
-          {"x":291.807,"y":3.012},
-          {"x":316.769,"y":5.941},
-          {"x":351.972,"y":1.701}
+          {"x":41.042,"y":7.278},
+          {"x":63.468,"y":8.55},
+          {"x":179.099,"y":6.574},
+          {"x":194.3,"y":10.5},
+          {"x":215.386,"y":6.589},
+          {"x":266.871,"y":7.241},
+          {"x":306.569,"y":5.941},
+          {"x":363.372,"y":5.145}
         ],
         "lamps": [],
         "switches": [
@@ -1728,23 +1722,19 @@
           {"x":363.029,"y":2.497},
           {"x":365.053,"y":2.497},
           {"x":47.734,"y":3.297},
-          {"x":51.334,"y":4.797},
           {"x":63.384,"y":3.453},
           {"x":76.052,"y":3.588},
           {"x":115.172,"y":3.329},
           {"x":122.34,"y":3.233},
           {"x":253.276,"y":3.411},
           {"x":271.912,"y":3.292},
-          {"x":282.18,"y":3.297},
           {"x":298.253,"y":3.243},
           {"x":310.96,"y":3.297},
           {"x":314.56,"y":4.797},
-          {"x":318.16,"y":6.297},
           {"x":324.91,"y":5.197},
           {"x":355.928,"y":3.562},
           {"x":369.495,"y":3.297},
           {"x":373.445,"y":4.797},
-          {"x":377.045,"y":6.297},
           {"x":331.002,"y":7.268},
           {"x":333.544,"y":8.168},
           {"x":336.118,"y":8.827},
@@ -1752,11 +1742,8 @@
           {"x":341.261,"y":8.827},
           {"x":343.767,"y":8.168},
           {"x":346.201,"y":7.268},
-          {"x":225.96,"y":5.479},
-          {"x":231.408,"y":6.174},
           {"x":236.619,"y":5.659},
           {"x":241.308,"y":5.745},
-          {"x":247.04,"y":6.366},
           {"x":261.873,"y":6.943},
           {"x":264.873,"y":6.943},
           {"x":267.873,"y":6.943},
@@ -1788,7 +1775,6 @@
           {"x":101.6,"y":3.1},
           {"x":102.3,"y":4.841},
           {"x":104.421,"y":7.281},
-          {"x":283.225,"y":3.097},
           {"x":283.925,"y":4.785},
           {"x":285.525,"y":7.172},
           {"x":58.68,"y":4.092},
@@ -1799,15 +1785,12 @@
           {"x":140.213,"y":5},
           {"x":133.813,"y":14.4},
           {"x":136.9,"y":17.2},
-          {"x":135.763,"y":24},
           {"x":139.913,"y":20},
-          {"x":87.9,"y":15.8},
           {"x":92.95,"y":17.5},
           {"x":95.95,"y":17.5},
           {"x":95.224,"y":19.1},
           {"x":94.924,"y":21.1},
           {"x":96.174,"y":23.2},
-          {"x":94.724,"y":26.1},
           {"x":95.824,"y":28.7},
           {"x":94.624,"y":31.1},
           {"x":99.45,"y":31.9},
@@ -1924,7 +1907,7 @@
           {"x":195.034,"y":1.197}
         ],
         "storyStart": ["Straight out of the frying pan and into a bucket of ice water. My teeth are rattling so hard I'm genuinely worried I'll chip my own chin. The whole dome is buried under blinding white powder. White sand? Freezing, soggy, miserable white sand! Who is building these places?!"],
-        "storyEnd": ["My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue imaginary internet coins for four-armed yetis. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why."],
+        "storyEnd": ["My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue coins you can't hold, can't bite, and can't trade for jello—for a bunch of four-armed furballs. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why."],
         "speech": {"arrival":["Scott (stuffy nose): Achoooo! Snff— Superb. Just superb. I hab a cold."]},
         "look": {"cold":true,"sneeze":40},
         "impediments": [
@@ -1932,21 +1915,16 @@
         ],
         "quest": {"kind":"collect","item":"crypto","count":10,"title":"Recover the crypto"},
         "questItems": [
-          {"x":35.292,"y":1.797},
-          {"x":63.546,"y":8.941},
-          {"x":77.187,"y":1.797},
-          {"x":95.474,"y":23.2},
-          {"x":107.395,"y":1.997},
-          {"x":117.628,"y":1.797},
-          {"x":135.063,"y":24},
-          {"x":218.157,"y":1.797},
-          {"x":235.66,"y":1.797},
-          {"x":258.423,"y":3.097},
-          {"x":283.23,"y":3.297},
-          {"x":299.303,"y":3.243},
-          {"x":328.782,"y":1.797},
-          {"x":344.561,"y":1.797},
-          {"x":370.545,"y":3.297}
+          {"x":51.334,"y":4.797},
+          {"x":87.9,"y":15.8},
+          {"x":94.724,"y":26.1},
+          {"x":135.413,"y":24},
+          {"x":225.96,"y":5.479},
+          {"x":231.408,"y":6.174},
+          {"x":247.04,"y":6.366},
+          {"x":282.53,"y":3.297},
+          {"x":318.16,"y":6.297},
+          {"x":377.045,"y":6.297}
         ],
         "lamps": [],
         "switches": [
@@ -2698,7 +2676,7 @@
           {"x":283.993,"y":5.556},
           {"x":300.293,"y":0}
         ],
-        "storyStart": ["The second I stepped out of the portal, my ears popped and my boots barely agreed to stay on the ground. Grey dust, black sky, no ceiling—one careless step and I'm drifting off like a sneeze in slow motion. The good news is that I can breathe just fine. The bad news is that I look ridiculous doing everything else."],
+        "storyStart": ["The second I stepped out of the portal, my ears popped and my boots barely agreed to stay on the ground. Grey dust everywhere, and a ceiling painted solid black, as if whoever decorated this dome ran out of blue. One careless step and I'm drifting off like a sneeze in slow motion. The good news is that I can breathe just fine. The bad news is that I look ridiculous doing everything else."],
         "storyEnd": ["Seven domes. That's the edge of my map—every scrap of world my tribe even dreamed existed.","Staring into this seventh portal feels heavier than the others. What if there's nothing on the other side? What if The Void just spits me into the cold dark forever? I'm not ready to freeze into a floating statue. I have so much left to live for. I've never even tasted an apple... and I've never kissed a girl.","Well. No one back home is coming to check on me. Here goes nothing."],
         "speech": {"arrival":["Scott (squinting at the sky): Hello? Can anyone hear me? Great, even my voice sounds like it's floating away."],"questDone":["Scott: One giant off-switch, flipped! Good job, weird space-bunny."]},
         "cutscene": ["Scary glowing eyes (deep, metallic voice echoing from all sides): Identify yourself, anomaly. How did you breach this chamber?","Scott (teeth chattering): I—I'm Scott! From THE WHISPERING FOREST dome! I swear I didn't break anything—I opened a portal by accident and walked in!","Scary glowing eyes: A portal. You opened a portal? How fascinating. By what arcane mechanism did a forest dweller tear open the Void?","Scott (shrinking slightly): Nothing arcane, sir. Mostly I just hit giant lightning jellies, moth queens, or thorny beetles with my sword until they explode, and a glowing door shows up.","Scary glowing eyes (a dozen pairs of glowing eyes blink at once): Hold on. Mostly? You have opened portals... plural?","Scott (a tiny bit prouder): Six, actually! Seven if you count the moon one. I've been hopping from dome to dome looking for real food. Back home we only had red jello, and nobody even knows what flavor \"red\" is, so—","Scary glowing eyes: Spare us the culinary tragedy. Raise your blade. Let us examine it.","Scott: Uh... sure?","[Scott raises his sword and holds it aloft. A thin beam of red light slowly scans him from boots to blade tip and back down again.]","Scary glowing eyes (hushed, reverent): Remarkable. This is no ordinary iron. Where it was mined, and who forged it, not even we can say. But we know what it does. When struck hard enough to reach exact resonance—the critical vibration and heat—it slices straight through space-time.","Scott: Oh. Well, I have been whacking pretty much everything in sight with it.","Scary glowing eyes: ...Yes. That would achieve the resonance.","Scott (blinking): Wait a second. Are you telling me I didn't have to fight lightning jellies, fire demons, or a star-eating moon monster? I could've stood in my backyard and beaten a boulder with this sword for twenty minutes?!","Scary glowing eyes (clearing a metallic throat): In theory, yes, though it is a delicate metallurgical procedure and we officially discourage rock-whacking. More importantly, mortal: we require your blade. Continue your pilgrimage. Carve a road linking every world in this Void.","Scott: Oh! Great news then—I'm already done! All seven domes, linked up. You're welcome. Can I go home now?","Scary glowing eyes (a chorus of metallic laughter shakes the dark): Seven?! Haaaa-ha-ha-ha! Seven is a bathtub, little warrior! There are FIFTEEN worlds in this Void!","Scott (voice cracking an octave): FIFTEEN?! Oh, great Bob! I didn't even bring clean socks!","Scary glowing eyes: Go forth, Scott of the Forest! Forge the path that unites us all!","Scott: Wait—who even are you people?! Why do you have meetings in the dark?!","Scary glowing eyes (fading away): You don't know? We are the Faction Against The Void... the FAT-V...","[A deafening swoosh rips the yellow spotlight away.]"],
@@ -2727,11 +2705,7 @@
           [17.863,27.72,0],
           [29.911,39.03,0],
           [44.939,60.56,0],
-          [66.166,91.466,0],
-          [91.466,93.466,0.6],
-          [93.466,113.466,0],
-          [113.466,115.466,0.6],
-          [115.466,145.615,0],
+          [66.166,145.615,0],
           [145.615,148.906,0.978],
           [148.906,152.797,1.946],
           [152.797,155.97,0.978],
@@ -2820,10 +2794,11 @@
           {"x":209.901,"y":6.213,"width":1.734,"crumble":false},
           {"x":214.143,"y":5.816,"width":1.268,"crumble":false},
           {"x":217.018,"y":5.816,"width":3.6},
-          {"x":87.566,"y":3.836,"width":4,"essential":true},
-          {"x":104.066,"y":2.786,"width":9.5,"essential":true},
-          {"x":106.566,"y":5.572,"width":5,"essential":true},
-          {"x":128.566,"y":3.836,"width":3,"essential":true}
+          {"x":87.566,"y":2.786,"width":3,"essential":true},
+          {"x":92.066,"y":5.572,"width":3,"essential":true},
+          {"x":87.566,"y":8.358,"width":3,"essential":true},
+          {"x":105.566,"y":2.786,"width":2.5,"essential":true},
+          {"x":109.566,"y":5.572,"width":3,"essential":true}
         ],
         "traps": [
           {"x":191.938,"width":2.07,"height":0,"period":3.393,"phase":0.308},
@@ -3010,16 +2985,13 @@
           {"x":219.168,"y":6.416},
           {"x":218.468,"y":7.166},
           {"x":219.168,"y":7.166},
-          {"x":88.266,"y":5.136},
-          {"x":89.066,"y":5.136},
-          {"x":98.366,"y":1.2},
-          {"x":99.166,"y":1.2},
-          {"x":106.966,"y":6.872},
-          {"x":107.766,"y":6.872},
-          {"x":118.366,"y":1.2},
-          {"x":119.166,"y":1.2},
-          {"x":138.866,"y":1.2},
-          {"x":139.666,"y":1.2}
+          {"x":88.166,"y":3.386},
+          {"x":89.766,"y":3.386},
+          {"x":92.666,"y":6.172},
+          {"x":94.266,"y":6.172},
+          {"x":89.766,"y":8.958},
+          {"x":106.166,"y":3.386},
+          {"x":110.166,"y":6.172}
         ],
         "heartSpots": [
           {"x":36.778,"y":0},
@@ -3045,39 +3017,20 @@
           {"x":9.02,"y":0,"talkAgain":true}
         ],
         "switches": [
-          {"x":82.366,"y":0,"kind":"button","color":"blue","id":101},
-          {"x":92.066,"y":0.6,"kind":"button","color":"blue","id":102},
-          {"x":114.066,"y":0.6,"kind":"button","color":"green","id":111},
-          {"x":130.566,"y":3.836,"kind":"button","color":"yellow","id":121,"timer":3.5}
+          {"x":88.566,"y":8.358,"kind":"lever","color":"blue","id":101,"timer":17},
+          {"x":111.566,"y":5.572,"kind":"lever","color":"blue","id":102,"timer":8},
+          {"x":121.566,"y":0,"kind":"lever","color":"blue","id":103,"timer":4}
         ],
-        "blocks": [
-          {"x":84.066,"y":0},
-          {"x":90.566,"y":3.836},
-          {"x":108.566,"y":5.572},
-          {"x":124.066,"y":0}
-        ],
+        "blocks": [],
         "storyStart": ["Fifteen worlds. Fifteen! That's it, I resign. I don't want to be a chosen warrior anymore. I want my miserable dome, my lumpy cot, and my sad little bowl of red jello—","Hold on. Are those... lanterns floating all by themselves? Everything here glows neon pink and electric lime, the flowers hum like a lullaby, and the mushrooms are taller than my whole dome. This garden is enchanted! Fine. I'll resign tomorrow."],
         "storyEnd": ["The Queen's hoard is wide open and the whole garden is glowing brighter than ever. Enchanted places are lovely—right up until someone starts hogging all the magic."],
         "speech": {"arrival":["Scott: Whoa! Shimmering wings, four arms, great big eyes... Hello there! Did I just walk into a fairy tale?"]},
         "quest": {"kind":"chase","item":"dust","count":10,"every":13,"title":"Catch the Queen's pixie dust puffs"},
-        "questItems": [
-          {"x":40.65,"y":1.3},
-          {"x":61.108,"y":5.077},
-          {"x":154.383,"y":1.578},
-          {"x":201.438,"y":0.8},
-          {"x":230.663,"y":2.056},
-          {"x":258.477,"y":4.552},
-          {"x":285.586,"y":6.935},
-          {"x":316.086,"y":3.356},
-          {"x":332.676,"y":6.982},
-          {"x":362.557,"y":6.256}
-        ],
         "lamps": [],
         "doors": [
-          {"x":97.566,"y":0,"color":"blue","switches":[101,102],"doorHeight":9.022},
-          {"x":117.566,"y":0,"color":"green","switches":[111],"doorHeight":9.758},
-          {"x":138.066,"y":0,"color":"yellow","switches":[121],"doorHeight":8.022}
-        ]
+          {"x":126.566,"y":0,"color":"blue","switches":[101,102,103],"doorHeight":8}
+        ],
+        "questItems": []
       },
       {
         "world": "crystal",
@@ -3096,12 +3049,10 @@
           [139.517,142.973,2.072],
           [142.973,146.819,1.155],
           [146.819,160.357,0],
-          [165.802,180.302,0],
-          [187.302,188.402,-1.15],
-          [188.402,192.802,-0.15],
-          [192.802,207.702,0],
-          [207.702,209.702,0.6],
-          [209.702,244.808,0],
+          [165.802,184.802,0],
+          [184.802,188.002,-2.2],
+          [188.002,199.802,0],
+          [202.302,244.808,0],
           [253.488,268.954,0],
           [268.954,273.755,0.988],
           [273.755,277.601,1.922],
@@ -3185,9 +3136,11 @@
           {"x":356.345,"y":7.163,"width":1.8,"move":{"dx":0,"dy":1.4,"period":3}},
           {"x":360.344,"y":8.552,"width":1.687,"crumble":false},
           {"x":364.163,"y":8.552,"width":3.6},
-          {"x":180.352,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":203.802,"y":3.836,"width":4,"essential":true},
-          {"x":225.802,"y":3.836,"width":3,"essential":true}
+          {"x":184.902,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":8.122,"period":10,"phase":0,"wait":3.5}},
+          {"x":188.052,"y":3.836,"width":8.75,"essential":true},
+          {"x":188.052,"y":7.672,"width":21.75,"essential":true},
+          {"x":258.711,"y":4.211,"width":2.4},
+          {"x":282.743,"y":4.125,"width":2.4}
         ],
         "traps": [
           {"x":339.298,"width":1.881,"height":0,"period":3.373,"phase":0.556}
@@ -3262,12 +3215,8 @@
           {"x":117.109,"y":2.172},
           {"x":130.071,"y":2.297},
           {"x":150.346,"y":2.1},
-          {"x":169.167,"y":2.187},
-          {"x":259.91,"y":2.111},
-          {"x":283.942,"y":2.025},
           {"x":290.199,"y":2.211},
           {"x":299.239,"y":2.1},
-          {"x":302.839,"y":3.6},
           {"x":323.372,"y":2.026},
           {"x":331.602,"y":2.065},
           {"x":358.339,"y":2.163},
@@ -3359,13 +3308,8 @@
           {"x":341.808,"y":0.6},
           {"x":342.508,"y":0.6},
           {"x":343.208,"y":0.6},
-          {"x":31.26,"y":7.783},
           {"x":36.351,"y":7.285},
           {"x":41.219,"y":6.143},
-          {"x":46.057,"y":6.143},
-          {"x":46.757,"y":6.143},
-          {"x":46.057,"y":6.893},
-          {"x":46.757,"y":6.893},
           {"x":344.958,"y":10.4},
           {"x":349.017,"y":10.262},
           {"x":353.097,"y":10.372},
@@ -3375,19 +3319,15 @@
           {"x":366.313,"y":9.152},
           {"x":365.613,"y":9.902},
           {"x":366.313,"y":9.902},
-          {"x":182.802,"y":1.3},
-          {"x":183.602,"y":1.3},
-          {"x":184.402,"y":1.3},
-          {"x":191.602,"y":1.05},
-          {"x":192.402,"y":1.05},
-          {"x":204.502,"y":5.136},
-          {"x":205.302,"y":5.136},
-          {"x":214.602,"y":1.2},
-          {"x":215.402,"y":1.2},
-          {"x":226.502,"y":5.136},
-          {"x":227.302,"y":5.136},
-          {"x":234.102,"y":1.2},
-          {"x":234.902,"y":1.2}
+          {"x":188.652,"y":4.436},
+          {"x":190.252,"y":4.436},
+          {"x":188.652,"y":8.272},
+          {"x":190.252,"y":8.272},
+          {"x":193.452,"y":8.272},
+          {"x":195.052,"y":8.272},
+          {"x":199.852,"y":8.272},
+          {"x":201.452,"y":8.272},
+          {"x":206.252,"y":8.272}
         ],
         "heartSpots": [
           {"x":34.693,"y":0},
@@ -3414,43 +3354,36 @@
           {"x":6.72,"y":0,"talkAgain":true},
           {"x":7.982,"y":0,"talkAgain":true},
           {"x":9.091,"y":0,"talkAgain":true},
-          {"x":328.602,"y":0,"quest":true,"name":"QUEEN","lines":["My champion! I knew someone would follow my little trail of kisses.","That dreadful Big Rat dragged me all the way down here. Two arms, two eyes... and still you found me!"]}
+          {"x":328.602,"y":0,"quest":true,"name":"QUEEN","lines":["My champion! You carried all my kisses, all the way down here.","That dreadful Big Rat dragged me into this hole. Two arms, two eyes... and still you found me!"],"talkAgain":true,"waitingLines":["You came! But my heart is still scattered all over the caves, and I can't leave without it.","{left} of my kisses still missing! Bring me every one, and I shall give you a real one."]}
         ],
         "switches": [
-          {"x":187.802,"y":-1.15,"kind":"button","color":"blue","id":101},
-          {"x":198.602,"y":0,"kind":"button","color":"green","id":111},
-          {"x":208.302,"y":0.6,"kind":"button","color":"green","id":112},
-          {"x":227.302,"y":3.836,"kind":"lever","color":"yellow","id":121}
+          {"x":194.302,"y":3.836,"kind":"lever","color":"blue","id":101},
+          {"x":210.302,"y":0,"kind":"button","color":"green","id":102}
         ],
         "blocks": [
-          {"x":179.602,"y":0},
-          {"x":200.302,"y":0},
-          {"x":206.802,"y":3.836},
-          {"x":221.302,"y":0}
+          {"x":180.802,"y":0}
         ],
         "storyStart": ["A high, glassy note rings through the cavern, humming straight inside my ribcage like a tuning fork. It's strangely soothing—right up until I lean against a wall and slice my sleeve wide open. Apparently, the architecture here is made of razor blades."],
-        "storyEnd": ["Well... technically I have been kissed now. Repeatedly. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath."],
-        "speech": {"arrival":["Scott: Note to self: everything in this cave is either singing at me or trying to stab me."],"questDone":["Crystal Queen: My fearless two-armed champion! Mwah! Mwah! Mwah!","Scott (covered in red lipstick marks, stunned): Well... that's one way to say thank you."]},
-        "look": {"kisses":"quest"},
+        "storyEnd": ["Well... I have been kissed now. Once. By a four-armed, three-eyed crystal monarch who smelled faintly of quartz dust and royal perfume. And I think I'm in love. My knees have stopped working, and for once it isn't the slippery floor. Not quite how I pictured my first romance back on the Moon—plus somehow I smell like the inside of a hedgehog. I badly need a bath."],
+        "speech": {"arrival":["Scott: Note to self: everything in this cave is either singing at me or trying to stab me."],"questDone":["Crystal Queen: You found every last one, my fearless two-armed champion! Come here. Mwah!","Scott (dreamy): Oh. Oh no. I think I'm in love."]},
         "impediments": [
           {"kind":"ice"}
         ],
-        "quest": {"kind":"rescue","item":"kiss","count":1,"title":"Follow the kisses"},
+        "quest": {"kind":"rescue","item":"kiss","count":1,"title":"Collect the Queen's kisses","needsTrail":true},
         "questItems": [
-          {"x":38.507,"y":2.1},
-          {"x":56.216,"y":2.092},
-          {"x":92.87,"y":2.739},
-          {"x":120.375,"y":5.551},
-          {"x":152.838,"y":5.96},
-          {"x":173.705,"y":0.6},
-          {"x":274.978,"y":2.522},
-          {"x":318.317,"y":2.283}
+          {"x":25.132,"y":4.822},
+          {"x":31.26,"y":7.783},
+          {"x":46.407,"y":6.143},
+          {"x":123.593,"y":4.951},
+          {"x":204.802,"y":8.272},
+          {"x":259.911,"y":4.811},
+          {"x":283.943,"y":4.725},
+          {"x":302.839,"y":3.6}
         ],
         "lamps": [],
         "doors": [
-          {"x":190.802,"y":-0.15,"color":"blue","switches":[101],"doorHeight":4.186},
-          {"x":213.802,"y":0,"color":"green","switches":[111,112],"doorHeight":9.022},
-          {"x":233.302,"y":0,"color":"yellow","switches":[121],"doorHeight":8.022}
+          {"x":198.802,"y":7.672,"color":"blue","switches":[101],"doorHeight":4.9},
+          {"x":216.802,"y":0,"color":"green","switches":[102],"doorHeight":12,"closeSpeed":30}
         ]
       },
       {
@@ -3476,11 +3409,7 @@
           [168.479,183.386,0],
           [186.541,192.458,0],
           [201.984,217.83,0],
-          [224.856,239.356,0],
-          [239.356,242.556,-2.2],
-          [242.556,284.456,0],
-          [284.456,286.456,0.6],
-          [286.456,298.996,0],
+          [224.856,298.996,0],
           [298.996,302.042,1.423],
           [302.042,305.97,2.902],
           [305.97,308.476,1.423],
@@ -3553,10 +3482,8 @@
           {"x":181.165,"y":6.627,"width":1.8,"move":{"dx":4,"dy":0,"period":3.2}},
           {"x":189.377,"y":6.311,"width":1.8,"move":{"dx":4,"dy":0,"period":3.2}},
           {"x":197.421,"y":6.311,"width":3.6},
-          {"x":239.456,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":8.424,"period":10.667,"phase":0,"wait":4}},
-          {"x":242.606,"y":7.974,"width":3,"essential":true},
-          {"x":262.356,"y":2.5,"width":1.6,"essential":true},
-          {"x":279.856,"y":6.924,"width":5,"essential":true}
+          {"x":240.856,"y":5,"width":3,"essential":true},
+          {"x":245.356,"y":8,"width":24.5,"essential":true}
         ],
         "traps": [
           {"x":311.232,"width":1.628,"height":0,"period":3.332,"phase":0.394},
@@ -3727,14 +3654,17 @@
           {"x":199.571,"y":6.911},
           {"x":198.871,"y":7.661},
           {"x":199.571,"y":7.661},
-          {"x":240.256,"y":9.374},
-          {"x":241.056,"y":9.374},
-          {"x":250.156,"y":1.2},
-          {"x":250.956,"y":1.2},
-          {"x":272.656,"y":1.2},
-          {"x":273.456,"y":1.2},
-          {"x":289.656,"y":1.2},
-          {"x":290.456,"y":1.2}
+          {"x":241.456,"y":5.6},
+          {"x":243.056,"y":5.6},
+          {"x":245.956,"y":8.6},
+          {"x":247.556,"y":8.6},
+          {"x":250.756,"y":8.6},
+          {"x":253.956,"y":8.6},
+          {"x":255.556,"y":8.6},
+          {"x":258.756,"y":8.6},
+          {"x":260.356,"y":8.6},
+          {"x":263.556,"y":8.6},
+          {"x":266.756,"y":8.6}
         ],
         "heartSpots": [
           {"x":29.016,"y":5.311},
@@ -3761,16 +3691,11 @@
           {"x":6.608,"y":0,"talkAgain":true}
         ],
         "switches": [
-          {"x":243.006,"y":7.974,"kind":"button","color":"blue","id":101},
-          {"x":255.656,"y":0,"kind":"lever","color":"green","id":111,"timer":4.5},
-          {"x":268.856,"y":0,"kind":"button","color":"green","id":112},
-          {"x":285.356,"y":0.6,"kind":"button","color":"yellow","id":121}
+          {"x":238.856,"y":0,"kind":"lever","color":"blue","id":101},
+          {"x":264.856,"y":8,"kind":"lever","color":"green","id":102},
+          {"x":273.856,"y":0,"kind":"lever","color":"yellow","id":103}
         ],
-        "blocks": [
-          {"x":238.656,"y":0},
-          {"x":258.856,"y":0},
-          {"x":281.356,"y":6.924}
-        ],
+        "blocks": [],
         "storyStart": ["Bloob... No air—freezing water rushing straight up my nose—bloo-bloo—"],
         "storyEnd": ["Good news: I finally got that bath. Bad news: it lasted half an hour inside a stuffy fishbowl while I caught soggy tin cans and fought a jet-propelled squid. I feel sparkling clean and deeply polluted at the same time. Next dome, please: normal air, solid ground, mild weather. I'm begging."],
         "speech": {"arrival":["Scott (gasping inside his glass bowl): Oh, thank Bob, oxygen! Wait—why does my breath taste like salty mackerel?!"]},
@@ -3778,15 +3703,14 @@
         "impediments": [
           {"kind":"underwater"}
         ],
-        "quest": {"kind":"catch","item":"garbage","count":10,"total":30,"title":"Catch the garbage"},
+        "quest": {"kind":"catch","item":"garbage","count":10,"total":10,"title":"Catch the garbage"},
         "questItems": [],
         "lamps": [],
         "doors": [
-          {"x":249.356,"y":0,"color":"blue","switches":[101],"doorHeight":16.298},
-          {"x":261.356,"y":0,"color":"green","switches":[111],"doorHeight":9.324},
-          {"x":265.856,"y":0,"color":"green","switches":[111],"invert":true,"doorHeight":9.324},
-          {"x":271.856,"y":0,"color":"green","switches":[112],"doorHeight":10.824},
-          {"x":288.856,"y":0,"color":"yellow","switches":[121],"doorHeight":16.248}
+          {"x":247.856,"y":0,"color":"blue","switches":[101],"doorHeight":7.9,"invert":true},
+          {"x":251.856,"y":8,"color":"blue","switches":[101],"doorHeight":8.4},
+          {"x":259.856,"y":0,"color":"green","switches":[102],"doorHeight":7.9},
+          {"x":268.856,"y":8,"color":"yellow","switches":[103],"doorHeight":8.4}
         ]
       },
       {
@@ -3800,12 +3724,7 @@
           [43.975,48.22,0.929],
           [48.22,51.719,2.099],
           [51.719,54.403,0.929],
-          [54.403,90.203,0],
-          [97.203,98.303,-1.15],
-          [98.303,102.703,-0.15],
-          [102.703,117.603,0],
-          [117.603,119.603,0.6],
-          [119.603,128.754,0],
+          [54.403,128.754,0],
           [128.754,132.389,1.29],
           [132.389,137.604,0],
           [139.05,146.109,0.905],
@@ -3889,10 +3808,10 @@
           {"x":45.697,"y":6.833,"width":2.145,"crumble":false},
           {"x":49.552,"y":7.705,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":56.568,"y":7.705,"width":3.6},
-          {"x":71.703,"y":3.836,"width":3,"essential":true},
-          {"x":90.253,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":108.203,"y":2.786,"width":9.5,"essential":true},
-          {"x":110.703,"y":5.572,"width":5,"essential":true}
+          {"x":73.703,"y":2.786,"width":3,"essential":true},
+          {"x":78.203,"y":5.572,"width":3,"essential":true},
+          {"x":73.703,"y":8.358,"width":3,"essential":true},
+          {"x":78.703,"y":11.144,"width":17,"essential":true}
         ],
         "traps": [
           {"x":193.023,"width":1.929,"height":0.905,"period":2.804,"phase":0.549},
@@ -4077,17 +3996,19 @@
           {"x":58.718,"y":8.305},
           {"x":58.018,"y":9.055},
           {"x":58.718,"y":9.055},
-          {"x":82.003,"y":1.2},
-          {"x":82.803,"y":1.2},
-          {"x":92.703,"y":1.3},
-          {"x":93.503,"y":1.3},
-          {"x":94.303,"y":1.3},
-          {"x":101.503,"y":1.05},
-          {"x":102.303,"y":1.05},
-          {"x":111.103,"y":6.872},
-          {"x":111.903,"y":6.872},
-          {"x":122.503,"y":1.2},
-          {"x":123.303,"y":1.2}
+          {"x":74.303,"y":3.386},
+          {"x":75.903,"y":3.386},
+          {"x":78.803,"y":6.172},
+          {"x":80.403,"y":6.172},
+          {"x":74.303,"y":8.958},
+          {"x":75.903,"y":8.958},
+          {"x":79.303,"y":11.744},
+          {"x":80.903,"y":11.744},
+          {"x":85.703,"y":11.744},
+          {"x":87.303,"y":11.744},
+          {"x":90.503,"y":11.744},
+          {"x":93.703,"y":11.744},
+          {"x":95.303,"y":11.744}
         ],
         "heartSpots": [
           {"x":35.308,"y":0},
@@ -4114,19 +4035,13 @@
           {"x":6.764,"y":0,"talkAgain":true}
         ],
         "switches": [
-          {"x":73.703,"y":3.836,"kind":"button","color":"blue","id":101,"timer":3.5},
-          {"x":97.703,"y":-1.15,"kind":"button","color":"green","id":111},
-          {"x":118.203,"y":0.6,"kind":"button","color":"yellow","id":121}
+          {"x":69.703,"y":0,"kind":"button","color":"blue","id":101,"timer":13},
+          {"x":92.703,"y":11.144,"kind":"lever","color":"green","id":102,"timer":7}
         ],
-        "blocks": [
-          {"x":67.203,"y":0},
-          {"x":89.503,"y":0},
-          {"x":112.703,"y":5.572}
-        ],
+        "blocks": [],
         "doors": [
-          {"x":81.203,"y":0,"color":"blue","switches":[101],"doorHeight":8.022},
-          {"x":100.703,"y":-0.15,"color":"green","switches":[111],"doorHeight":4.186},
-          {"x":121.703,"y":0,"color":"yellow","switches":[121],"doorHeight":9.758}
+          {"x":83.703,"y":11.144,"color":"blue","switches":[101],"doorHeight":5},
+          {"x":106.703,"y":0,"color":"green","switches":[102],"doorHeight":9}
         ],
         "storyStart": ["Before I can even find my footing, somebody in a chrome trench coat drops a glowing, heart-shaped pill into my hand. I haven't eaten real food since the red jello, so I swallow it without thinking. Immediately, the alleyways detonate into electric neon. If I just died and went to Bob's nightclub in the sky, at least the beat goes hard. Sounds like two robotic frogs arguing about philosophy."],
         "storyEnd": ["My mouth tastes like copper pennies, my eyeballs feel sunburned, and I just tiptoed past forty holographic alley cats while half the floor didn't exist. Lesson learned: never accept mystery snacks in a cyber-alley. Probably."],
@@ -4170,12 +4085,7 @@
           [254.512,263.172,0],
           [269.261,277.701,0],
           [283.648,297.669,0],
-          [302.173,337.673,0],
-          [344.673,345.773,-1.15],
-          [345.773,350.173,-0.15],
-          [350.173,358.673,0],
-          [358.673,361.873,-2.2],
-          [361.873,377.629,0],
+          [302.173,377.629,0],
           [379.52,417,0]
         ],
         "platforms": [
@@ -4242,10 +4152,8 @@
           {"x":284.378,"y":5.355,"width":1.785,"crumble":false},
           {"x":288.673,"y":5.388,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":295.232,"y":5.388,"width":3.6},
-          {"x":318.673,"y":2.5,"width":1.6,"essential":true},
-          {"x":337.723,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":358.773,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
-          {"x":361.923,"y":3.836,"width":3,"essential":true}
+          {"x":320.173,"y":3.836,"width":16,"essential":true},
+          {"x":324.173,"y":6.622,"width":3.5,"essential":true}
         ],
         "traps": [
           {"x":161.631,"width":1.552,"height":1.449,"period":3.504,"phase":0.228},
@@ -4414,17 +4322,13 @@
           {"x":297.382,"y":5.988},
           {"x":296.682,"y":6.738},
           {"x":297.382,"y":6.738},
-          {"x":328.973,"y":1.2},
-          {"x":329.773,"y":1.2},
-          {"x":340.173,"y":1.3},
-          {"x":340.973,"y":1.3},
-          {"x":341.773,"y":1.3},
-          {"x":348.973,"y":1.05},
-          {"x":349.773,"y":1.05},
-          {"x":359.573,"y":5.236},
-          {"x":360.373,"y":5.236},
-          {"x":369.473,"y":1.2},
-          {"x":370.273,"y":1.2}
+          {"x":320.773,"y":4.436},
+          {"x":322.373,"y":4.436},
+          {"x":325.573,"y":4.436},
+          {"x":327.173,"y":4.436},
+          {"x":330.373,"y":4.436},
+          {"x":331.973,"y":4.436},
+          {"x":335.173,"y":4.436}
         ],
         "heartSpots": [
           {"x":39.906,"y":1.272},
@@ -4462,22 +4366,18 @@
         ],
         "lamps": [],
         "switches": [
-          {"x":311.973,"y":0,"kind":"lever","color":"blue","id":101,"timer":4},
-          {"x":325.173,"y":0,"kind":"button","color":"blue","id":102},
-          {"x":345.173,"y":-1.15,"kind":"button","color":"green","id":111},
-          {"x":362.323,"y":3.836,"kind":"button","color":"yellow","id":121}
+          {"x":325.673,"y":6.622,"kind":"lever","color":"yellow","id":103},
+          {"x":336.673,"y":0,"kind":"button","color":"blue","id":101},
+          {"x":332.173,"y":0,"kind":"button","color":"green","id":102}
         ],
         "blocks": [
           {"x":315.173,"y":0},
-          {"x":336.973,"y":0},
-          {"x":357.973,"y":0}
+          {"x":329.173,"y":3.836}
         ],
         "doors": [
-          {"x":317.673,"y":0,"color":"blue","switches":[101],"doorHeight":5.186},
-          {"x":322.173,"y":0,"color":"blue","switches":[101],"invert":true,"doorHeight":5.186},
-          {"x":328.173,"y":0,"color":"blue","switches":[102],"doorHeight":6.686},
-          {"x":348.173,"y":-0.15,"color":"green","switches":[111],"doorHeight":4.186},
-          {"x":368.673,"y":0,"color":"yellow","switches":[121],"doorHeight":8.022}
+          {"x":333.173,"y":3.836,"color":"yellow","switches":[103],"doorHeight":5.6},
+          {"x":328.173,"y":0,"color":"blue","switches":[101],"doorHeight":3.736},
+          {"x":344.173,"y":0,"color":"green","switches":[101,102],"doorHeight":10,"closeSpeed":30}
         ]
       },
       {
@@ -4498,11 +4398,8 @@
           [97.558,110.187,0],
           [115.762,129.639,0],
           [135.31,147.402,0],
-          [152.872,191.272,0],
-          [191.272,193.272,0.6],
-          [193.272,213.272,0],
-          [213.272,215.272,0.6],
-          [215.272,228.052,0],
+          [152.872,180.372,0],
+          [190.972,228.052,0],
           [229.598,240.019,1.169],
           [243.138,252.588,0],
           [255.095,260.837,0],
@@ -4579,10 +4476,10 @@
           {"x":257.296,"y":5.551,"width":2.022,"crumble":false},
           {"x":261.013,"y":5.437,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":267.595,"y":5.437,"width":3.6},
-          {"x":168.372,"y":3.836,"width":3,"essential":true},
-          {"x":187.372,"y":3.836,"width":4,"essential":true},
-          {"x":203.872,"y":2.786,"width":9.5,"essential":true},
-          {"x":206.372,"y":5.572,"width":5,"essential":true}
+          {"x":167.372,"y":2.786,"width":12,"essential":true},
+          {"x":175.172,"y":6.622,"width":2.8,"essential":true},
+          {"x":179.422,"y":2.636,"width":2.6,"essential":true,"move":{"dx":9,"dy":0,"period":10,"phase":0,"wait":3.5}},
+          {"x":191.072,"y":2.486,"width":11.3,"essential":true}
         ],
         "traps": [],
         "specialTraps": [
@@ -4644,7 +4541,6 @@
           {"x":156.456,"y":2.222},
           {"x":292.657,"y":2.183},
           {"x":307.353,"y":3.196},
-          {"x":310.953,"y":4.696},
           {"x":338.794,"y":3.196},
           {"x":342.044,"y":4.696},
           {"x":353.399,"y":4},
@@ -4653,8 +4549,6 @@
           {"x":336.848,"y":6.917},
           {"x":339.848,"y":6.917},
           {"x":342.848,"y":6.917},
-          {"x":23.889,"y":4.92},
-          {"x":30.427,"y":5.429},
           {"x":35.375,"y":5.274},
           {"x":228.477,"y":5.004},
           {"x":231.477,"y":5.004},
@@ -4725,30 +4619,22 @@
           {"x":339.831,"y":1.696},
           {"x":340.531,"y":1.696},
           {"x":341.231,"y":1.696},
-          {"x":124.91,"y":7.819},
           {"x":129.54,"y":8.183},
           {"x":134.718,"y":7.339},
-          {"x":140.661,"y":6.739},
-          {"x":140.661,"y":7.489},
-          {"x":141.361,"y":7.489},
-          {"x":258.306,"y":6.151},
           {"x":263.413,"y":6.637},
           {"x":268.345,"y":6.037},
           {"x":270.095,"y":6.037},
           {"x":269.045,"y":6.787},
           {"x":269.745,"y":6.787},
-          {"x":169.072,"y":5.136},
-          {"x":169.872,"y":5.136},
-          {"x":176.672,"y":1.2},
-          {"x":177.472,"y":1.2},
-          {"x":188.072,"y":5.136},
-          {"x":188.872,"y":5.136},
-          {"x":198.172,"y":1.2},
-          {"x":198.972,"y":1.2},
-          {"x":206.772,"y":6.872},
-          {"x":207.572,"y":6.872},
-          {"x":218.172,"y":1.2},
-          {"x":218.972,"y":1.2}
+          {"x":167.972,"y":3.386},
+          {"x":172.772,"y":3.386},
+          {"x":174.372,"y":3.386},
+          {"x":177.572,"y":3.386},
+          {"x":175.772,"y":7.222},
+          {"x":191.672,"y":3.086},
+          {"x":193.272,"y":3.086},
+          {"x":198.072,"y":3.086},
+          {"x":199.672,"y":3.086}
         ],
         "heartSpots": [
           {"x":30.427,"y":4.829},
@@ -4776,23 +4662,17 @@
           {"x":8.342,"y":0,"name":"DRAM","talkAgain":true}
         ],
         "switches": [
-          {"x":169.872,"y":3.836,"kind":"lever","color":"blue","id":101},
-          {"x":182.172,"y":0,"kind":"button","color":"green","id":111},
-          {"x":191.872,"y":0.6,"kind":"button","color":"green","id":112},
-          {"x":213.872,"y":0.6,"kind":"button","color":"yellow","id":121}
+          {"x":176.972,"y":6.622,"kind":"lever","color":"blue","id":101},
+          {"x":202.872,"y":0,"kind":"button","color":"green","id":102}
         ],
         "blocks": [
           {"x":35.5,"y":4.674},
           {"x":12,"y":0},
-          {"x":163.872,"y":0},
-          {"x":183.872,"y":0},
-          {"x":190.372,"y":3.836},
-          {"x":208.372,"y":5.572}
+          {"x":170.372,"y":2.786}
         ],
         "doors": [
-          {"x":175.872,"y":0,"color":"blue","switches":[101],"doorHeight":8.022},
-          {"x":197.372,"y":0,"color":"green","switches":[111,112],"doorHeight":9.022},
-          {"x":217.372,"y":0,"color":"yellow","switches":[121],"doorHeight":9.758}
+          {"x":196.372,"y":2.486,"color":"blue","switches":[101],"doorHeight":4.9},
+          {"x":210.372,"y":0,"color":"green","switches":[102],"doorHeight":10,"closeSpeed":30}
         ],
         "storyStart": ["Red warning strobes blink across towering steel battlements. Every breath tastes like hot motor oil and scorched copper. I cough hard enough to rattle my ribs."],
         "storyEnd": ["One more hour in that steel fortress and I'd have started apologizing in binary and oiling my elbows. Also, I have developed a deep, permanent hatred of mechanical pigeons."],
@@ -4802,21 +4682,16 @@
         ],
         "quest": {"kind":"collect","item":"part","count":10,"title":"Spare parts"},
         "questItems": [
-          {"x":21.139,"y":3.36},
-          {"x":36.075,"y":5.274},
-          {"x":65.76,"y":0.8},
-          {"x":89.327,"y":1.689},
-          {"x":99.448,"y":7.398},
-          {"x":125.61,"y":7.819},
-          {"x":142.061,"y":6.739},
-          {"x":227.552,"y":1.969},
-          {"x":253.263,"y":7.681},
-          {"x":269.045,"y":6.037},
-          {"x":286.443,"y":1.592},
-          {"x":309.851,"y":1.696},
-          {"x":324.382,"y":1.696},
-          {"x":337.744,"y":3.196},
-          {"x":348.176,"y":1.896}
+          {"x":24.307,"y":4.92},
+          {"x":30.427,"y":5.429},
+          {"x":119.067,"y":4.557},
+          {"x":125.261,"y":7.819},
+          {"x":141.011,"y":6.739},
+          {"x":230.627,"y":5.004},
+          {"x":245.572,"y":7.133},
+          {"x":258.307,"y":6.151},
+          {"x":310.953,"y":4.696},
+          {"x":335.998,"y":6.917}
         ],
         "lamps": []
       },
@@ -4837,14 +4712,10 @@
           [182.497,189.396,0],
           [197.488,210.475,0],
           [213.473,229.203,0],
-          [232.523,248.123,0],
-          [248.123,250.123,0.6],
-          [250.123,262.023,0],
-          [269.023,270.123,-1.15],
-          [270.123,274.523,-0.15],
-          [274.523,289.423,0],
-          [289.423,291.423,0.6],
-          [291.423,305.118,0],
+          [232.523,247.523,0],
+          [247.523,250.723,-2.2],
+          [250.723,263.523,0],
+          [266.523,305.118,0],
           [312.325,319.92,0],
           [329.097,340.857,0],
           [352.128,366.724,0],
@@ -4913,9 +4784,10 @@
           {"x":235.848,"y":9.994,"width":1.557,"crumble":false},
           {"x":303.396,"y":10.494,"width":1.974,"crumble":false},
           {"x":309.042,"y":10.494,"width":3.6},
-          {"x":243.523,"y":5.043,"width":5,"essential":true},
-          {"x":262.073,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":285.5,"y":5.5,"width":4,"essential":true}
+          {"x":247.623,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":6.543,"period":8,"phase":0,"wait":3.5}},
+          {"x":250.773,"y":6.093,"width":10.75,"essential":true},
+          {"x":261.573,"y":5.943,"width":3,"essential":true,"move":{"dx":0,"dy":6.543,"period":8,"phase":0,"wait":3.5}},
+          {"x":264.623,"y":12.186,"width":8.9,"essential":true}
         ],
         "traps": [
           {"x":57.264,"width":2.165,"height":0,"period":3.057,"phase":0.994},
@@ -5087,17 +4959,15 @@
           {"x":311.192,"y":11.094},
           {"x":310.492,"y":11.844},
           {"x":311.192,"y":11.844},
-          {"x":253.323,"y":1.2},
-          {"x":254.123,"y":1.2},
-          {"x":264.523,"y":1.3},
-          {"x":265.323,"y":1.3},
-          {"x":266.123,"y":1.3},
-          {"x":273.323,"y":1.05},
-          {"x":274.123,"y":1.05},
-          {"x":286.223,"y":7.393},
-          {"x":287.023,"y":7.393},
-          {"x":296.323,"y":1.2},
-          {"x":297.123,"y":1.2}
+          {"x":251.373,"y":6.693},
+          {"x":252.973,"y":6.693},
+          {"x":256.173,"y":6.693},
+          {"x":257.773,"y":6.693},
+          {"x":260.973,"y":6.693},
+          {"x":265.223,"y":12.786},
+          {"x":266.823,"y":12.786},
+          {"x":270.023,"y":12.786},
+          {"x":271.623,"y":12.786}
         ],
         "heartSpots": [
           {"x":35.333,"y":0},
@@ -5129,16 +4999,10 @@
           {"x":258.2,"y":0,"tribe":"forest","trapped":true,"quest":true,"name":"TAMSO I","lines":["Wait I know you...you were just a kid the last time I saw you."]}
         ],
         "switches": [
-          {"x":249.023,"y":0.6,"kind":"button","color":"blue","id":101},
-          {"x":269.523,"y":-1.15,"kind":"button","color":"green","id":111},
-          {"x":280.323,"y":0,"kind":"button","color":"yellow","id":121},
-          {"x":290.023,"y":0.6,"kind":"button","color":"yellow","id":122}
+          {"x":274.023,"y":0,"kind":"button","color":"blue","id":101}
         ],
         "blocks": [
-          {"x":245.023,"y":5.043},
-          {"x":261.323,"y":0},
-          {"x":282.023,"y":0},
-          {"x":288.4,"y":5.5}
+          {"x":244.523,"y":0}
         ],
         "storyStart": ["My vision blurs at the edges, like the whole world was painted on wet glass. Stepping into this dome doesn't feel like arriving—it feels like a mistake. I am standing here, and not standing here, in the exact same breath.","And then I feel it at my hip. My sword is shaking. Not from fear—from recognition. The deeper I walk, the louder it hums, vibrating like a struck bell. It knows this place."],
         "storyEnd": ["So that's what my sword is. Not an heirloom, not a lucky stick—it's a runaway chunk of space-time metal that blinked out of a Voidwalker laser lab, skipped across The Void, and landed in my forest. And every time I swung it at a giant mushroom or a thunder jelly, I wasn't just fighting—I was finishing whatever their laser started.","Honestly, I'm just relieved FAT-V's red scanner didn't vaporize the dark room with me inside it. One last dome on their list, and then someone finally owes me answers—and dinner."],
@@ -5150,9 +5014,7 @@
         "questItems": [],
         "lamps": [],
         "doors": [
-          {"x":252.523,"y":0,"color":"blue","switches":[101],"doorHeight":12.486},
-          {"x":272.523,"y":-0.15,"color":"green","switches":[111],"doorHeight":6.443},
-          {"x":295.523,"y":0,"color":"yellow","switches":[121,122],"doorHeight":13.536}
+          {"x":287.523,"y":0,"color":"blue","switches":[101],"doorHeight":12,"closeSpeed":30}
         ]
       },
       {
@@ -5262,9 +5124,12 @@
           {"x":79.405,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
           {"x":86.1,"y":6.6,"width":1.9,"essential":true},
           {"x":93.5,"y":2.4,"width":3,"essential":true},
-          {"x":123.305,"y":2.5,"width":1.6,"essential":true},
           {"x":79.9,"y":7,"width":2,"layer":1},
-          {"x":95.8,"y":5.5,"width":6,"essential":false,"layer":4,"bouncy":false,"island":true}
+          {"x":95.8,"y":5.5,"width":6,"essential":false,"layer":4,"bouncy":false,"island":true},
+          {"x":114.7,"y":1.9,"width":2.2,"essential":true},
+          {"x":118.5,"y":3.836,"width":12,"essential":true},
+          {"x":131.7,"y":5.736,"width":1.8,"essential":true},
+          {"x":117.3,"y":7.672,"width":13.2,"essential":true}
         ],
         "traps": [
           {"x":49.091,"width":1.98,"height":0,"period":2.889,"phase":0.037}
@@ -5320,17 +5185,14 @@
           {"x":12.567,"y":3.6},
           {"x":41.998,"y":2.356},
           {"x":170.585,"y":2.1},
-          {"x":174.185,"y":3.6},
           {"x":195.087,"y":2.1},
           {"x":198.687,"y":3.6},
-          {"x":202.287,"y":5.1},
           {"x":207.656,"y":2.258},
           {"x":215.851,"y":2.281},
           {"x":227.93,"y":2.1},
           {"x":300.071,"y":2.174},
           {"x":311.281,"y":2.074},
           {"x":321.729,"y":4.973},
-          {"x":325.529,"y":5.973},
           {"x":344.739,"y":3.201},
           {"x":353.634,"y":3.095},
           {"x":298.822,"y":5.307},
@@ -5345,9 +5207,7 @@
           {"x":342.274,"y":5.801},
           {"x":345.274,"y":5.801},
           {"x":177.955,"y":5.542},
-          {"x":181.072,"y":6.566},
           {"x":183.085,"y":6.142},
-          {"x":185.442,"y":5.718},
           {"x":187.846,"y":6.742},
           {"x":214.699,"y":4.832},
           {"x":217.699,"y":4.832},
@@ -5433,7 +5293,6 @@
           {"x":156.052,"y":6.857},
           {"x":156.752,"y":6.857},
           {"x":252.39,"y":9.539},
-          {"x":256.382,"y":7.507},
           {"x":260.75,"y":7.292},
           {"x":265.895,"y":7.828},
           {"x":271.386,"y":7.228},
@@ -5446,8 +5305,18 @@
           {"x":90.905,"y":1.2},
           {"x":111.105,"y":1.2},
           {"x":111.905,"y":1.2},
-          {"x":133.605,"y":1.2},
-          {"x":134.405,"y":1.2}
+          {"x":115.3,"y":2.5},
+          {"x":119.1,"y":4.436},
+          {"x":122.3,"y":4.436},
+          {"x":125.5,"y":4.436},
+          {"x":127.1,"y":4.436},
+          {"x":132.3,"y":6.336},
+          {"x":117.9,"y":8.272},
+          {"x":119.5,"y":8.272},
+          {"x":122.7,"y":8.272},
+          {"x":124.3,"y":8.272},
+          {"x":127.5,"y":8.272},
+          {"x":129.1,"y":8.272}
         ],
         "heartSpots": [
           {"x":40.579,"y":0},
@@ -5476,17 +5345,17 @@
         ],
         "switches": [
           {"x":98.8,"y":5.7,"kind":"button","color":"green","id":111,"timer":3.5},
-          {"x":116.605,"y":0,"kind":"lever","color":"yellow","id":121,"timer":4},
-          {"x":129.805,"y":0,"kind":"button","color":"yellow","id":122},
           {"x":80.8,"y":7,"kind":"lever","color":"blue","layer":2,"id":123},
-          {"x":87.1,"y":6.6,"kind":"lever","color":"blue","id":124,"layer":3}
+          {"x":87.1,"y":6.6,"kind":"lever","color":"blue","id":124,"layer":3},
+          {"x":129,"y":0,"kind":"lever","color":"yellow","id":121},
+          {"x":120,"y":3.836,"kind":"lever","color":"red","id":122},
+          {"x":121,"y":7.672,"kind":"lever","color":"green","id":125}
         ],
         "blocks": [
-          {"x":103.8,"y":0},
-          {"x":119.805,"y":0}
+          {"x":103.8,"y":0}
         ],
         "storyStart": ["Ever get that prickly itch on the back of your neck—like a thousand invisible eyes are watching you trip over your own shoelaces? That's the air in this dome. Cold, sterile, and buzzing with hidden security lenses."],
-        "storyEnd": ["Fifteen worlds. Fifteen guardians. Fifteen creative new ways to die, and somehow I survived them all—including getting jumped by a holographic replay of myself on live space television.","That's it. All fifteen domes linked, just like FAT-V wanted. I step into the final portal, ready for my medal, my answers, and a hot meal—","Wait. Why is this portal purple? Why does my head feel like it's stuffed with cotton? Everything's going blinding white..."],
+        "storyEnd": ["Fifteen worlds. Fifteen guardians. Fifteen creative new ways to die, and somehow I survived them all—including getting jumped by a holographic replay of myself on live space television.","That's it. All fifteen domes linked, just like FAT-V wanted. I step into the final portal, ready for my medal, my answers, and a hot meal—","Wait. Why is this portal green? All the others were purple. Why does my head feel like it's stuffed with cotton? Everything's going blinding white..."],
         "cutscene": ["[Poor light. Scott lies face up, strapped down on a table, a dim lamp over his body]","Scott (groggy): Freezing steel under my spine. One dim lamp hangs right over me. I can't sit up—something thin and cold is whirring inches from my ribs, and green eyes are watching me from the dark.","Scott (whispering): I am strapped to an alien medical table. Being probed.","Scott: Then it hits me. The domes, the Void... none of it was a prophecy. It's an experiment, and I'm the lab rat. Not for long.","[Scott strains against the straps until they snap]","Scott (jumping off the table): Whoever you are, prepare to get whacked!","[A flash, and the fight begins]"],
         "cutsceneTitle": "THE LAB",
         "cutsceneSubtitle": "Cold steel, poor light, and straps",
@@ -5499,29 +5368,24 @@
         ],
         "quest": {"kind":"collect","item":"video","count":10,"title":"Delete the footage"},
         "questItems": [
-          {"x":23.123,"y":0.6},
-          {"x":54.3,"y":1.7},
-          {"x":143.988,"y":2.481},
-          {"x":161.357,"y":2.98},
-          {"x":180.372,"y":6.566},
-          {"x":193.406,"y":0.6},
-          {"x":211.949,"y":3.316},
-          {"x":224.049,"y":4.832},
-          {"x":252.529,"y":0.8},
-          {"x":271.386,"y":7.978},
-          {"x":289.794,"y":1.3},
-          {"x":304.213,"y":5.307},
-          {"x":319.529,"y":1.773},
-          {"x":335.407,"y":4.084},
-          {"x":346.85,"y":1.573}
+          {"x":68.518,"y":4.408},
+          {"x":95,"y":3},
+          {"x":174.185,"y":3.6},
+          {"x":180.722,"y":6.566},
+          {"x":185.442,"y":5.718},
+          {"x":202.287,"y":5.1},
+          {"x":248.154,"y":8.039},
+          {"x":256.382,"y":7.507},
+          {"x":325.529,"y":5.973},
+          {"x":335.424,"y":5.801}
         ],
         "lamps": [],
         "doors": [
           {"x":91.4,"y":0,"color":"blue","switches":[123,124],"doorHeight":16},
           {"x":110.305,"y":0,"color":"green","switches":[111],"doorHeight":8.022},
-          {"x":122.305,"y":0,"color":"yellow","switches":[121],"doorHeight":5.186},
-          {"x":126.805,"y":0,"color":"yellow","switches":[121],"invert":true,"doorHeight":5.186},
-          {"x":132.805,"y":0,"color":"yellow","switches":[122],"doorHeight":6.686}
+          {"x":123.5,"y":3.836,"color":"yellow","switches":[121],"doorHeight":3.736},
+          {"x":125.5,"y":7.672,"color":"red","switches":[122],"doorHeight":4.9},
+          {"x":135.5,"y":0,"color":"green","switches":[125],"doorHeight":14,"closeSpeed":30}
         ],
         "playerStartY": 0.2
       },
@@ -5552,13 +5416,9 @@
           [244.9,246.2,5.9],
           [251.6,252.9,0],
           [261.836,269.182,1.185],
-          [270.891,288.791,1.185],
-          [288.791,290.791,1.785],
-          [290.791,301.391,1.185],
-          [301.391,304.591,-1.015],
-          [304.591,323.491,1.185],
-          [323.491,325.491,1.785],
-          [325.491,340.914,1.185],
+          [270.891,283.891,1.185],
+          [283.891,287.091,-1.015],
+          [287.091,340.914,1.185],
           [340.914,345.844,2.372],
           [345.844,350.913,1.185],
           [352.5,360.836,-1],
@@ -5628,11 +5488,11 @@
           {"x":64.888,"y":7.158,"width":1.571,"crumble":true},
           {"x":68.969,"y":6.081,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":75.884,"y":6.081,"width":3.6},
-          {"x":279.391,"y":3.971,"width":9.5,"essential":true},
-          {"x":281.891,"y":6.757,"width":5,"essential":true},
-          {"x":301.491,"y":1.035,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
-          {"x":304.641,"y":5.021,"width":3,"essential":true},
-          {"x":318.891,"y":3.971,"width":5,"essential":true}
+          {"x":283.991,"y":1.035,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
+          {"x":287.141,"y":5.021,"width":5.75,"essential":true},
+          {"x":294.891,"y":6.621,"width":2.5,"essential":true},
+          {"x":299.391,"y":8.621,"width":2.5,"essential":true},
+          {"x":303.891,"y":10.621,"width":3,"essential":true}
         ],
         "traps": [
           {"x":34.279,"width":1.988,"height":0,"period":3.278,"phase":0.061}
@@ -5676,19 +5536,19 @@
           {"kind":"crawler","x":36.713},
           {"kind":"crawler","x":52.527},
           {"kind":"crawler","x":59.6},
-          {"kind":"drone","x":73.636},
+          {"kind":"mutant","power":10,"x":73.636},
           {"kind":"crawler","x":81.402},
-          {"kind":"blinkwisp","x":87.697},
+          {"kind":"mutant","power":10,"x":87.697},
           {"kind":"mutant","x":109.44,"power":10,"allowLedges":false},
           {"kind":"crawler","x":125.531},
-          {"kind":"drakeling","x":148.364},
+          {"kind":"mutant","power":10,"x":148.364},
           {"kind":"mutant","x":157.006,"power":10},
           {"kind":"mutant","x":166.886,"power":10,"allowLedges":true},
           {"kind":"mutant","x":172.283,"power":10,"allowLedges":true},
           {"kind":"mutant","x":177.593,"power":10,"allowLedges":true},
           {"kind":"mutant","x":178.622,"power":10,"allowLedges":false},
           {"kind":"mutant","x":182.683,"power":10,"allowLedges":true},
-          {"kind":"windupmouse","x":186.152},
+          {"kind":"mutant","power":10,"x":186.152},
           {"kind":"crawler","x":192.775},
           {"kind":"mutant","x":199.156,"power":10},
           {"kind":"crawler","x":206.669},
@@ -5816,16 +5676,11 @@
           {"x":69.5,"y":15.5},
           {"x":69.5,"y":17.3},
           {"x":69.5,"y":18.8},
-          {"x":282.291,"y":8.057},
-          {"x":283.091,"y":8.057},
-          {"x":293.691,"y":2.385},
-          {"x":294.491,"y":2.385},
-          {"x":302.291,"y":6.421},
-          {"x":303.091,"y":6.421},
-          {"x":312.191,"y":2.385},
-          {"x":312.991,"y":2.385},
-          {"x":328.691,"y":2.385},
-          {"x":329.491,"y":2.385}
+          {"x":287.741,"y":5.621},
+          {"x":289.341,"y":5.621},
+          {"x":295.491,"y":7.221},
+          {"x":299.991,"y":9.221},
+          {"x":304.491,"y":11.221}
         ],
         "heartSpots": [
           {"x":33.891,"y":6.647},
@@ -5851,20 +5706,15 @@
         "questItems": [],
         "lamps": [],
         "switches": [
-          {"x":289.391,"y":1.785,"kind":"button","color":"blue","id":101},
-          {"x":305.041,"y":5.021,"kind":"button","color":"green","id":111},
-          {"x":324.391,"y":1.785,"kind":"button","color":"yellow","id":121}
+          {"x":290.891,"y":5.021,"kind":"button","color":"blue","id":101},
+          {"x":305.691,"y":10.621,"kind":"button","color":"blue","id":102,"timer":6}
         ],
         "blocks": [
-          {"x":283.891,"y":6.757},
-          {"x":300.691,"y":1.185},
-          {"x":320.391,"y":3.971}
+          {"x":281.391,"y":1.185}
         ],
         "playerStartY": 0.1,
         "doors": [
-          {"x":292.891,"y":1.185,"color":"blue","switches":[101],"doorHeight":9.758},
-          {"x":311.391,"y":1.185,"color":"green","switches":[111],"doorHeight":8.022},
-          {"x":327.891,"y":1.185,"color":"yellow","switches":[121],"doorHeight":7.972}
+          {"x":320.891,"y":1.185,"color":"blue","switches":[101,102],"doorHeight":12,"closeSpeed":30}
         ]
       },
       {
@@ -5876,12 +5726,7 @@
           [29.572,38.139,0],
           [41.108,57.093,0],
           [60.226,68.773,0],
-          [70.349,86.549,0.934],
-          [86.549,88.549,1.534],
-          [88.549,125.149,0.934],
-          [132.149,133.249,-0.216],
-          [133.249,137.649,0.784],
-          [137.649,147.932,0.934],
+          [70.349,147.932,0.934],
           [150.47,161.228,0.934],
           [161.228,165.246,2.08],
           [167.96,173.795,0.934],
@@ -5949,9 +5794,8 @@
           {"x":30.15,"y":9.049,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":37.001,"y":10.049,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":44.051,"y":10.049,"width":3.6},
-          {"x":82.649,"y":4.77,"width":4,"essential":true},
-          {"x":106.149,"y":3.434,"width":1.6,"essential":true},
-          {"x":125.199,"y":0.784,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}}
+          {"x":78.649,"y":2.834,"width":2,"essential":true},
+          {"x":82.649,"y":4.77,"width":16,"essential":true}
         ],
         "traps": [
           {"x":153.799,"width":1.82,"height":0.934,"period":2.854,"phase":0.878},
@@ -5977,34 +5821,34 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"crawler","x":24.715},
+          {"kind":"mutant","power":10,"x":24.715},
           {"kind":"mutant","x":32.245,"power":9},
           {"kind":"mutant","x":49.908,"power":9},
           {"kind":"mutant","x":65.078,"power":9},
           {"kind":"piebandit","x":141.8},
           {"kind":"mutant","x":156.89,"power":9},
-          {"kind":"drone","x":170.885},
+          {"kind":"mutant","power":10,"x":170.885},
           {"kind":"piebandit","x":184.177},
           {"kind":"piebandit","x":191.888},
           {"kind":"piebandit","x":199.947},
           {"kind":"piebandit","x":207.804,"allowLedges":false},
-          {"kind":"blinkwisp","x":212.005,"allowLedges":true},
-          {"kind":"drakeling","x":216.147,"allowLedges":false},
+          {"kind":"mutant","power":10,"x":212.005,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":216.147,"allowLedges":false},
           {"kind":"piebandit","x":230.828},
           {"kind":"piebandit","x":245.875,"allowLedges":false},
-          {"kind":"windupmouse","x":250.004,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":250.004,"allowLedges":true},
           {"kind":"piebandit","x":252.461,"allowLedges":false},
           {"kind":"mutant","x":255.21,"power":10,"allowLedges":true},
           {"kind":"mutant","x":260.416,"power":10,"allowLedges":true},
           {"kind":"piebandit","x":261.318,"allowLedges":false},
           {"kind":"piebandit","x":265.623,"allowLedges":true},
           {"kind":"piebandit","x":269.205,"allowLedges":false},
-          {"kind":"crawler","x":275.377},
+          {"kind":"mutant","power":10,"x":275.377},
           {"kind":"mutant","x":282.513,"power":10},
           {"kind":"piebandit","x":290.751,"allowLedges":true},
           {"kind":"piebandit","x":296.307,"allowLedges":true},
           {"kind":"mutant","x":298.856,"power":10,"allowLedges":false},
-          {"kind":"drone","x":301.722,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":301.722,"allowLedges":true},
           {"kind":"piebandit","x":305.492},
           {"kind":"mutant","x":311.603,"power":10},
           {"kind":"piebandit","x":326.245},
@@ -6133,17 +5977,14 @@
           {"x":46.201,"y":10.649},
           {"x":45.501,"y":11.399},
           {"x":46.201,"y":11.399},
-          {"x":83.349,"y":6.07},
-          {"x":84.149,"y":6.07},
-          {"x":93.449,"y":2.134},
-          {"x":94.249,"y":2.134},
-          {"x":116.449,"y":2.134},
-          {"x":117.249,"y":2.134},
-          {"x":127.649,"y":2.234},
-          {"x":128.449,"y":2.234},
-          {"x":129.249,"y":2.234},
-          {"x":136.449,"y":1.984},
-          {"x":137.249,"y":1.984}
+          {"x":79.249,"y":3.434},
+          {"x":83.249,"y":5.37},
+          {"x":84.849,"y":5.37},
+          {"x":88.049,"y":5.37},
+          {"x":91.249,"y":5.37},
+          {"x":92.849,"y":5.37},
+          {"x":96.049,"y":5.37},
+          {"x":97.649,"y":5.37}
         ],
         "heartSpots": [
           {"x":33.697,"y":0},
@@ -6164,18 +6005,10 @@
         "playerStartX": 2,
         "natives": [],
         "switches": [
-          {"x":77.449,"y":0.934,"kind":"button","color":"blue","id":101},
-          {"x":87.149,"y":1.534,"kind":"button","color":"blue","id":102},
-          {"x":99.449,"y":0.934,"kind":"lever","color":"green","id":111,"timer":4},
-          {"x":112.649,"y":0.934,"kind":"button","color":"green","id":112},
-          {"x":132.649,"y":-0.216,"kind":"button","color":"yellow","id":121}
+          {"x":84.649,"y":0.934,"kind":"lever","color":"blue","id":101},
+          {"x":94.649,"y":0.934,"kind":"lever","color":"green","id":102}
         ],
-        "blocks": [
-          {"x":79.149,"y":0.934},
-          {"x":85.649,"y":4.77},
-          {"x":102.649,"y":0.934},
-          {"x":124.449,"y":0.934}
-        ],
+        "blocks": [],
         "storyStart": ["Spoiler alert: it is not home.","Every drop of color drains out of my clothes in half a second. The world goes dead silent. Even my footsteps make zero sound—just crisp, grainy black-and-white silhouettes hopping across flickering cardboard rooftops while frantic ragtime piano plays entirely inside my skull. If the aliens were running the experiment... who programmed a 1920s slapstick movie?!","And something else is missing: people. Back in the domes, someone was always waiting near the gate—waving, warning me, begging for help. On that ship there was nobody but me and the experiments, and I blamed the aliens. But here the streets are empty cardboard sets too. No villagers. No one to talk to, no one to save, no errands to run. Just mutants twitching in the flicker and monsters lurching out of the frames. The job just got very simple: survive."],
         "storyEnd": ["Taking a monochrome custard pie straight to the bridge of the nose shouldn't hurt this badly, yet here I am, sneezing grey meringue. I swore the alien mothership was the grand finale—instead, reality has stopped following its own script and started improvising. Whatever's waiting past this portal, please just behave like a normal place."],
         "speech": {"arrival":["Scott: HOLD ON! WHERE DID ALL THE COLOR GO?! WHY AM I IN BLACK AND WHITE?!","Scott (peering down the empty street): Hello? Anybody? ...Nobody. Not a single soul. Just me and the monsters."]},
@@ -6185,11 +6018,10 @@
         "questItems": [],
         "lamps": [],
         "doors": [
-          {"x":92.649,"y":0.934,"color":"blue","switches":[101,102],"doorHeight":9.022},
-          {"x":105.149,"y":0.934,"color":"green","switches":[111],"doorHeight":5.186},
-          {"x":109.649,"y":0.934,"color":"green","switches":[111],"invert":true,"doorHeight":5.186},
-          {"x":115.649,"y":0.934,"color":"green","switches":[112],"doorHeight":6.686},
-          {"x":135.649,"y":0.784,"color":"yellow","switches":[121],"doorHeight":4.186}
+          {"x":90.649,"y":0.934,"color":"blue","switches":[101],"doorHeight":3.736},
+          {"x":89.649,"y":4.77,"color":"green","switches":[102],"doorHeight":5},
+          {"x":104.649,"y":0.934,"color":"blue","switches":[101],"doorHeight":9,"invert":true},
+          {"x":109.649,"y":0.934,"color":"green","switches":[102],"doorHeight":9}
         ]
       },
       {
@@ -6214,9 +6046,7 @@
           [198.61,206.391,1.972],
           [208.828,224.202,1.972],
           [225.99,233.332,1.972],
-          [236.036,273.136,0.965],
-          [273.136,276.336,-1.235],
-          [276.336,310.725,0.965],
+          [236.036,310.725,0.965],
           [316.431,321.572,0.965],
           [326.862,333.316,0.965],
           [335.03,343.575,2.259],
@@ -6284,10 +6114,13 @@
           {"x":81.8,"y":9.6,"width":2.191,"crumble":false},
           {"x":86.467,"y":10.1,"width":1.616,"crumble":false},
           {"x":89.779,"y":10.1,"width":3.6},
-          {"x":254.636,"y":4.801,"width":3,"essential":true},
-          {"x":273.236,"y":0.815,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
-          {"x":276.386,"y":4.801,"width":3,"essential":true},
-          {"x":294.636,"y":4.801,"width":3,"essential":true}
+          {"x":252.636,"y":1.565,"width":2.2,"essential":true,"bouncy":true},
+          {"x":255.636,"y":5.065,"width":7,"essential":true},
+          {"x":251.036,"y":8.065,"width":2.4,"essential":true},
+          {"x":260.236,"y":5.665,"width":2,"essential":true,"bouncy":true,"bounce":2},
+          {"x":263.436,"y":11.165,"width":10.2,"essential":true},
+          {"x":270.136,"y":11.765,"width":2.2,"essential":true,"bouncy":true},
+          {"x":274.436,"y":15.365,"width":3.2,"essential":true}
         ],
         "traps": [
           {"x":59.941,"width":2.066,"height":0,"period":2.864,"phase":0.925},
@@ -6326,9 +6159,9 @@
           {"kind":"spider","x":115.427,"allowLedges":false},
           {"kind":"mutant","x":122.159,"power":10},
           {"kind":"mutant","x":138.376,"power":10},
-          {"kind":"piebandit","x":145.629},
-          {"kind":"crawler","x":152.954},
-          {"kind":"drone","x":160.128},
+          {"kind":"mutant","power":10,"x":145.629},
+          {"kind":"mutant","power":10,"x":152.954},
+          {"kind":"mutant","power":10,"x":160.128},
           {"kind":"spider","x":173.708},
           {"kind":"spider","x":188.599},
           {"kind":"mutant","x":204.478,"power":10},
@@ -6336,8 +6169,8 @@
           {"kind":"spider","x":217.739,"allowLedges":false},
           {"kind":"spider","x":240.706},
           {"kind":"spider","x":308.883,"allowLedges":false},
-          {"kind":"blinkwisp","x":314.651,"allowLedges":true},
-          {"kind":"drakeling","x":317.784,"allowLedges":false},
+          {"kind":"mutant","power":10,"x":314.651,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":317.784,"allowLedges":false},
           {"kind":"spider","x":320.73,"allowLedges":true},
           {"kind":"spider","x":325.306,"allowLedges":true},
           {"kind":"spider","x":340.915},
@@ -6476,16 +6309,13 @@
           {"x":91.929,"y":10.7},
           {"x":91.229,"y":11.45},
           {"x":91.929,"y":11.45},
-          {"x":264.936,"y":2.165},
-          {"x":265.736,"y":2.165},
-          {"x":274.036,"y":6.201},
-          {"x":274.836,"y":6.201},
-          {"x":283.936,"y":2.165},
-          {"x":284.736,"y":2.165},
-          {"x":295.336,"y":6.101},
-          {"x":296.136,"y":6.101},
-          {"x":302.936,"y":2.165},
-          {"x":303.736,"y":2.165}
+          {"x":256.236,"y":5.665},
+          {"x":261.036,"y":5.665},
+          {"x":264.036,"y":11.765},
+          {"x":265.636,"y":11.765},
+          {"x":268.836,"y":11.765},
+          {"x":270.436,"y":11.765},
+          {"x":275.036,"y":15.965}
         ],
         "heartSpots": [
           {"x":42.239,"y":0},
@@ -6510,19 +6340,15 @@
         "questItems": [],
         "lamps": [],
         "switches": [
-          {"x":256.636,"y":4.801,"kind":"button","color":"blue","id":101,"timer":3.5},
-          {"x":276.786,"y":4.801,"kind":"button","color":"green","id":111},
-          {"x":296.136,"y":4.801,"kind":"lever","color":"yellow","id":121}
+          {"x":272.636,"y":0.965,"kind":"lever","color":"blue","id":101},
+          {"x":251.836,"y":8.065,"kind":"lever","color":"yellow","id":102},
+          {"x":276.436,"y":15.365,"kind":"lever","color":"green","id":103}
         ],
-        "blocks": [
-          {"x":250.136,"y":0.965},
-          {"x":272.436,"y":0.965},
-          {"x":290.136,"y":0.965}
-        ],
+        "blocks": [],
         "doors": [
-          {"x":264.136,"y":0.965,"color":"blue","switches":[101],"doorHeight":8.022},
-          {"x":283.136,"y":0.965,"color":"green","switches":[111],"doorHeight":8.022},
-          {"x":302.136,"y":0.965,"color":"yellow","switches":[121],"doorHeight":8.022}
+          {"x":258.636,"y":5.065,"color":"blue","switches":[101],"doorHeight":7.2},
+          {"x":267.136,"y":11.165,"color":"yellow","switches":[102],"doorHeight":5},
+          {"x":289.636,"y":0.965,"color":"green","switches":[103],"doorHeight":10,"closeSpeed":30}
         ]
       },
       {
@@ -6535,12 +6361,9 @@
           [49.719,60.048,0],
           [66.521,76.623,0],
           [79.499,85.217,0],
-          [90.756,100.456,0],
-          [107.456,108.556,-1.15],
-          [108.556,112.956,-0.15],
-          [112.956,127.856,0],
-          [127.856,129.856,0.6],
-          [129.856,166.676,0],
+          [90.756,102.456,0],
+          [105.456,110.956,0],
+          [113.456,166.676,0],
           [172.302,177.908,0],
           [179.521,186.878,1.192],
           [186.878,190.93,2.284],
@@ -6626,10 +6449,9 @@
           {"x":317.002,"y":10.988,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":323.966,"y":10.682,"width":1.8,"move":{"dx":3,"dy":0,"period":3.2}},
           {"x":330.555,"y":10.682,"width":3.6},
-          {"x":100.506,"y":-0.15,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":118.456,"y":2.786,"width":9.5,"essential":true},
-          {"x":120.956,"y":5.572,"width":5,"essential":true},
-          {"x":144.456,"y":2.5,"width":1.6,"essential":true}
+          {"x":100.956,"y":8.358,"width":5,"essential":true},
+          {"x":104.556,"y":5.572,"width":9.4,"essential":true},
+          {"x":108.956,"y":2.786,"width":9,"essential":true}
         ],
         "traps": [],
         "specialTraps": [
@@ -6658,25 +6480,25 @@
           {"kind":"pepper","x":163.092},
           {"kind":"mutant","x":183.889,"power":10},
           {"kind":"mutant","x":192.298,"power":10,"allowLedges":false},
-          {"kind":"spider","x":200.697,"allowLedges":false},
+          {"kind":"mutant","power":10,"x":200.697,"allowLedges":false},
           {"kind":"pepper","x":216.24},
           {"kind":"pepper","x":225.012},
-          {"kind":"piebandit","x":237.679},
+          {"kind":"mutant","power":10,"x":237.679},
           {"kind":"mutant","x":246.671,"power":10,"allowLedges":false},
           {"kind":"pepper","x":248.287,"allowLedges":true},
           {"kind":"pepper","x":253.891,"allowLedges":true},
           {"kind":"pepper","x":259.402,"allowLedges":true},
           {"kind":"pepper","x":260.28,"allowLedges":false},
           {"kind":"pepper","x":275.948},
-          {"kind":"crawler","x":312.837},
+          {"kind":"mutant","power":10,"x":312.837},
           {"kind":"mutant","x":320.72,"power":10},
           {"kind":"pepper","x":327.03},
           {"kind":"pepper","x":335.438},
           {"kind":"mutant","x":344.303,"power":10},
           {"kind":"mutant","x":357.939,"power":10},
-          {"kind":"drone","x":364.575},
+          {"kind":"mutant","power":10,"x":364.575},
           {"kind":"pepper","x":372.87},
-          {"kind":"blinkwisp","x":381.152}
+          {"kind":"mutant","power":10,"x":381.152}
         ],
         "coins": [
           {"x":26.533,"y":1.698},
@@ -6794,17 +6616,15 @@
           {"x":332.705,"y":11.282},
           {"x":332.005,"y":12.032},
           {"x":332.705,"y":12.032},
-          {"x":102.956,"y":1.3},
-          {"x":103.756,"y":1.3},
-          {"x":104.556,"y":1.3},
-          {"x":111.756,"y":1.05},
-          {"x":112.556,"y":1.05},
-          {"x":121.356,"y":6.872},
-          {"x":122.156,"y":6.872},
-          {"x":132.756,"y":1.2},
-          {"x":133.556,"y":1.2},
-          {"x":154.756,"y":1.2},
-          {"x":155.556,"y":1.2}
+          {"x":101.556,"y":8.958},
+          {"x":104.756,"y":8.958},
+          {"x":105.156,"y":6.172},
+          {"x":106.756,"y":6.172},
+          {"x":109.956,"y":6.172},
+          {"x":113.156,"y":6.172},
+          {"x":109.556,"y":3.386},
+          {"x":114.356,"y":3.386},
+          {"x":115.956,"y":3.386}
         ],
         "heartSpots": [
           {"x":36.978,"y":0},
@@ -6832,22 +6652,17 @@
         "questItems": [],
         "lamps": [],
         "switches": [
-          {"x":107.956,"y":-1.15,"kind":"button","color":"blue","id":101},
-          {"x":128.456,"y":0.6,"kind":"button","color":"green","id":111},
-          {"x":137.756,"y":0,"kind":"lever","color":"yellow","id":121,"timer":4},
-          {"x":150.956,"y":0,"kind":"button","color":"yellow","id":122}
+          {"x":116.956,"y":2.786,"kind":"lever","color":"blue","id":101},
+          {"x":119.956,"y":0,"kind":"lever","color":"yellow","id":102},
+          {"x":108.456,"y":0,"kind":"button","color":"green","id":103}
         ],
         "blocks": [
-          {"x":99.756,"y":0},
-          {"x":122.956,"y":5.572},
-          {"x":140.956,"y":0}
+          {"x":102.956,"y":8.358}
         ],
         "doors": [
-          {"x":110.956,"y":-0.15,"color":"blue","switches":[101],"doorHeight":4.186},
-          {"x":131.956,"y":0,"color":"green","switches":[111],"doorHeight":9.758},
-          {"x":143.456,"y":0,"color":"yellow","switches":[121],"doorHeight":5.186},
-          {"x":147.956,"y":0,"color":"yellow","switches":[121],"invert":true,"doorHeight":5.186},
-          {"x":153.956,"y":0,"color":"yellow","switches":[122],"doorHeight":6.686}
+          {"x":110.956,"y":5.572,"color":"blue","switches":[101],"doorHeight":4.686},
+          {"x":111.956,"y":2.786,"color":"yellow","switches":[102],"doorHeight":2.686},
+          {"x":127.956,"y":0,"color":"green","switches":[103],"doorHeight":10,"closeSpeed":30}
         ]
       },
       {
@@ -6860,11 +6675,9 @@
           [41.11,46.127,1.392],
           [48.533,61.908,0],
           [65.216,71.471,0],
-          [79.475,95.375,0],
-          [95.375,97.375,0.6],
-          [97.375,110.975,0],
-          [110.975,114.175,-2.2],
-          [114.175,150.01,0],
+          [79.475,87.475,0],
+          [87.475,90.675,-2.2],
+          [90.675,150.01,0],
           [152.121,157.986,1.186],
           [160.476,167.141,0],
           [169.343,179.579,0],
@@ -6940,10 +6753,10 @@
           {"x":203.477,"y":7.872,"width":1.8,"move":{"dx":0,"dy":1.4,"period":3}},
           {"x":208.31,"y":9.072,"width":1.8,"move":{"dx":3.75,"dy":0,"period":3.2}},
           {"x":216.872,"y":9.072,"width":3.6,"move":{"rise":1.4,"period":4.519,"phase":0.928}},
-          {"x":91.475,"y":4.682,"width":4,"essential":true},
-          {"x":111.075,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":5.132,"period":8,"phase":0,"wait":3}},
-          {"x":114.225,"y":4.682,"width":3,"essential":true},
-          {"x":132.475,"y":4.682,"width":3,"essential":true}
+          {"x":87.575,"y":-0.15,"width":3,"essential":true,"move":{"dx":0,"dy":14.496,"period":13,"phase":0,"wait":2.5}},
+          {"x":90.725,"y":4.682,"width":18.75,"essential":true},
+          {"x":90.725,"y":9.364,"width":18.75,"essential":true},
+          {"x":90.725,"y":14.046,"width":18.75,"essential":true}
         ],
         "traps": [
           {"x":33.296,"width":1.637,"height":0,"period":3.305,"phase":0.177},
@@ -6981,27 +6794,27 @@
           {"kind":"puffer","x":66.647},
           {"kind":"puffer","x":80.898},
           {"kind":"puffer","x":153.284},
-          {"kind":"pepper","x":161.702},
+          {"kind":"mutant","power":10,"x":161.702},
           {"kind":"mutant","x":168.301,"power":10,"allowLedges":true},
           {"kind":"puffer","x":173.442,"allowLedges":true},
-          {"kind":"spider","x":175.35,"allowLedges":false},
+          {"kind":"mutant","power":10,"x":175.35,"allowLedges":false},
           {"kind":"mutant","x":178.583,"power":10,"allowLedges":true},
           {"kind":"mutant","x":183.724,"power":10,"allowLedges":true},
           {"kind":"mutant","x":188.75,"power":10,"allowLedges":false},
           {"kind":"mutant","x":195.993,"power":10},
-          {"kind":"piebandit","x":210.043},
+          {"kind":"mutant","power":10,"x":210.043},
           {"kind":"mutant","x":224.428,"power":10},
           {"kind":"puffer","x":231.554},
           {"kind":"puffer","x":252.516,"allowLedges":false},
           {"kind":"mutant","x":266.98,"power":10},
           {"kind":"mutant","x":289.754,"power":10},
           {"kind":"mutant","x":297.562,"power":10,"allowLedges":false},
-          {"kind":"crawler","x":299.785,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":299.785,"allowLedges":true},
           {"kind":"puffer","x":306.618,"allowLedges":true},
           {"kind":"puffer","x":313.451,"allowLedges":true},
           {"kind":"mutant","x":321.74,"power":10},
           {"kind":"puffer","x":336.728},
-          {"kind":"drone","x":363.907}
+          {"kind":"mutant","power":10,"x":363.907}
         ],
         "coins": [
           {"x":182.23,"y":1.759},
@@ -7127,16 +6940,26 @@
           {"x":219.022,"y":9.672},
           {"x":218.322,"y":10.422},
           {"x":219.022,"y":10.422},
-          {"x":92.175,"y":5.982},
-          {"x":92.975,"y":5.982},
-          {"x":102.275,"y":1.2},
-          {"x":103.075,"y":1.2},
-          {"x":111.875,"y":6.082},
-          {"x":112.675,"y":6.082},
-          {"x":121.775,"y":1.2},
-          {"x":122.575,"y":1.2},
-          {"x":142.775,"y":1.2},
-          {"x":143.575,"y":1.2}
+          {"x":91.325,"y":5.282},
+          {"x":92.925,"y":5.282},
+          {"x":96.125,"y":5.282},
+          {"x":100.925,"y":5.282},
+          {"x":102.525,"y":5.282},
+          {"x":107.325,"y":5.282},
+          {"x":91.325,"y":9.964},
+          {"x":92.925,"y":9.964},
+          {"x":96.125,"y":9.964},
+          {"x":100.925,"y":9.964},
+          {"x":102.525,"y":9.964},
+          {"x":107.325,"y":9.964},
+          {"x":91.325,"y":14.646},
+          {"x":92.925,"y":14.646},
+          {"x":96.125,"y":14.646},
+          {"x":97.725,"y":14.646},
+          {"x":100.925,"y":14.646},
+          {"x":102.525,"y":14.646},
+          {"x":107.325,"y":14.646},
+          {"x":108.925,"y":14.646}
         ],
         "heartSpots": [
           {"x":33.778,"y":0},
@@ -7157,26 +6980,22 @@
         "playerStartX": 2,
         "natives": [],
         "switches": [
-          {"x":86.275,"y":0,"kind":"button","color":"blue","id":101},
-          {"x":95.975,"y":0.6,"kind":"button","color":"blue","id":102},
-          {"x":114.625,"y":4.682,"kind":"button","color":"green","id":111},
-          {"x":134.475,"y":4.682,"kind":"button","color":"yellow","id":121,"timer":3.5}
+          {"x":105.475,"y":14.046,"kind":"lever","color":"yellow","id":103},
+          {"x":105.475,"y":9.364,"kind":"lever","color":"blue","id":102},
+          {"x":105.475,"y":4.682,"kind":"lever","color":"green","id":101}
         ],
-        "blocks": [
-          {"x":87.975,"y":0},
-          {"x":94.475,"y":4.682},
-          {"x":110.275,"y":0},
-          {"x":127.975,"y":0}
-        ],
+        "blocks": [],
         "storyStart": ["I only ever asked one thing of the ground: stay down there. So of course, before my heels can touch the grass here, the grass decides up is the new down. Pebbles drift past my ears like lazy rain. Oak trees grow straight down from a sky-floor far overhead. My stomach executes a crisp backflip and hands in its resignation."],
         "storyEnd": ["Leaving a dome where gravity changes its mind every ten seconds makes you deeply suspicious of floors. I caught myself gripping the bottom of the portal with both hands just to be certain."],
         "speech": {"arrival":["Scott (clinging to nothing by pure panic): Up is down! Down is up! Sure! Why not?!"]},
         "questItems": [],
         "lamps": [],
         "doors": [
-          {"x":101.475,"y":0,"color":"blue","switches":[101,102],"doorHeight":10.714},
-          {"x":120.975,"y":0,"color":"green","switches":[111],"doorHeight":9.714},
-          {"x":141.975,"y":0,"color":"yellow","switches":[121],"doorHeight":9.714}
+          {"x":98.475,"y":9.364,"color":"yellow","switches":[103],"doorHeight":4.582},
+          {"x":108.675,"y":9.364,"color":"blue","switches":[102],"doorHeight":4.582},
+          {"x":98.475,"y":4.682,"color":"blue","switches":[102],"doorHeight":4.582},
+          {"x":108.675,"y":4.682,"color":"green","switches":[101],"doorHeight":4.582},
+          {"x":121.475,"y":0,"color":"green","switches":[101],"doorHeight":14,"closeSpeed":30}
         ]
       },
       {
@@ -7194,11 +7013,11 @@
           [107.55,120.058,0],
           [128.584,134.817,0],
           [140.633,156.605,0],
-          [158.924,195.224,0],
-          [195.224,197.224,0.6],
-          [197.224,215.524,0],
-          [215.524,217.524,0.6],
-          [217.524,226.677,0],
+          [158.924,178.624,0],
+          [178.624,179.644,-1],
+          [179.644,184.624,0],
+          [184.624,185.644,-1],
+          [185.644,226.677,0],
           [226.677,229.927,1.289],
           [230.027,233.483,2.52],
           [233.6,237.1,5],
@@ -7295,10 +7114,8 @@
           {"x":235.1,"y":9.8,"width":1.529},
           {"x":296.6,"y":7.6,"width":2.5},
           {"x":300,"y":9.9,"width":2.5,"island":true},
-          {"x":173.124,"y":2.5,"width":1.6,"essential":true},
-          {"x":190.624,"y":2.786,"width":5,"essential":true},
-          {"x":206.124,"y":2.786,"width":9.5,"essential":true},
-          {"x":208.624,"y":5.572,"width":5,"essential":true}
+          {"x":166.624,"y":2.786,"width":4,"essential":true},
+          {"x":165.624,"y":5.572,"width":4,"essential":true}
         ],
         "traps": [],
         "specialTraps": [
@@ -7317,19 +7134,19 @@
         "enemies": [
           {"kind":"gummy","x":12.447},
           {"kind":"gummy","x":27.317},
-          {"kind":"puffer","x":68.7,"y":0},
+          {"kind":"mutant","power":10,"x":68.7,"y":0},
           {"kind":"gummy","x":62.4,"allowLedges":true,"y":11.9},
           {"kind":"gummy","x":114.708,"allowLedges":true},
           {"kind":"gummy","x":154.836},
           {"kind":"gummy","x":244.48},
           {"kind":"gummy","x":251.955,"allowLedges":true},
-          {"kind":"pepper","x":259.6,"y":1},
-          {"kind":"spider","x":294.196,"allowLedges":false},
+          {"kind":"mutant","power":10,"x":259.6,"y":1},
+          {"kind":"mutant","power":10,"x":294.196,"allowLedges":false},
           {"kind":"gummy","x":299.2,"allowLedges":true,"y":1.1},
           {"kind":"gummy","x":308,"allowLedges":true,"y":1.1},
-          {"kind":"piebandit","x":332.5,"y":1},
+          {"kind":"mutant","power":10,"x":332.5,"y":1},
           {"kind":"gummy","x":346.116},
-          {"kind":"crawler","x":391.165},
+          {"kind":"mutant","power":10,"x":391.165},
           {"kind":"gummy","x":304.9,"allowLedges":true,"y":5},
           {"kind":"gummy","x":44.7,"allowLedges":true,"y":11.7},
           {"kind":"mutant","x":40,"power":10,"allowLedges":false},
@@ -7496,14 +7313,8 @@
           {"x":368.277,"y":1.585},
           {"x":382.364,"y":1.585},
           {"x":301.2,"y":10.3},
-          {"x":183.424,"y":1.2},
-          {"x":184.224,"y":1.2},
-          {"x":200.424,"y":1.2},
-          {"x":201.224,"y":1.2},
-          {"x":209.024,"y":6.872},
-          {"x":209.824,"y":6.872},
-          {"x":220.424,"y":1.2},
-          {"x":221.224,"y":1.2}
+          {"x":167.224,"y":3.386},
+          {"x":166.224,"y":6.172}
         ],
         "heartSpots": [
           {"x":36.203,"y":6.582},
@@ -7530,22 +7341,15 @@
           {"kind":"caramel"}
         ],
         "blocks": [
-          {"x":169.624,"y":0},
-          {"x":192.124,"y":2.786},
-          {"x":210.624,"y":5.572}
+          {"x":173.624,"y":0},
+          {"x":168.624,"y":2.786},
+          {"x":167.424,"y":5.572}
         ],
         "switches": [
-          {"x":166.424,"y":0,"kind":"lever","color":"blue","id":101,"timer":4},
-          {"x":179.624,"y":0,"kind":"button","color":"blue","id":102},
-          {"x":196.124,"y":0.6,"kind":"button","color":"green","id":111},
-          {"x":216.124,"y":0.6,"kind":"button","color":"yellow","id":121}
+          {"x":191.624,"y":0,"kind":"button","color":"blue","id":101}
         ],
         "doors": [
-          {"x":172.124,"y":0,"color":"blue","switches":[101],"doorHeight":5.186},
-          {"x":176.624,"y":0,"color":"blue","switches":[101],"invert":true,"doorHeight":5.186},
-          {"x":182.624,"y":0,"color":"blue","switches":[102],"doorHeight":6.686},
-          {"x":199.624,"y":0,"color":"green","switches":[111],"doorHeight":7.972},
-          {"x":219.624,"y":0,"color":"yellow","switches":[121],"doorHeight":9.758}
+          {"x":199.624,"y":0,"color":"blue","switches":[101],"doorHeight":10,"closeSpeed":30}
         ]
       },
       {
@@ -7564,14 +7368,9 @@
           [102.915,109.564,1.251],
           [109.564,113.668,2.478],
           [113.668,126.121,1.251],
-          [128.599,140.499,1.251],
-          [140.499,143.699,-0.949],
-          [143.699,159.499,1.251],
-          [166.499,167.599,0.101],
-          [167.599,171.999,1.101],
-          [171.999,186.899,1.251],
-          [186.899,188.899,1.851],
-          [188.899,206.48,1.251],
+          [128.599,141.999,1.251],
+          [141.999,145.199,-0.949],
+          [145.199,206.48,1.251],
           [214.262,223.446,1.251],
           [228.552,242.788,1.251],
           [242.788,247.362,2.446],
@@ -7658,10 +7457,12 @@
           {"x":121.143,"y":8.602,"width":3.6,"move":{"dx":0,"dy":0.22,"period":0.857,"phase":0.5}},
           {"x":370.4,"y":4.6,"width":2.49,"essential":true,"arenaLedge":true},
           {"x":381.1,"y":6.5,"width":2.49,"essential":true,"arenaLedge":true},
-          {"x":140.599,"y":1.101,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
-          {"x":143.749,"y":5.087,"width":3,"essential":true},
-          {"x":159.549,"y":1.101,"width":2.6,"essential":true,"move":{"dx":4.3,"dy":0,"period":8,"phase":0,"wait":3}},
-          {"x":182.999,"y":5.087,"width":4,"essential":true}
+          {"x":142.099,"y":1.101,"width":3,"essential":true,"move":{"dx":0,"dy":4.286,"period":8,"phase":0,"wait":3}},
+          {"x":145.249,"y":5.087,"width":8.75,"essential":true},
+          {"x":155.599,"y":7.873,"width":2.4,"essential":true},
+          {"x":150.499,"y":10.659,"width":3.3,"essential":true},
+          {"x":162.999,"y":4.037,"width":2.4,"essential":true},
+          {"x":166.599,"y":6.823,"width":3.4,"essential":true}
         ],
         "traps": [],
         "specialTraps": [
@@ -7679,18 +7480,18 @@
         ],
         "eggs": [],
         "enemies": [
-          {"kind":"pixie","x":12.049},
+          {"kind":"mutant","power":10,"x":12.049},
           {"kind":"octorocker","x":25.584},
           {"kind":"mutant","x":38.054,"power":10,"allowLedges":false},
           {"kind":"mutant","x":41.097,"power":10,"allowLedges":true},
           {"kind":"mutant","x":47.334,"power":10,"allowLedges":true},
-          {"kind":"pixie","x":53.571,"allowLedges":true},
+          {"kind":"mutant","power":10,"x":53.571,"allowLedges":true},
           {"kind":"mutant","x":55.139,"power":10,"allowLedges":false},
           {"kind":"octorocker","x":61.706},
           {"kind":"octorocker","x":70.441},
           {"kind":"octorocker","x":84.735},
           {"kind":"mutant","x":100.209,"power":10},
-          {"kind":"gummy","x":107.107},
+          {"kind":"mutant","power":10,"x":107.107},
           {"kind":"octorocker","x":115.357},
           {"kind":"octorocker","x":122.184},
           {"kind":"octorocker","x":200.528},
@@ -7699,16 +7500,16 @@
           {"kind":"octorocker","x":241.71},
           {"kind":"mutant","x":249.886,"power":10},
           {"kind":"mutant","x":265.214,"power":10},
-          {"kind":"puffer","x":273.2,"allowLedges":false,"y":6},
-          {"kind":"blinkwisp","x":271.1,"allowLedges":true,"y":1.3},
+          {"kind":"mutant","power":10,"x":273.2,"allowLedges":false,"y":6},
+          {"kind":"mutant","power":10,"x":271.1,"allowLedges":true,"y":1.3},
           {"kind":"mutant","x":278.543,"power":10,"allowLedges":true},
           {"kind":"mutant","x":279.896,"power":10,"allowLedges":false},
           {"kind":"octorocker","x":283.24,"allowLedges":true},
-          {"kind":"puffer","x":287.123},
+          {"kind":"mutant","power":10,"x":287.123},
           {"kind":"octorocker","x":300.289},
           {"kind":"mutant","x":316.71,"power":10},
           {"kind":"octorocker","x":331.153},
-          {"kind":"pepper","x":339.8,"allowLedges":true,"y":7.8},
+          {"kind":"mutant","power":10,"x":339.8,"allowLedges":true,"y":7.8},
           {"kind":"mutant","x":347.816,"power":10,"allowLedges":false},
           {"kind":"octorocker","x":349.373,"allowLedges":true},
           {"kind":"octorocker","x":356.357}
@@ -7846,19 +7647,13 @@
           {"x":123.293,"y":9.312},
           {"x":122.593,"y":10.062},
           {"x":123.293,"y":10.062},
-          {"x":141.399,"y":6.487},
-          {"x":142.199,"y":6.487},
-          {"x":151.299,"y":2.451},
-          {"x":152.099,"y":2.451},
-          {"x":161.999,"y":2.551},
-          {"x":162.799,"y":2.551},
-          {"x":163.599,"y":2.551},
-          {"x":170.799,"y":2.301},
-          {"x":171.599,"y":2.301},
-          {"x":183.699,"y":6.387},
-          {"x":184.499,"y":6.387},
-          {"x":193.799,"y":2.451},
-          {"x":194.599,"y":2.451}
+          {"x":145.849,"y":5.687},
+          {"x":147.449,"y":5.687},
+          {"x":152.249,"y":5.687},
+          {"x":156.199,"y":8.473},
+          {"x":152.699,"y":11.259},
+          {"x":163.599,"y":4.637},
+          {"x":167.199,"y":7.423}
         ],
         "heartSpots": [
           {"x":33.716,"y":0},
@@ -7880,16 +7675,12 @@
         "playerStartX": 2,
         "natives": [],
         "switches": [
-          {"x":144.149,"y":5.087,"kind":"button","color":"blue","id":101},
-          {"x":166.999,"y":0.101,"kind":"button","color":"green","id":111},
-          {"x":177.799,"y":1.251,"kind":"button","color":"yellow","id":121},
-          {"x":187.499,"y":1.851,"kind":"button","color":"yellow","id":122}
+          {"x":149.999,"y":5.087,"kind":"button","color":"blue","id":101},
+          {"x":151.499,"y":10.659,"kind":"lever","color":"blue","id":102,"timer":15},
+          {"x":168.999,"y":6.823,"kind":"lever","color":"blue","id":103,"timer":6.5}
         ],
         "blocks": [
-          {"x":139.799,"y":1.251},
-          {"x":158.799,"y":1.251},
-          {"x":179.499,"y":1.251},
-          {"x":185.999,"y":5.087}
+          {"x":139.499,"y":1.251}
         ],
         "storyStart": ["If you'd told me back when I was rationing red jello that one day I would be staring up at an eighty-foot octopus shredding four double-neck electric guitars in unison, I would have politely asked what was in your jello. The twenty-second dome doesn't greet me—it ambushes me with a wall of distortion loud enough to part my hair. Past the edge of every map, past the end of reason itself, the universe decided to throw one final encore."],
         "storyEnd": ["When the last portal spat me out, there were no surgical spotlights. No glowing eyes in the dark. No snow-globe glass walls. Just cool, real grass under my boots, a wide blue sky overhead, and a breeze that didn't taste like sand, sulfur, or mackerel.","Somewhere behind me, twenty-two impossible worlds sit stitched together like a glowing quilt across The Void—linked now, trading air and music and stories instead of starving alone in the dark. Even the weird ones. Especially the weird ones.","As for my tribe? They probably still think I died three feet outside the gate. Maybe I'll go back and knock someday, carrying a giant kitchen crumb, a pocketful of sour-lemon drops, and a story nobody on Earth will ever believe.","Right after I find out what an apple tastes like."],
@@ -7898,9 +7689,7 @@
           {"kind":"bassDrop"}
         ],
         "doors": [
-          {"x":150.499,"y":1.251,"color":"blue","switches":[101],"doorHeight":8.022},
-          {"x":169.999,"y":1.101,"color":"green","switches":[111],"doorHeight":4.186},
-          {"x":192.999,"y":1.251,"color":"yellow","switches":[121,122],"doorHeight":9.022}
+          {"x":180.999,"y":1.251,"color":"blue","switches":[101,102,103],"doorHeight":13,"closeSpeed":30}
         ]
       }
     ]

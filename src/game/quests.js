@@ -10,10 +10,13 @@
  *   - collect: pick up `count` of the level's quest items (all of them when count is left out)
  *   - rescue:  reach (talk to) every native marked as a quest native, or `count` of them; a native
  *              trapped in earth is freed by smashing the earth with the sword. Quest items in a
- *              rescue are just a trail to follow (the Crystal Queen's kisses)
+ *              rescue are just a trail to follow, unless the quest says `needsTrail`: then nobody
+ *              counts as rescued until every one of them is collected (the Crystal Queen's kisses:
+ *              each one turns the screen pinker, see Forest.LoveHaze). Talked to before that, a
+ *              native says its `waitingLines` ({left}: how many are still missing)
  *   - hit:     strike `count` quest items with the sword (machines, beacons, anchors)
  *   - catch:   `total` pieces fall from the sky one after another; catch `count` of them before
- *              they hit the ground
+ *              they hit the ground (when no more fall than are needed, a missed one falls again)
  *   - pacifist: don't defeat a single `creature` (a monster kind) of the level
  *   - chase:   the Pixie Queen flies in from off the screen now and then, hovers over the boy and
  *              lets a pixie dust puff (the quest's item) fall from high up, then flies off again; catch `count`
@@ -128,6 +131,7 @@
       this.need = this.neededCount();
       if (kind === 'catch') {
         this.spawned = 0;
+        this.missed = 0;
         this.total = Math.max(1, Math.round(this.quest.total || 20));
         this.catchTimer = 2;
         // One stretch of the level per piece, from the start to just before the arena
@@ -177,7 +181,11 @@
     progressText() {
       if (!this.quest) return '';
       if (this.quest.kind === 'pacifist') return `${this.icon} ${this.harmed === 0 ? 'NONE HARMED' : `${this.harmed} HARMED`}`;
-      if (this.quest.kind === 'catch') return `${this.icon} ${this.got}/${this.need} (${this.total - this.spawned} TO COME)`;
+      if (this.quest.kind === 'catch' && this.total > this.need) return `${this.icon} ${this.got}/${this.need} (${this.total - this.spawned} TO COME)`;
+      if (this.quest.needsTrail && !this.isDone) {
+        const trail = this.trail();
+        return `${Art.ITEMS[trail[0] ? trail[0].key : 'kiss'].icon} ${trail.length - this.trailLeft()}/${trail.length} &middot; ${this.icon} ${this.got}/${this.need}`;
+      }
       return `${this.icon} ${Math.min(this.got, this.need)}/${this.need}${this.isDone ? ' ✔' : ''}`;
     }
 
@@ -271,6 +279,23 @@
       return this.natives.natives.filter(native => native.spot && native.spot.quest);
     }
 
+    /** The pieces of the trail (the kisses). */
+    trail() {
+      return this.items.filter(item => item.use === 'trail');
+    }
+
+    /** How many of them are still out there. */
+    trailLeft() {
+      return this.trail().filter(item => !item.taken).length;
+    }
+
+    /** The more kisses he has collected, the pinker the screen. */
+    refreshLove(isNewKiss = false) {
+      if (!this.quest || !this.quest.needsTrail || !Forest.LoveHaze) return;
+      const total = this.trail().length;
+      Forest.LoveHaze.set(total ? (total - this.trailLeft()) / total : 0, isNewKiss);
+    }
+
     /** A star over every native the quest needs, until they're seen to. */
     markQuestNatives() {
       const sprite = createSprite(Art.canvas('star'));
@@ -301,6 +326,15 @@
     onNativeReached(native) {
       if (!this.quest || this.quest.kind !== 'rescue' || !native.spot || !native.spot.quest || native.questCounted) return;
       if (native.isTrapped) return;
+      if (this.quest.needsTrail) {
+        // Not before he has the whole trail: until then they only say what's missing
+        const left = this.trailLeft();
+        native.usualLines = native.usualLines || native.lines;
+        const waiting = native.spot.waitingLines;
+        native.lines = left && Array.isArray(waiting) && waiting.length
+          ? waiting.map(line => line.replace(/\{left\}/g, left)) : native.usualLines;
+        if (left) return;
+      }
       this.markReached(native);
       this.particles.burst(native.x, native.top + 1.2, 14, '#ffd84a', 1.2, 0.6);
       this.count();
@@ -315,7 +349,8 @@
         taken: this.items.map(item => item.taken),
         counted: this.questNatives().map(native => Boolean(native.questCounted)),
         // (pieces still in the air fall again)
-        spawned: (this.spawned || 0) - this.falling.length
+        spawned: (this.spawned || 0) - this.falling.length,
+        missed: this.missed || 0
       };
     }
 
@@ -325,7 +360,10 @@
       this.got = saved.got;
       this.harmed = saved.harmed;
       this.isDone = saved.isDone;
-      if (this.quest.kind === 'catch') this.spawned = saved.spawned;
+      if (this.quest.kind === 'catch') {
+        this.spawned = saved.spawned;
+        this.missed = saved.missed || 0;
+      }
       this.items.forEach((item, i) => {
         if (!saved.taken[i]) return;
         item.taken = true;
@@ -335,6 +373,7 @@
       this.questNatives().forEach((native, i) => {
         if (saved.counted[i]) this.markReached(native);
       });
+      this.refreshLove();
     }
 
     /** A native the quest has counted: no more star over them. */
@@ -423,6 +462,8 @@
           item.fade = 1;
           this.particles.burst(item.x, item.y, 10, '#ff5a8a', 1, 0.5);
           Sfx.heal();
+          this.refreshLove(true);
+          this.onProgress();
         }
       });
       // Taken things float up and fade away
@@ -437,6 +478,7 @@
           item.mesh.visible = false;
         }
       });
+      if (this.quest.needsTrail && Forest.LoveHaze) Forest.LoveHaze.setCalm(inArena);
       this.stars.forEach(({ native, mesh }) => {
         mesh.position.y = native.top + 2.05 + Math.sin(this.time * 3 + native.x) * 0.08;
       });
@@ -495,6 +537,9 @@
           this.effects.shatterCanvas(piece.sprite.canvas, piece.x, piece.y, PIXEL_SCALE);
           Sfx.crateBreak();
           this.removePiece(i);
+          // None to spare: this one falls again further on
+          if (this.total - this.missed <= this.need) this.spawned--;
+          else this.missed++;
           this.onProgress();
         }
       }
@@ -683,6 +728,7 @@
         this.runner.flapSprite.texture.dispose();
       }
       document.body.classList.remove('pixie-zap');
+      if (Forest.LoveHaze) Forest.LoveHaze.clear();
       this.items = [];
       this.falling = [];
       this.puffs = [];

@@ -11,14 +11,15 @@ A level has `"quest": {kind, item, count, title, ...}` and `"questItems": [{x, y
 |---|---|---|
 | collect | picks up items | questItems; `count` (all if left out) |
 | rescue | talks to / frees natives | natives with `"quest": true` (`trapped` = break out with the sword); items are only a trail |
+| rescue + `needsTrail` | collects every trail item first, then reaches the native; each one turns the screen pinker (`src/ui/loveHaze.js`) | `waitingLines` on the native ({left}: how many are missing) and `talkAgain: true` |
 | hit | strikes items with the sword | questItems; art may set `touch`, `still`, `robot` |
-| catch | catches falling pieces | `total`, `count` |
+| catch | catches falling pieces | `total`, `count` (the user wants no more pieces than asked for: with `total` = `count` a missed one falls again) |
 | pacifist | never defeats one monster | `creature` |
 | chase | catches puffs the Pixie Queen drops in the air | `count`, `every` (seconds away); she comes only while he moves |
 
 ## Using an existing kind
 1. Set `quest` (and `questItems`) on the level, or in the editor's side panel.
-2. Put items where he can reach them (check jump height, see `scout-create-level`).
+2. Place exactly as many items as the quest asks for, on the higher platforms (the user's rule), where he can reach them (check jump height, see `scout-create-level`).
 3. Write the natives' lines that ask for it, the `title`, `speech.questDone`, and the `story-v4.md` section. Make `count` in text and data agree.
 4. If an impediment should stop when it's done, set `untilQuest` on it.
 5. Check the count is achievable: for timed kinds (catch, chase) work out how many chances a player really gets before the arena.

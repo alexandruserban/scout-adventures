@@ -12,7 +12,7 @@
   const EMPTY = Object.freeze({
     playSeconds: 0,
     adventuresStarted: 0,
-    adventuresCompleted: 0,
+    questsCompleted: 0,
     levelsCleared: 0,
     furthestLevel: 0,
     bossesDefeated: 0,

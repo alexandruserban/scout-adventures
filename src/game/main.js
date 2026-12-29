@@ -516,13 +516,23 @@
     onWaveCleared: rewardWaveCleared
   });
 
+  /** A level tried out (the test picker or the level editor): nothing in it counts for the stats or the scrapbook. */
+  function isTestPlay() {
+    return isTestLevel || isCampaignTest;
+  }
+
+  /** Add to a lifetime stat, unless a level is only being tried out. */
+  function countStat(key, amount = 1) {
+    if (!isTestPlay()) Forest.Stats.add(key, amount);
+  }
+
   /** Every enemy enters play through here, so the scrapbook hears about it. */
   function addEnemy(enemy) {
     enemies.push(enemy);
     enemy.spawnGrace = SPAWN_GRACE_SECONDS;
     // Anything appearing once the boss fight starts (the boss, sidekicks, split jellies, broodlings) stays on screen
     if (!isTraining && !revisit && level && level.boss && arenaState !== ArenaState.CLOSED) confineToArena(enemy);
-    if (isTraining) return;
+    if (isTraining || isTestPlay()) return;
     Scrapbook.recordEncounter(enemy);
   }
 
@@ -878,8 +888,7 @@
     if (Forest.HeroVoice) Forest.HeroVoice.setLevel(index + 1);
     if (!isRevisit) interludeWatched = false;
     if (!course) levelStart = { points, coins: coinsCollected, coinsOffered, maxHp };
-    // (Trying a level out from the test picker or the editor isn't reaching it)
-    if (!isRevisit && !isTestLevel && !isCampaignTest) Forest.Stats.raise('furthestLevel', index + 1);
+    if (!isRevisit && !isTestPlay()) Forest.Stats.raise('furthestLevel', index + 1);
     levelCoins = 0;
     levelCoinsPicked = 0;
     levelMonstersDefeated = 0;
@@ -1113,7 +1122,7 @@
     coinsCollected = 0;
     coinsOffered = 0;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    Forest.Stats.add('adventuresStarted');
+    countStat('adventuresStarted');
     const { startHearts } = Difficulty.current;
     startLevel(0, startHearts, startHearts, { note });
   }
@@ -1794,7 +1803,7 @@
     // Only now is the boss really beaten: anything it split into is gone too
     hud.hideBossBar();
     Forest.Music.setBossFight(false); // back to the world's own music
-    Forest.Stats.add('bossesDefeated');
+    countStat('bossesDefeated');
     playStoryMoment('bossDefeated', { delay: 0.4 });
     portal = new Forest.BossPortal(world, { x, floorY: world.terrain.groundTopAt(x), color: level.portal }, enterPortal);
     clearLevel();
@@ -1830,7 +1839,7 @@
     arenaState = ArenaState.CLEARED;
     nextLevelTimer = COIN_TALLY_DELAY_SECONDS;
     Sfx.levelCleared();
-    Forest.Stats.add('levelsCleared');
+    countStat('levelsCleared');
     const bonus = LEVEL_CLEAR_POINTS * level.number;
     points += bonus;
     // The level's quest, done by now: extra points
@@ -1848,6 +1857,7 @@
 
   /** The level's quest was done by the time the guardian fell: its points, with a banner of its own. */
   function awardQuestBonus() {
+    countStat('questsCompleted');
     const bonus = pendingQuestBonus;
     pendingQuestBonus = 0;
     points += bonus;
@@ -1917,7 +1927,7 @@
       total += bonus;
     }
     if (total === 0) return false;
-    if (lines.length === 2) Forest.Stats.add('perfectLevels');
+    if (lines.length === 2) countStat('perfectLevels');
     points += total;
     Sfx.newSpecies();
     particles.burst(player.x, player.y + player.height + 0.4, 18, '#ffd84a', 1.6, 0.6);
@@ -2354,7 +2364,6 @@
     }
     hasWon = true;
     clearSavedRun(); // the adventure is over: nothing left to continue
-    Forest.Stats.add('adventuresCompleted');
     const totalCoins = coinsOffered;
     const previousBest = loadBest(BEST_POINTS_STORAGE_KEY);
     const isNewBestPoints = points > previousBest;
@@ -2489,11 +2498,11 @@
       if (Math.random() < Rewards.heartDropChance(enemy)) hearts.spawn(enemy.x, enemy.centerY);
     }
     if (isTraining) return;
-    Forest.Stats.add('monstersDefeated');
+    countStat('monstersDefeated');
     if (enemy.isLevelMonster) levelMonstersDefeated++;
     // A "harm none" quest minds which creatures fall
     if (quests) quests.onEnemyDefeated(enemy);
-    if (enemy.fellWithBoss) return;
+    if (enemy.fellWithBoss || isTestPlay()) return;
     const { species, isNew } = Scrapbook.recordDefeat(enemy, level.name);
     if (isNew) announceNewSpecies(species);
   }
@@ -2519,7 +2528,7 @@
     coinsCollected++;
     levelCoins++;
     levelCoinsPicked++;
-    if (!isTraining) Forest.Stats.add('coinsCollected');
+    if (!isTraining) countStat('coinsCollected');
     Sfx.coin();
   }
 
@@ -2585,7 +2594,7 @@
       showTrainingResult(false);
       return;
     }
-    Forest.Stats.add('gameOvers');
+    countStat('gameOvers');
     // Beaten by the boss: he picks. Either try the fight again, with its starting points less the
     // penalty, or play the whole level again with the points he had when he first entered it.
     // Past the checkpoint, he picks too: back to it with the points he had there, or the whole level again.
@@ -2603,7 +2612,7 @@
     // Shown (and kept as a high score) is what the better of the choices leaves him
     const keptPoints = inBossFight ? Math.max(bossRetryPoints, levelRetryPoints) : levelRetryPoints;
     const previousBestPoints = loadBest(BEST_POINTS_STORAGE_KEY);
-    const isNewBestPoints = keptPoints > previousBestPoints;
+    const isNewBestPoints = !isTestPlay() && keptPoints > previousBestPoints;
     if (isNewBestPoints) saveBest(BEST_POINTS_STORAGE_KEY, keptPoints);
 
     const run = {
@@ -2862,7 +2871,7 @@
       stage.render();
       return;
     }
-    if (hasStarted) Forest.Stats.add('playSeconds', realDeltaSeconds);
+    if (hasStarted) countStat('playSeconds', realDeltaSeconds);
     // Gameplay freezes during hit-stop, but the camera keeps shaking
     const gameDeltaSeconds = hitStop.consume(realDeltaSeconds);
 

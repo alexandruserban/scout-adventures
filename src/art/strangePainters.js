@@ -563,10 +563,10 @@
     return layer.canvas;
   }
 
-  /** Kettle colours from shadow to light: matte red enamel, brushed steel, black grip. */
+  /** Kettle colours from shadow to light: matte red enamel, brushed steel, black knob. */
   const KETTLE_ENAMEL = ['#4a1214', '#5e1618', '#741c1c', '#8a2422', '#9c2c28', '#aa362e', '#b44036'];
   const KETTLE_STEEL = ['#343a42', '#4a515b', '#626a75', '#7a838e', '#929ba5', '#a6aeb7'];
-  const KETTLE_GRIP = ['#0e0e12', '#16161c', '#202026', '#2c2c34'];
+  const KETTLE_KNOB = ['#0e0e12', '#16161c', '#202026', '#2c2c34'];
 
   /** A stovetop whistling kettle, `cx` the middle of its body, standing on the row `floor`. */
   function paintKettle(plot, cx, floor) {
@@ -624,15 +624,6 @@
     tube(KETTLE_ENAMEL, spout, t => 12 - 7 * t);
     tube(KETTLE_STEEL, t => spout(0.9 + t * 0.1), () => 6.5);
 
-    // The handle: two steel brackets off the shoulders and a black grip arched over the lid
-    const arch = (from, to) => (t) => {
-      const angle = Math.PI * (1 + from + (to - from) * t);
-      return [cx + Math.cos(angle) * 46, shoulder + 12 + Math.sin(angle) * 64];
-    };
-    tube(KETTLE_STEEL, arch(0, 0.24), () => 2.5);
-    tube(KETTLE_STEEL, arch(0.76, 1), () => 2.5);
-    tube(KETTLE_GRIP, arch(0.2, 0.8), t => 4.5 + Math.sin(t * Math.PI) * 1.5);
-
     // The body: a flat bottom, a wide belly low down, curving in to the lid
     const belly = t => (t < 0.68
       ? 27 + 35 * Math.sin((t / 0.68) * Math.PI / 2) ** 0.85
@@ -645,7 +636,7 @@
     turned(KETTLE_ENAMEL, shoulder - 9, shoulder - 1, t => 26 * Math.sqrt(1 - (1 - t) ** 2 * 0.9), () => 0.08);
     turned(KETTLE_STEEL, shoulder - 1, shoulder + 2, () => 29);
     turned(KETTLE_STEEL, shoulder - 13, shoulder - 9, () => 3);
-    turned(KETTLE_GRIP, shoulder - 22, shoulder - 13, t => 3 + 5 * Math.sin(Math.PI * (0.2 + t * 0.7)));
+    turned(KETTLE_KNOB, shoulder - 22, shoulder - 13, t => 3 + 5 * Math.sin(Math.PI * (0.2 + t * 0.7)));
   }
 
   /** A chrome toaster and a kettle as big as buildings. */

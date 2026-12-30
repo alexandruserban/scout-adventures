@@ -3208,6 +3208,7 @@
   Forest.LoadingScreen.finishBoot(() => {
     showTitleScreen();
     startFromAddress();
+    Forest.AudioControls.startMusic();
   });
   requestAnimationFrame(runFrame);
 })(window.Forest);

@@ -51,8 +51,9 @@
     if (volumeOf(kind) > 0) unmutedLevel[kind] = volumeOf(kind);
   });
 
-  // Browsers only allow audio after the player's first tap or key press, so the music starts then
-  // (at its volume: at 0 it plays silently, ready for the slider to bring it up)
+  // The music starts with the title screen (see startMusic). The phone app allows that; a browser only
+  // lets it sound after the player's first tap or key press, so that wakes it (or starts it).
+  // (At volume 0 it plays silently, ready for the slider to bring it up)
   const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'];
   function startMusicOnFirstInput() {
     UNLOCK_EVENTS.forEach(type => window.removeEventListener(type, startMusicOnFirstInput, true));
@@ -62,6 +63,10 @@
   UNLOCK_EVENTS.forEach(type => window.addEventListener(type, startMusicOnFirstInput, true));
 
   Forest.AudioControls = {
+    /** Play the music from now on (the game has loaded), or as soon as the browser allows it. */
+    startMusic() {
+      if (!Music.isPlaying) Music.start();
+    },
     setVolume,
     volumeOf,
     toggleMusic: () => toggle('music'),

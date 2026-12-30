@@ -50,6 +50,8 @@
         this.output = this.context.createGain();
         this.output.gain.value = this.volume;
         this.output.connect(this.context.destination);
+        // (A new context may start by itself)
+        if (this.backgrounded) this.context.suspend();
       }
       // Never wake up behind the player's back while the app is in the background
       if (this.context.state === 'suspended' && !this.backgrounded) {

@@ -188,7 +188,7 @@
   window.addEventListener('keyup', () => {
     if (isOpen()) refresh();
   });
-  // The music starts on the first tap anywhere (see AudioControls), so refresh after it
+  // A tap may have changed a setting, so the labels follow
   window.addEventListener('pointerup', () => {
     if (isOpen()) setTimeout(refresh, 0);
   });

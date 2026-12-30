@@ -1205,45 +1205,30 @@ body.screen-noir .film-overlay {
   align-items: center;
   overflow: hidden;
   padding: 16px;
-  background: linear-gradient(180deg, #0b1a2e 0%, #173b4a 45%, #2d6a4f 78%, #1b4332 100%);
+  background: #000000;
   z-index: 35;
 }
 
-/* Twinkling pixel stars */
+/* A few small colourful stars, far apart */
 .menu-stars {
   position: absolute;
-  inset: 0 0 40% 0;
+  inset: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(2px 2px at 12% 18%, #ffffff 50%, transparent 51%),
-    radial-gradient(2px 2px at 28% 42%, #fde68a 50%, transparent 51%),
-    radial-gradient(2px 2px at 47% 12%, #ffffff 50%, transparent 51%),
-    radial-gradient(2px 2px at 66% 30%, #bae6fd 50%, transparent 51%),
-    radial-gradient(2px 2px at 83% 16%, #ffffff 50%, transparent 51%),
-    radial-gradient(2px 2px at 92% 48%, #fde68a 50%, transparent 51%),
-    radial-gradient(2px 2px at 6% 60%, #bae6fd 50%, transparent 51%),
-    radial-gradient(2px 2px at 38% 70%, #ffffff 50%, transparent 51%),
-    radial-gradient(2px 2px at 74% 64%, #ffffff 50%, transparent 51%);
+    radial-gradient(2px 2px at 9% 21%, #7dd3fc 50%, transparent 51%),
+    radial-gradient(2px 2px at 23% 8%, #fde047 50%, transparent 51%),
+    radial-gradient(2px 2px at 5% 74%, #f472b6 50%, transparent 51%),
+    radial-gradient(2px 2px at 19% 91%, #86efac 50%, transparent 51%),
+    radial-gradient(2px 2px at 71% 5%, #c084fc 50%, transparent 51%),
+    radial-gradient(2px 2px at 91% 33%, #fb923c 50%, transparent 51%),
+    radial-gradient(2px 2px at 83% 62%, #67e8f9 50%, transparent 51%),
+    radial-gradient(2px 2px at 95% 88%, #f87171 50%, transparent 51%);
   animation: menu-twinkle 2.4s steps(2) infinite;
 }
 
 @keyframes menu-twinkle {
   0% { opacity: 1; }
   100% { opacity: 0.55; }
-}
-
-/* Rolling hills of forest along the bottom */
-.menu-hills {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: 0;
-  height: 34%;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 30% 60% at 15% 100%, #1b4332 98%, transparent 100%),
-    radial-gradient(ellipse 35% 75% at 55% 100%, #14352a 98%, transparent 100%),
-    radial-gradient(ellipse 30% 65% at 90% 100%, #1b4332 98%, transparent 100%);
 }
 
 .menu-card {

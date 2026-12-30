@@ -1,9 +1,10 @@
 /**
- * The "Scrapbook" modal: a page for every species, filled in once the boy has beaten one.
+ * The "Scrapbook" modal: a page for every species the boy has beaten.
  * The game is paused while it's open.
  *
  * Once the adventure has been finished (Training.isUnlocked), every discovered page can also be
- * ticked for training, with how many to fight and at which difficulty; the bar at the top starts a training session with everything ticked.
+ * ticked for training, with how many to fight and at which difficulty; the bar at the top starts a
+ * training session with everything ticked.
  */
 (function (Forest) {
   const { asciiToCanvas } = Forest.PixelCanvas;
@@ -44,16 +45,16 @@
 
   function render() {
     const found = Scrapbook.discoveredCount;
-    const total = Scrapbook.totalSpecies;
-    summary.innerHTML = `
-      <div>SPECIES COLLECTED: <b>${found} / ${total}</b></div>
-      <div class="scrapbook-progress"><div style="width:${(found / total) * 100}%"></div></div>`;
+    // (Never how many there are, or are left: no total, and no pages for the ones not met yet)
+    summary.innerHTML = found
+      ? `SPECIES COLLECTED: <b>${found}</b>`
+      : 'No creatures yet. Beat one to add it here!';
     renderTrainingBar();
 
     content.innerHTML = '';
     MonsterSpecies.ALL.forEach(species => {
       const entry = Scrapbook.entryFor(species.id);
-      content.appendChild(entry ? createPage(species, entry) : createBlankPage());
+      if (entry) content.appendChild(createPage(species, entry));
     });
   }
 
@@ -203,14 +204,6 @@
       onClick();
     });
     return button;
-  }
-
-  function createBlankPage() {
-    const page = createElement('div', 'scrap-card undiscovered');
-    page.appendChild(createElement('div', 'scrap-portrait', '?'));
-    page.appendChild(createElement('div', 'scrap-latin', '???'));
-    page.appendChild(createElement('div', 'scrap-common', 'Not yet beaten'));
-    return page;
   }
 
   function paintPortrait(species, entry) {

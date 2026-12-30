@@ -45,11 +45,6 @@
   }
 
   Forest.Scrapbook = {
-    /** Total number of species there are to find. */
-    get totalSpecies() {
-      return MonsterSpecies.ALL.length;
-    },
-
     get discoveredCount() {
       return Object.keys(entries).length;
     },

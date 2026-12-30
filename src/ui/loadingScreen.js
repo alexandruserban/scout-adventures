@@ -44,7 +44,6 @@
     'Ice is slippery: start braking early!',
     'Gravity is weak on the moon. Float across the gaps!',
     'Sandstorm gusts push you around. Time your jumps!',
-    'Train against the creatures in your scrapbook: pick them there.',
     'Press Esc to pause the game.',
     'Cracked stones crumble soon after you land on them. Keep moving!',
     'Spikes rattle in the ground just before they pop up.',

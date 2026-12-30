@@ -23,7 +23,7 @@
    */
   const KINDS = {
     gusts: { label: 'Gusts of wind', settings: { strength: [1, 0.1, 'how hard they push'], interval: [5, 0.5, 'seconds between gusts'] } },
-    headwind: { label: 'Headwind + grit storm', settings: { strength: [1, 0.1, 'how hard it pushes back'] } },
+    headwind: { label: 'Headwind + grit storm', settings: { strength: [1, 0.1, 'how hard it pushes back'], bothWays: [0, 1, '1: turns round after every blast (0: always against him)'] } },
     darkness: { label: 'Darkness (lamps light it up; in the dungeon, braziers)', settings: { radius: [3.2, 0.1, 'light around Scott'] } },
     heat: { label: 'Heat (stand in the shade of ledges)', settings: { seconds: [14, 1, 'seconds in the sun until he slows'] } },
     sinkingSand: { label: 'Sinking sand (keep moving)', settings: { seconds: [2.5, 0.1, 'seconds standing still until he sinks'] } },
@@ -532,14 +532,22 @@
     update_headwind(entry, deltaSeconds, player, { inArena, active }) {
       const physics = this.c.world.levelPhysics;
       const blowing = !inArena && active;
-      const cycle = this.time % (HEADWIND_BLAST_SECONDS + HEADWIND_LULL_SECONDS);
+      const period = HEADWIND_BLAST_SECONDS + HEADWIND_LULL_SECONDS;
+      const cycle = this.time % period;
+      // Against him (to the left), or with `bothWays` every other blast to the right
+      const direction = entry.bothWays && Math.floor(this.time / period) % 2 ? 1 : -1;
       const blast = cycle < HEADWIND_BLAST_SECONDS ? Math.sin((cycle / HEADWIND_BLAST_SECONDS) * Math.PI) : 0;
       const force = blowing ? (0.15 + 0.85 * Math.min(1, blast * 1.4)) * entry.strength : 0;
-      physics.windSpeed = -2 * force;
-      // Walking into it is slow going; walking with it is quick
+      physics.windSpeed = direction * 2 * force;
+      // Walking into it is slow going; walking with one that blows both ways is quick
       // (only while he walks into it: standing still he stays put, so it never looks like a stuck button)
-      if (blowing && player.velocityX > 0.2) player.shoveBy(-1.1 * force * deltaSeconds);
-      if (this.state.grit) this.state.grit.style.opacity = String(Math.min(0.85, 0.6 * force));
+      if (blowing && Math.abs(player.velocityX) > 0.2 && (entry.bothWays || player.velocityX > 0)) {
+        player.shoveBy(direction * 1.1 * force * deltaSeconds);
+      }
+      if (this.state.grit) {
+        this.state.grit.style.opacity = String(Math.min(0.85, 0.6 * force));
+        this.state.grit.style.animationDirection = direction > 0 ? 'reverse' : 'normal';
+      }
     }
 
     update_darkness(entry, deltaSeconds, player, { inArena }) {

@@ -95,7 +95,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 | 9 | THE CIRCUIT CRYSTAL CAVES | THE SHARDBACK COLOSSUS | GEMKIN | four arms, third eye | collect the queen's 8 kisses | crystal spikes, slippery crystal floors |
 | 10 | TECHNO-ATLANTIS | THE ABYSSAL JET SQUID | TIDEFOLK | fish people | catch 10 garbage pieces | underwater, air bubbles |
 | 11 | NEON SPELL CITY | THE NEON WYRM | GLOWRUNNERS | cyborgs | kill no natives' creatures | hallucinations |
-| 12 | THE CLOCKWORK SKY CITADEL | THE CLOCKWORK MOUSE KING | COGWRIGHTS | mechanical arms | stop the wind machine | headwind blasts, metal grit storm |
+| 12 | THE CLOCKWORK SKY CITADEL | THE CLOCKWORK MOUSE KING | COGWRIGHTS | mechanical arms | stop the wind machine | wind blasts in both directions, metal grit storm |
 | 13 | THE MECH DRAGON KEEP | THE DRAKELING WARLORD | IRONWARDENS | four-armed robots | gather 10 robot parts | thieving robot birds |
 | 14 | THE QUANTUM RIFT | THE VOID KNIGHT | VOIDWALKERS | third eye, tentacle legs | free trapped natives | glitching platforms, time skips |
 | 15 | THE STARWIZARD STATION | THE COSMIC ARCHMAGE | ORBITERS | big-headed aliens | gather 10 videos | air timer, camera spotlights |
@@ -611,7 +611,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 | Boss | Natives | Quest | Impediment |
 |---|---|---|---|
-| THE CLOCKWORK MOUSE KING | COGWRIGHTS (humans with mechanical arms) | stop the wind machine | headwind blasts, metal grit storm |
+| THE CLOCKWORK MOUSE KING | COGWRIGHTS (humans with mechanical arms) | stop the wind machine | wind blasts in both directions, metal grit storm |
 
 **Start text**
 > Hang on—did the portal glitch and throw me back to the desert? Roaring gales? Sharp grit stinging my cheeks? Whoever's running these domes must be recycling themes. Wait... no. That isn't sand bouncing off my forehead. It's tiny, razor-sharp shavings of brass and iron. Somehow, that's *much* worse.
@@ -633,8 +633,8 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Wind machine switched off:**
   > **Scott** *(wiping his goggles)*: Silence! Sweet, non-metallic silence!
 
-**Impediment: headwind and metal grit storm**
-- The headwind comes in **blasts** (about 4–5 seconds of hard wind, then a few seconds of just a breeze), slowing Scott when he walks against it.
+**Impediment: wind in both directions and metal grit storm**
+- The wind comes in **blasts** (about 4–5 seconds of hard wind, then a few seconds of just a breeze) and **turns round after every blast**: first against Scott, then with him, and so on. It slows him when he walks against it, hurries him along when he walks with it, and carries him in the air.
 - **Blowing metal grit** hides parts of the screen.
 
 **End text**

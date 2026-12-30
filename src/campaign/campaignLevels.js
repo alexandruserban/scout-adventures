@@ -4358,7 +4358,7 @@
         "storyEnd": ["My eyelids feel sandblasted, my boots clank when I walk, and I'm pretty sure I just dueled a giant clockwork mouse wearing a crown of sprockets. Time to leave before I rust."],
         "speech": {"arrival":["Scott: Ow! Ow! Metal filings in the pants should be illegal!"],"questDone":["Scott (wiping his goggles): Silence! Sweet, non-metallic silence!"]},
         "impediments": [
-          {"kind":"headwind","untilQuest":true}
+          {"kind":"headwind","bothWays":1,"untilQuest":true}
         ],
         "quest": {"kind":"hit","item":"fan","count":1,"title":"Stop the wind"},
         "questItems": [

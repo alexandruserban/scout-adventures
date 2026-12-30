@@ -4,14 +4,17 @@
  * shared through the phone's share sheet in the app or downloaded in a browser.
  */
 (function (Forest) {
-  const { PlayLog } = Forest;
+  const { PlayLog, Difficulty } = Forest;
 
-  /** A level's struggle: a point for every heart lost, and this many more for every defeat. */
-  const DEFEAT_POINTS = 5;
+  /**
+   * A level's struggle: a point each time he lost his full health's worth of hearts (as many as the
+   * difficulty starts with), and one for every defeat. Tuned to a playtest: the Whispering Forest with
+   * 17 hearts lost and one defeat (3.8 points on normal) felt easy.
+   */
   const GRADES = [
     { id: 'EASY', from: 0, color: '#22c55e', mark: '✓' },
-    { id: 'MEDIUM', from: 6, color: '#e07b1a', mark: '!' },
-    { id: 'HARD', from: 18, color: '#d32f45', mark: '!!' }
+    { id: 'MEDIUM', from: 5, color: '#e07b1a', mark: '!' },
+    { id: 'HARD', from: 10, color: '#d32f45', mark: '!!' }
   ];
   /** Seconds spent in one section of a level (walking straight through takes under one). */
   const PACES = [
@@ -49,10 +52,12 @@
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
   }
 
+  const startHeartsOf = adventure => (Difficulty.LEVELS[adventure.difficulty] || Difficulty.LEVELS.NORMAL).startHearts;
+
   /** A logged level with what the report works out from it. */
-  function describe(record) {
+  function describe(record, startHearts) {
     const hearts = sum(Object.values(record.heartsLost));
-    const struggle = hearts + DEFEAT_POINTS * record.defeats.length;
+    const struggle = Math.round((hearts / startHearts + record.defeats.length) * 10) / 10;
     const questState = !record.quest ? 'none' : record.isQuestDone ? 'done' : record.isCleared ? 'missed' : 'open';
     const progress = record.questProgress ? ` (${record.questProgress})` : '';
     return {
@@ -69,7 +74,7 @@
     };
   }
 
-  const levelsOf = adventure => Object.values(adventure.levels).sort((a, b) => a.number - b.number).map(describe);
+  const levelsOf = adventure => Object.values(adventure.levels).sort((a, b) => a.number - b.number).map(record => describe(record, startHeartsOf(adventure)));
 
   const defeatSpots = level => level.defeats.map(({ at, cause }) => `${at === 'boss' ? 'boss fight' : `${at}% of the way`} (${cause})`).join(', ');
 
@@ -134,10 +139,10 @@
       value: level => level.struggle,
       color: level => level.grade.color,
       cap: level => level.grade.mark,
-      ...axis(Math.max(24, ...levels.map(level => level.struggle)), [6, 10, 20, 50, 100]),
+      ...axis(Math.max(12, ...levels.map(level => level.struggle)), [5, 10, 20, 50, 100]),
       limits: GRADES.slice(1).map(grade => ({ at: grade.from, name: `${grade.id} ${grade.from}+` })),
       showQuests: true,
-      tip: level => `Level ${level.number}, ${level.name}: ${level.grade.id}, ${plural(level.struggle, 'struggle point')} (${plural(level.defeats.length, 'defeat')}, ${plural(level.hearts, 'heart')} lost). Quest: ${level.questText}`
+      tip: level => `Level ${level.number}, ${level.name}: ${level.grade.id}, struggle ${level.struggle} (${plural(level.defeats.length, 'defeat')}, ${plural(level.hearts, 'heart')} lost). Quest: ${level.questText}`
     }, selected);
   }
 
@@ -243,7 +248,7 @@
     const levels = levelsOf(adventures[adventureIndex]);
     // The hardest level is opened first
     const selected = levels.find(level => level.number === selectedNumber) || levels.reduce((hardest, level) => (level.struggle > hardest.struggle ? level : hardest));
-    content.innerHTML = `<div class="report-line">Struggle points: 1 for every heart lost, ${DEFEAT_POINTS} for every defeat. Tap a level for more.</div>`
+    content.innerHTML = `<div class="report-line">Struggle: 1 for every ${startHeartsOf(adventures[adventureIndex])} hearts lost, 1 for every defeat. Tap a level for more.</div>`
       + legend() + struggleChart(levels, selected.number) + detail(selected);
   }
 
@@ -292,7 +297,7 @@
     ];
     return `<section><h2>Adventure of ${escape(adventureName(adventure))}</h2>`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
-      + `<h3>How hard each level was</h3><p>Struggle points: 1 for every heart lost and ${DEFEAT_POINTS} for every defeat. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard.</p>`
+      + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(adventure)} hearts lost (his full health at the start) and 1 for every defeat. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard.</p>`
       + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;
   }
 

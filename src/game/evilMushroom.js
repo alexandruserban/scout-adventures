@@ -95,6 +95,8 @@
           ? world.terrain.standingSurfaceAt(spawn.x, spawn.standOnY, false)
           : world.terrain.landingSurfaceAt(spawn.x, Infinity, spawn.allowLedges !== false)) || world.terrain.nearestGround(spawn.x)
         : { left: -Infinity, right: Infinity, top: GROUND_Y };
+      /** The ground or ledge it patrols (a moving one carries it along, see rideSurface). */
+      this.surface = surface;
       /** Height of the ground or ledge it patrols. */
       this.floorY = surface.top;
       this.minX = surface.left + EDGE_MARGIN;
@@ -191,6 +193,7 @@
     update(deltaSeconds, player) {
       if (this.isGone) return;
 
+      this.rideSurface();
       this.applyPhysics(deltaSeconds);
 
       switch (this.state) {
@@ -202,6 +205,20 @@
       }
 
       if (!this.isGone) this.syncMesh();
+    }
+
+    /** Carried along by the moving ledge it's on, its patrol going along too (as SkyCreature.rideSurface). */
+    rideSurface() {
+      const { surface } = this;
+      if (!surface.move) return;
+      const isStanding = Math.abs(this.y - this.floorY) < 0.08;
+      const deltaX = surface.deltaX || 0;
+      this.x += deltaX;
+      this.spawnX += deltaX;
+      this.minX = surface.left + EDGE_MARGIN;
+      this.maxX = Math.max(this.minX, surface.right - EDGE_MARGIN);
+      this.floorY = surface.top;
+      if (isStanding) this.y = this.floorY;
     }
 
     applyPhysics(deltaSeconds) {

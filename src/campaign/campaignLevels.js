@@ -5363,7 +5363,7 @@
         "cutsceneLeadsIn": true,
         "speech": {"arrival":["Scott (waving stiffly at a blinking ceiling camera): Hi, Mom? Please don't air the blooper reel."]},
         "impediments": [
-          {"kind":"airTimer","seconds":300,"heartEvery":60},
+          {"kind":"airTimer","seconds":220,"heartEvery":60},
           {"kind":"spotlights"}
         ],
         "quest": {"kind":"collect","item":"video","count":10,"title":"Delete the footage"},

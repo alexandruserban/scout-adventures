@@ -255,7 +255,7 @@
         'The Archmage records everything on this station! Even the bathroom hallways!',
         'Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! In slow motion, with commentary!',
         'Duck out of the spotlights, or hide under a ledge! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!',
-        'Oh, and station oxygen runs out in five minutes. Good luck!'
+        'Oh, and station oxygen runs out in under four minutes. Good luck!'
       ]
     },
     mothership: {

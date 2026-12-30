@@ -745,7 +745,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "The Archmage records *everything* on this station! Even the bathroom hallways!"
 - "Last week he played the time I tripped over my robe and pooped my space-pants on the main jumbotron! *In slow motion, with commentary!*"
 - "Duck out of the spotlights! If a camera catches you, it prints a holographic clone of you whose only hobby is punching your teeth!"
-- "Oh, and station oxygen runs out in five minutes. Good luck!"
+- "Oh, and station oxygen runs out in under four minutes. Good luck!"
 - "I see you don't have a helmet. Well, you have about *X* seconds of air left. Good luck." (*X* is the air he really has left at that moment; written `{air}` in the editor)
 
 **Quest: Delete the footage**
@@ -755,7 +755,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Impediment 1: air timer**
 - Scott's air runs out over time. If he doesn't reach the boss in time, he **loses one heart per minute**.
-- **Air supply: 5 minutes** (starting value, settable in the editor). After it runs out, Scott loses one heart per minute. Adjust it after a playtest shows how long the level takes.
+- **Air supply: 220 seconds** (starting value, settable in the editor). After it runs out, Scott loses one heart per minute. Adjust it after a playtest shows how long the level takes.
 
 **Impediment 2: camera spotlights**
 - If a camera's spotlight catches Scott, it **"replays" him**: a **clone of Scott** drops in and attacks.

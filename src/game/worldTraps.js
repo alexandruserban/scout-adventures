@@ -162,7 +162,7 @@
 
     hurt(player, fromX = this.x) {
       if (this.isLiftedClear(player)) return;
-      player.takeDamage(1, fromX);
+      player.takeDamage(1, fromX, this.name);
     }
 
     /** Play a sound if the boy is near enough to hear it. */
@@ -1331,7 +1331,11 @@
       this.traps = spots.map(spot => {
         const spotKind = spot.kind || kind;
         const TrapClass = TRAP_CLASSES[spotKind];
-        return TrapClass ? new TrapClass(context, { ...spot, top: spot.height }, spotKind) : null;
+        if (!TrapClass) return null;
+        const trap = new TrapClass(context, { ...spot, top: spot.height }, spotKind);
+        // e.g. 'laserGate' -> 'Laser gate' (for the level report)
+        trap.name = spotKind.charAt(0).toUpperCase() + spotKind.slice(1).replace(/[A-Z]/g, letter => ` ${letter.toLowerCase()}`);
+        return trap;
       });
       // Traps standing on a moving ledge ride along on it
       const platforms = (context.terrain && context.terrain.platforms) || [];

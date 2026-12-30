@@ -348,6 +348,10 @@
     onHealthChanged: hp => {
       refreshHealth();
     },
+    onHurt: (hearts, cause) => {
+      lastHurtBy = nameOfCause(cause);
+      Forest.PlayLog.hurt(hearts, lastHurtBy);
+    },
     onDefeated: showGameOver,
     onSlamLanded: hitEnemiesInArea,
     onEntangled: () => floatingText.spawn('STUCK!', player.x, player.y + player.height + 0.4, '#f4f0ff'),
@@ -524,6 +528,43 @@
   /** Add to a lifetime stat, unless a level is only being tried out. */
   function countStat(key, amount = 1) {
     if (!isTestPlay()) Forest.Stats.add(key, amount);
+  }
+
+  // --- The level report (see Forest.PlayLog) ---
+  /** What cost him his last heart, in words. */
+  let lastHurtBy = '';
+
+  /** What hurt him (see Player.takeDamage), in words for the level report. */
+  function nameOfCause(cause) {
+    if (!cause) return 'Something else';
+    if (typeof cause === 'string') return cause;
+    if (cause.isBoss) return 'The boss';
+    if (cause instanceof Forest.ScottClone) return "Scott's clone";
+    if (cause.genome) return 'Mutants';
+    const species = Rewards.speciesOf(cause);
+    return species ? species.common : 'Monsters';
+  }
+
+  /** How far the quest got, e.g. "7/10" ('' when there's nothing to count). */
+  function questProgress() {
+    return quests && quests.hasQuest && quests.quest.kind !== 'pacifist' ? `${Math.min(quests.got, quests.need)}/${quests.need}` : '';
+  }
+
+  /** A level of the adventure starts (again): it goes in the level report. Test levels, training and dry runs don't. */
+  function logLevelStart() {
+    if (isTraining || isTestPlay() || revisit) {
+      Forest.PlayLog.stop();
+      return;
+    }
+    Forest.PlayLog.startLevel({
+      number: levelIndex + 1,
+      name: level.name,
+      icon: level.icon,
+      difficulty: Difficulty.current.id,
+      quest: quests && quests.hasQuest ? quests.describe() : '',
+      coins: level.coins.length,
+      monsters: level.enemies.length
+    });
   }
 
   /** Every enemy enters play through here, so the scrapbook hears about it. */
@@ -925,6 +966,7 @@
           ? Levels.fromLayout(worldTheme, campaignLevels[index], index, campaignLevels.slice(0, index + 1).map(entry => entry.world))
           : Levels.generate(worldTheme, { position: index, seed }));
         buildLevel(levelData, { hp, maxHp });
+        logLevelStart();
         if (isRevisit) {
           // (Nothing saved: the adventure stays saved at the map)
           setUpRevisit();
@@ -1123,6 +1165,7 @@
     coinsOffered = 0;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
     countStat('adventuresStarted');
+    Forest.PlayLog.startAdventure(Difficulty.current.id);
     const { startHearts } = Difficulty.current;
     startLevel(0, startHearts, startHearts, { note });
   }
@@ -1845,6 +1888,12 @@
     // The level's quest, done by now: extra points
     pendingQuestBonus = !revisit && quests && quests.isComplete
       ? Math.round(QUEST_BONUS_POINTS * level.number * Difficulty.current.pointsMultiplier) : 0;
+    Forest.PlayLog.clear({
+      isQuestDone: Boolean(quests && quests.isComplete),
+      questProgress: questProgress(),
+      coins: levelCoinsPicked,
+      monsters: levelMonstersDefeated
+    });
     player.raiseMaxHp(1, Difficulty.current.maxHearts);
     const isLast = levelIndex === runOrder.length - 1;
     hud.showBanner({
@@ -2603,6 +2652,12 @@
     // Before it, everything earned in this level is lost: the retry starts from the points it began with.
     // Going down together with the boss (or to its leftovers before the portal opens) is still losing the fight
     const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
+    Forest.PlayLog.defeat({
+      percent: Math.round(Forest.MathUtils.clamp(player.x / level.arena.start, 0, 1) * 100),
+      inBossFight,
+      cause: lastHurtBy,
+      questProgress: questProgress()
+    });
     const bossRetryPoints = inBossFight ? Math.round(bossFightStart.points * (1 - BOSS_RETRY_PENALTY)) : 0;
     const atCheckpoint = !inBossFight && !revisit && Boolean(checkpointSave);
     const levelRetryPoints = atCheckpoint ? checkpointSave.points : levelStart.points;
@@ -2641,6 +2696,7 @@
   function retryBossAfterDefeat() {
     points = Math.round(bossFightStart.points * (1 - BOSS_RETRY_PENALTY));
     bossFightStart.points = points;
+    Forest.PlayLog.retryBoss();
     retryBossFight();
   }
 
@@ -2742,7 +2798,7 @@
       }
       if (!boySafe && enemy.canHurtPlayer && enemy.isTouching(player)) {
         const hpBefore = player.hp;
-        player.takeDamage(enemy.damage || 1, enemy.x);
+        player.takeDamage(enemy.damage || 1, enemy.x, enemy);
         // Bumping into it hurts both of them: when the boy loses a heart, the monster loses one hit too
         // (only then, so touching it while he blinks after a hit doesn't wear it down every frame).
         // Not a boss, though: bumping into a boss only hurts the boy.
@@ -2804,6 +2860,7 @@
   }
 
   function startTrainingSession(note = '') {
+    Forest.PlayLog.stop();
     revisit = null;
     const session = Training.buildSession();
     // Nothing left to train against (e.g. every pick was unticked): back to the adventure
@@ -2874,6 +2931,7 @@
       return;
     }
     if (hasStarted) countStat('playSeconds', realDeltaSeconds);
+    if (!player.isDefeated) Forest.PlayLog.tick(realDeltaSeconds, arenaState !== ArenaState.CLOSED);
     // Gameplay freezes during hit-stop, but the camera keeps shaking
     const gameDeltaSeconds = hitStop.consume(realDeltaSeconds);
 

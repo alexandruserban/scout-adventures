@@ -197,7 +197,7 @@
     }
 
     hurtPlayer(fromX) {
-      this.player.takeDamage(1, fromX);
+      this.player.takeDamage(1, fromX, "The boss's powers");
     }
 
     /** Push the boy along by `distance`, never past the arena walls. */

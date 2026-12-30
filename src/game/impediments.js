@@ -713,7 +713,7 @@
       if (s.sinkSeconds >= entry.seconds) {
         s.sinkSeconds = 0;
         s.sinkWarned = false;
-        player.takeDamage(1, player.x - player.facing);
+        player.takeDamage(1, player.x - player.facing, 'Sinking sand');
         this.c.particles.burst(player.x, player.y, 18, '#e3c16f', 1.4, 0.6);
       }
     }
@@ -874,14 +874,14 @@
         if (s.air === 0) {
           s.heartTimer = heartEvery;
           this.c.say('OUT OF AIR!', player.x, player.y + 2.2, '#9ad0ff');
-          player.takeDamage(1, player.x - player.facing);
+          player.takeDamage(1, player.x - player.facing, 'No air');
         }
         return;
       }
       s.heartTimer = (s.heartTimer ?? heartEvery) - deltaSeconds;
       if (s.heartTimer <= 0) {
         s.heartTimer = heartEvery;
-        player.takeDamage(1, player.x - player.facing);
+        player.takeDamage(1, player.x - player.facing, 'No air');
       }
     }
 
@@ -1290,7 +1290,7 @@
         const { halfLength } = spatula;
         if (!spatula.hit && active && Math.abs(player.x - spatula.x) < halfLength && player.y < spatula.floor + SPATULA_HIT_HEIGHT) {
           spatula.hit = true;
-          player.takeDamage(1, spatula.x + halfLength);
+          player.takeDamage(1, spatula.x + halfLength, 'Giant spatula');
         }
         if (spatula.x < camera.position.x + camera.left - 6) {
           this.dropMesh(spatula.mesh);

@@ -164,6 +164,7 @@
      * @param {Forest.CameraController} world.cameraController
      * @param {object} events
      * @param {(hp:number) => void} events.onHealthChanged
+     * @param {(hearts:number, cause:*) => void} [events.onHurt] hearts lost, and to what (see takeDamage)
      * @param {() => void} events.onDefeated
      * @param {(hitArea:{centerX, centerY, halfWidth, halfHeight}) => void} events.onSlamLanded
      */
@@ -390,10 +391,12 @@
     /**
      * Lose health and get knocked away from the attacker.
      * Ignored while invulnerable (just hit) or already defeated.
+     * @param {object|string} [cause] the creature that did it, or a name for what did (for the level report)
      */
-    takeDamage(amount, attackerX) {
+    takeDamage(amount, attackerX, cause) {
       if (this.invulnerableSeconds > 0 || this.isDefeated) return;
 
+      if (this.events.onHurt) this.events.onHurt(Math.min(amount, this.hp), cause);
       this.hp = Math.max(0, this.hp - amount);
       Sfx.playerHurt();
 
@@ -454,6 +457,7 @@
      */
     fallIntoPit() {
       if (this.isDefeated) return;
+      if (this.events.onHurt) this.events.onHurt(1, 'Pits');
       this.hp = Math.max(0, this.hp - 1);
       Sfx.pitFall();
       if (this.hp <= 0) {

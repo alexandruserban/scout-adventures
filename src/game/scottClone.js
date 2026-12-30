@@ -235,7 +235,7 @@
       const playerCenterY = player.y + player.height / 2;
       if (Math.abs(player.x - centerX) < HIT_HALF_WIDTH + player.width * 0.25
         && Math.abs(playerCenterY - centerY) < HIT_HALF_HEIGHT + player.height * 0.25) {
-        player.takeDamage(this.damage, this.x);
+        player.takeDamage(this.damage, this.x, this);
       }
     }
 

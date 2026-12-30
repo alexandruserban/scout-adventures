@@ -41,7 +41,7 @@
 
   /** The scrapbook or the sprite gallery is open on top of the menu. */
   function isCoveredByOverlay() {
-    return ['scrapbook-overlay', 'gallery-overlay', 'stats-overlay'].some(id => document.getElementById(id).style.display === 'flex');
+    return ['scrapbook-overlay', 'gallery-overlay', 'stats-overlay', 'report-overlay'].some(id => document.getElementById(id).style.display === 'flex');
   }
 
   function refresh() {

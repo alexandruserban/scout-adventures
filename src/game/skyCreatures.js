@@ -1397,7 +1397,7 @@
       const player = this.target;
       const playerIsOnGrass = player && Math.abs(player.y - this.floorY) < 0.25;
       if (playerIsOnGrass && Math.abs(player.x - this.x) < radius) {
-        player.takeDamage(this.damage, this.x);
+        player.takeDamage(this.damage, this.x, this);
       }
     }
 
@@ -1489,7 +1489,7 @@
       const player = this.target;
       const playerIsOnGrass = player && Math.abs(player.y - this.floorY) < 0.25;
       if (playerIsOnGrass && Math.abs(player.x - this.x) < GOLEM_LANDING_RADIUS) {
-        player.takeDamage(this.damage, this.x);
+        player.takeDamage(this.damage, this.x, this);
       }
       this.state = CreatureState.WALK;
     }
@@ -1746,7 +1746,7 @@
         }
 
         if (!fireball.harmless && this.isHittingPlayer(fireball, player)) {
-          if (fireball.damage > 0) player.takeDamage(fireball.damage, fireball.x);
+          if (fireball.damage > 0) player.takeDamage(fireball.damage, fireball.x, 'Shots and bombs');
           if (fireball.entangle) player.entangle(fireball.entangle.seconds, fireball.entangle.speedFactor);
           this.burst(fireball);
           this.removeAt(i);

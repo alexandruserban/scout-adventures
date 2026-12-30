@@ -129,7 +129,7 @@
         if (isOut && !trap.wasOut && Math.abs(player.x - trap.centerX) < HEARING_DISTANCE) Sfx.spikesUp();
         trap.wasOut = isOut;
         trap.isRattling = !isJammed && cycle >= WARN && cycle < RISE;
-        if (this.isHurting(trap, player)) player.takeDamage(1, trap.centerX);
+        if (this.isHurting(trap, player)) player.takeDamage(1, trap.centerX, 'Spikes');
       });
       this.sync();
     }

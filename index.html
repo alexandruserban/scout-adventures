@@ -233,9 +233,23 @@
     <div class="gallery-card stats-card">
       <div class="gallery-header">
         <h2 class="gallery-title">📊 STATS</h2>
+        <button id="btn-stats-report" class="pixel-btn report-btn">📈 LEVELS</button>
         <button id="btn-stats-close" class="pixel-btn" style="padding: 6px 12px; font-size: 8px;">[X] CLOSE</button>
       </div>
       <div id="stats-content" class="stats-list"></div>
+    </div>
+  </div>
+
+  <!-- Level report (📈 LEVELS on the stats page): how hard each level was, see src/ui/playReport.js -->
+  <div id="report-overlay">
+    <div class="gallery-card report-card">
+      <div class="gallery-header">
+        <h2 class="gallery-title">📈 LEVELS</h2>
+        <select id="report-adventure" aria-label="Adventure"></select>
+        <button id="btn-report-export" class="pixel-btn report-btn">⬇ EXPORT</button>
+        <button id="btn-report-close" class="pixel-btn report-btn">[X] CLOSE</button>
+      </div>
+      <div id="report-content"></div>
     </div>
   </div>
 
@@ -363,9 +377,11 @@
   <script src="src/game/puzzles.js"></script>
   <script src="src/game/scrapbook.js"></script>
   <script src="src/game/stats.js"></script>
+  <script src="src/game/playLog.js"></script>
   <script src="src/game/training.js"></script>
   <script src="src/ui/scrapbookView.js"></script>
   <script src="src/ui/statsView.js"></script>
+  <script src="src/ui/playReport.js"></script>
 
   <script src="src/campaign/campaignFormat.js"></script>
   <script src="src/campaign/campaignLevels.js"></script>

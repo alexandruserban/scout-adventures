@@ -446,7 +446,7 @@
       this.particles.burst(this.x, this.floorY + 0.15, 12, this.colors.accent, 1.8, 0.4);
       Sfx.golemStep();
       const player = this.target;
-      if (player && Math.abs(player.y - this.floorY) < 0.25 && Math.abs(player.x - this.x) < radius) player.takeDamage(this.damage, this.x);
+      if (player && Math.abs(player.y - this.floorY) < 0.25 && Math.abs(player.x - this.x) < radius) player.takeDamage(this.damage, this.x, this);
     }
 
     finishAttack() {

@@ -19,7 +19,7 @@
   const SLAM_ZOOM = 2; // slam frames are twice as big, so show them smaller
   const TREE_ZOOM = 2;
   const SILHOUETTE_COLOR = '#06100d';
-  const LOCKED_CAPTION = '??? MEET IT TO UNLOCK';
+  const LOCKED_CAPTION = '??? DEFEAT IT TO UNLOCK';
 
   /** The scrapbook count the gallery was last built for: it's rebuilt when new species turn up. */
   let builtForCount = -1;

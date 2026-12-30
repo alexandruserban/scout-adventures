@@ -1660,7 +1660,10 @@ body.screen-noir .film-overlay {
   font-family: inherit;
 }
 
-.report-column { cursor: pointer; }
+.report-column,
+.report-section { cursor: pointer; }
+
+.report-picked { margin: 4px 0 12px; }
 
 .report-legend {
   display: flex;

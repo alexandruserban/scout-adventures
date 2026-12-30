@@ -350,7 +350,7 @@
     },
     onHurt: (hearts, cause) => {
       lastHurtBy = nameOfCause(cause);
-      Forest.PlayLog.hurt(hearts, lastHurtBy);
+      Forest.PlayLog.hurt(hearts, lastHurtBy, arenaState !== ArenaState.CLOSED, player.x);
     },
     onDefeated: showGameOver,
     onSlamLanded: hitEnemiesInArea,
@@ -563,7 +563,10 @@
       difficulty: Difficulty.current.id,
       quest: quests && quests.hasQuest ? quests.describe() : '',
       coins: level.coins.length,
-      monsters: level.enemies.length
+      monsters: level.enemies.length,
+      startX: level.playerStartX,
+      bossX: level.arena.start,
+      checkpointX: checkpoint ? checkpoint.x : null
     });
   }
 
@@ -2653,6 +2656,7 @@
     // Going down together with the boss (or to its leftovers before the portal opens) is still losing the fight
     const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
     Forest.PlayLog.defeat({
+      x: player.x,
       percent: Math.round(Forest.MathUtils.clamp(player.x / level.arena.start, 0, 1) * 100),
       inBossFight,
       cause: lastHurtBy,
@@ -2931,7 +2935,7 @@
       return;
     }
     if (hasStarted) countStat('playSeconds', realDeltaSeconds);
-    if (!player.isDefeated) Forest.PlayLog.tick(realDeltaSeconds, arenaState !== ArenaState.CLOSED);
+    if (!player.isDefeated) Forest.PlayLog.tick(realDeltaSeconds, arenaState !== ArenaState.CLOSED, player.x);
     // Gameplay freezes during hit-stop, but the camera keeps shaking
     const gameDeltaSeconds = hitStop.consume(realDeltaSeconds);
 

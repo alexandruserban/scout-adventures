@@ -13,6 +13,12 @@
     { id: 'MEDIUM', from: 6, color: '#e07b1a', mark: '!' },
     { id: 'HARD', from: 18, color: '#d32f45', mark: '!!' }
   ];
+  /** Seconds spent in one section of a level (walking straight through takes under one). */
+  const PACES = [
+    { id: 'QUICK', from: 0, color: GRADES[0].color },
+    { id: 'SLOW', from: 3, color: GRADES[1].color },
+    { id: 'STUCK', from: 10, color: GRADES[2].color }
+  ];
   const TIME_COLOR = '#5b9bd5';
   const INK = '#e2e8f0';
   const MUTED = '#94a3b8';
@@ -31,6 +37,8 @@
   /** Which adventure (0 = newest) and which level number is shown. */
   let adventureIndex = 0;
   let selectedNumber = null;
+  /** Which part of that level is described under its graph (null: where he was the longest). */
+  let selectedSection = null;
 
   const escape = text => String(text).replace(/[&<>"']/g, letter => `&#${letter.charCodeAt(0)};`);
   const sum = values => values.reduce((total, value) => total + value, 0);
@@ -74,8 +82,8 @@
   // Charts (SVG text, the same in the game and in the exported file)
   // ------------------------------------------
   /** A bar standing on the baseline, its top corners rounded. */
-  function barPath(x, y, width, height) {
-    const r = Math.min(4, height, width / 2);
+  function barPath(x, y, width, height, radius = 4) {
+    const r = Math.min(radius, height, width / 2);
     return `M${x} ${y + height}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + width - r}Q${x + width} ${y} ${x + width} ${y + r}V${y + height}Z`;
   }
 
@@ -133,6 +141,59 @@
     }, selected);
   }
 
+  // ------------------------------------------
+  // One level from its start to the boss: the time spent in every few steps of the way
+  // ------------------------------------------
+  const WAY = { left: 34, right: 92, top: 14, height: 110, slot: 7, bar: 5 };
+
+  const hasSections = level => Boolean(level.sectionSeconds && level.sectionSeconds.some(seconds => seconds > 0));
+  const longestSection = level => level.sectionSeconds.indexOf(Math.max(...level.sectionSeconds));
+  const fallsIn = (level, section) => level.defeats.filter(defeat => defeat.section === section).length;
+
+  function describeSection(level, section) {
+    const from = section * PlayLog.SECTION_STEPS;
+    const parts = [`${level.sectionSeconds[section].toFixed(1)} seconds`];
+    if (level.sectionHearts[section]) parts.push(`${plural(level.sectionHearts[section], 'heart')} lost`);
+    if (fallsIn(level, section)) parts.push(plural(fallsIn(level, section), 'defeat'));
+    return `Steps ${from} to ${from + PlayLog.SECTION_STEPS}: ${parts.join(', ')}`;
+  }
+
+  function wayChart(level, selected = null) {
+    const { sectionSeconds } = level;
+    const base = WAY.top + WAY.height;
+    const right = WAY.left + sectionSeconds.length * WAY.slot;
+    const width = right + WAY.right;
+    const { top, ticks } = axis(Math.max(4, ...sectionSeconds), [1, 2, 5, 10, 15, 30, 60, 120]);
+    const yOf = seconds => base - (seconds / top) * WAY.height;
+    const middle = section => WAY.left + (section + 0.5) * WAY.slot;
+    const text = (x, y, words, anchor = 'middle', ink = MUTED) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${ink}" font-size="8" stroke="${SURFACE}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escape(words)}</text>`;
+    const parts = ticks.map(tick => `<path d="M${WAY.left} ${yOf(tick)}H${right}" stroke="${tick ? '#24362f' : '#4b6358'}"/>${text(WAY.left - 5, yOf(tick) + 3, `${tick}s`, 'end')}`);
+    // (Against a very long wait the two limits would sit on top of each other: then only the upper one)
+    PACES.slice(1).filter(pace => pace.from <= top && (pace.from === 10 || top <= 45)).forEach(pace => {
+      parts.push(`<path d="M${WAY.left} ${yOf(pace.from)}H${right}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 4"/>${text(right + 5, yOf(pace.from) + 3, `${pace.id} ${pace.from}s+`, 'start', INK)}`);
+    });
+    if (level.checkpointSection !== null && level.checkpointSection !== undefined) {
+      const x = middle(level.checkpointSection);
+      parts.push(`<path d="M${x} ${WAY.top - 2}V${base}" stroke="${MUTED}"/>${text(x, WAY.top - 5, 'CHECKPOINT')}`);
+    }
+    sectionSeconds.forEach((seconds, section) => {
+      const x = WAY.left + section * WAY.slot;
+      const height = seconds > 0 ? Math.max(1, base - yOf(seconds)) : 0;
+      const color = PACES.filter(pace => seconds >= pace.from).pop().color;
+      parts.push(`<g class="report-section" data-section="${section}"><title>${escape(describeSection(level, section))}</title>`
+        + `<rect x="${x}" y="${WAY.top}" width="${WAY.slot}" height="${WAY.height + 34}" fill="#ffffff" fill-opacity="${section === selected ? 0.16 : 0}"/>`
+        + (height ? `<path d="${barPath(x + 1, base - height, WAY.bar, height, 2)}" fill="${color}"/>` : '')
+        + (level.sectionHearts[section] ? `<circle cx="${middle(section)}" cy="${base + 20}" r="2.5" fill="${INK}"/>` : '')
+        + (fallsIn(level, section) ? text(middle(section), base + 33, '✗', 'middle', INK) : '')
+        + '</g>');
+    });
+    for (let section = 0; section < sectionSeconds.length - 4; section += 10) parts.push(text(WAY.left + section * WAY.slot, base + 11, section * PlayLog.SECTION_STEPS));
+    [[11, 'STEPS'], [23, 'HURT'], [33, 'FELL']].forEach(([y, words]) => parts.push(text(right + 5, base + y, words, 'start')));
+    return `<svg class="report-chart" viewBox="0 0 ${width} ${base + 38}" style="max-width:${Math.round(width * 1.5)}px" role="img" aria-label="Seconds spent along level ${level.number}">${parts.join('')}</svg>`;
+  }
+
+  const paceLegend = () => `<div class="report-legend">${PACES.map((pace, index) => `<span><i style="background:${pace.color}"></i>${pace.id}: ${index ? `${pace.from} S OR MORE` : `UNDER ${PACES[1].from} S`}</span>`).join('')}</div>`;
+
   function timeChart(levels) {
     return columnChart(levels, {
       label: 'Minutes played in each level',
@@ -161,7 +222,11 @@
     const lines = [];
     if (level.causes.length) lines.push(['HURT BY', level.causes.slice(0, 5).map(([cause, hearts]) => `${cause} ${hearts}`).join(', ')]);
     if (level.defeats.length) lines.push(['FELL AT', defeatSpots(level)]);
+    const section = hasSections(level) ? selectedSection ?? longestSection(level) : null;
+    const way = section === null ? '' : `<div class="report-line">Time spent along the way, all tries together. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss.</div>`
+      + `${paceLegend()}${wayChart(level, section)}<div class="report-line report-picked"><b>${selectedSection === null ? 'LONGEST: ' : ''}</b>${describeSection(level, section)}</div>`;
     return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id}</div>`
+      + way
       + `<div class="stats-list">${rows.map(([name, value]) => `<div class="stats-row"><span class="stats-label">${name}</span><span class="stats-value">${escape(value)}</span></div>`).join('')}</div>`
       + lines.map(([name, value]) => `<div class="report-line"><b>${name}:</b> ${escape(value)}</div>`).join('');
   }
@@ -208,6 +273,13 @@
       + levels.map(level => `<tr>${columns.map(column => `<td>${cell(column, level)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
   }
 
+  function wayCharts(levels) {
+    const walked = levels.filter(hasSections);
+    if (!walked.length) return '';
+    return `<h3>Time spent along each level</h3><p>Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss, all tries together. Walking straight through one takes under a second. Dots mark lost hearts, ✗ marks defeats.</p>${paceLegend()}`
+      + walked.map(level => `<h4><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}</h4><p>Longest: ${escape(describeSection(level, longestSection(level)).toLowerCase())}. Boss fight: ${formatTime(level.bossSeconds)}.</p>${wayChart(level)}`).join('');
+  }
+
   function exportedAdventure(adventure) {
     const levels = levelsOf(adventure);
     const quests = levels.filter(level => level.quest);
@@ -221,12 +293,12 @@
     return `<section><h2>Adventure of ${escape(adventureName(adventure))}</h2>`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
       + `<h3>How hard each level was</h3><p>Struggle points: 1 for every heart lost and ${DEFEAT_POINTS} for every defeat. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard.</p>`
-      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}</section>`;
+      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;
   }
 
   function reportFile() {
     const { adventures } = PlayLog;
-    const style = `body{margin:0;padding:24px;background:${SURFACE};color:${INK};font:15px/1.5 system-ui,sans-serif}h1{font-size:24px}h2{font-size:19px;margin-top:40px}h3{font-size:16px;margin:28px 0 4px}p{margin:0 0 10px;color:${MUTED}}`
+    const style = `body{margin:0;padding:24px;background:${SURFACE};color:${INK};font:15px/1.5 system-ui,sans-serif}h1{font-size:24px}h2{font-size:19px;margin-top:40px}h3{font-size:16px;margin:28px 0 4px}h4{font-size:14px;margin:24px 0 0}p{margin:0 0 10px;color:${MUTED}}`
       + '.facts{display:flex;flex-wrap:wrap;gap:12px}.facts div{padding:10px 14px;background:#1b2c27;border-radius:6px;font-size:13px}.facts b{display:block;font-size:22px}'
       + '.report-chart{display:block;width:100%;font-family:system-ui,sans-serif}.report-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px}i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}'
       + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2){white-space:nowrap}td:nth-child(5),td:nth-child(12),td:nth-child(13){min-width:200px}';
@@ -260,6 +332,7 @@
     PlayLog.save();
     adventureIndex = 0;
     selectedNumber = null;
+    selectedSection = null;
     render();
     overlay.style.display = 'flex';
     closeButton.focus({ preventScroll: true });
@@ -276,12 +349,18 @@
   picker.addEventListener('change', () => {
     adventureIndex = Number(picker.value);
     selectedNumber = null;
+    selectedSection = null;
     render();
   });
   content.addEventListener('click', event => {
+    const section = event.target.closest('.report-section');
     const column = event.target.closest('.report-column');
-    if (!column) return;
-    selectedNumber = Number(column.dataset.level);
+    if (section) {
+      selectedSection = Number(section.dataset.section);
+    } else if (column) {
+      selectedNumber = Number(column.dataset.level);
+      selectedSection = null;
+    } else return;
     render();
   });
   overlay.addEventListener('click', event => {

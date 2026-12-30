@@ -103,6 +103,8 @@
   // --- Animation timing (seconds per frame) ---
   const IDLE_FRAME_SECONDS = 0.45;
   const WALK_FRAME_SECONDS = 0.042;
+  /** How far one step takes him: a walk cycle (12 frames) is two. */
+  const STEP_LENGTH = (WALK_SPEED * WALK_FRAME_SECONDS * 12) / 2;
   /** Pushing a crate steps more slowly than walking. */
   const PUSH_FRAME_SECONDS = 0.13;
   const SQUASH_RECOVERY_RATE = 12;
@@ -1121,6 +1123,7 @@
     }
   }
 
+  Player.STEP_LENGTH = STEP_LENGTH;
   Forest.Player = Player;
   Forest.PlayerState = PlayerState;
 })(window.Forest);

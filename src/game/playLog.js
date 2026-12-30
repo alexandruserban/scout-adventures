@@ -11,6 +11,9 @@
   /** Play time is written out at most this often (everything else straight away). */
   const SAVE_EVERY_MS = 5000;
   const MAX_DEFEAT_SPOTS = 40;
+  /** The way to the boss is split into sections this many of Scott's steps long. */
+  const SECTION_STEPS = 3;
+  const sectionLength = () => SECTION_STEPS * Forest.Player.STEP_LENGTH;
 
   function load() {
     try {
@@ -30,11 +33,19 @@
   let current = null;
   let isDirty = false;
 
+  /** Seconds are kept to the hundredth, so the log stays small. */
+  const shorten = (key, value) => (typeof value === 'number' && !Number.isInteger(value) ? Math.round(value * 100) / 100 : value);
+
+  /** Which section of the way to the boss `x` is in. */
+  function sectionAt(x) {
+    return Math.max(0, Math.min(current.sectionSeconds.length - 1, Math.floor((x - current.startX) / sectionLength())));
+  }
+
   function save() {
     if (!isDirty) return;
     isDirty = false;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, adventures }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, adventures }, shorten));
     } catch (error) {
       // Storage unavailable: the log just isn't kept
     }
@@ -59,13 +70,14 @@
   }
 
   Forest.PlayLog = {
+    SECTION_STEPS,
     startAdventure,
 
     /**
      * A level starts, or is started again after a defeat.
-     * @param {{number:number, name:string, icon:string, difficulty:string, quest:string, coins:number, monsters:number}} level
+     * @param {{number:number, name:string, icon:string, difficulty:string, quest:string, coins:number, monsters:number, startX:number, bossX:number, checkpointX:number|null}} level
      */
-    startLevel({ number, name, icon, difficulty, quest, coins, monsters }) {
+    startLevel({ number, name, icon, difficulty, quest, coins, monsters, startX, bossX, checkpointX }) {
       let adventure = adventures[adventures.length - 1];
       // (An adventure saved before there was a log is picked up from here on)
       if (!adventure || adventure.difficulty !== difficulty) {
@@ -75,9 +87,16 @@
       const record = adventure.levels[number] || {
         tries: 0, levelSeconds: 0, bossSeconds: 0, defeats: [], heartsLost: {}, isCleared: false, isQuestDone: false, questProgress: ''
       };
-      adventure.levels[number] = Object.assign(record, { number, name, icon, quest, coinsTotal: coins, monstersTotal: monsters });
+      adventure.levels[number] = Object.assign(record, { number, name, icon, quest, coinsTotal: coins, monstersTotal: monsters, startX });
+      const count = Math.max(1, Math.ceil((bossX - startX) / sectionLength()));
+      // (A level whose length was changed since starts its sections again)
+      if (!record.sectionSeconds || record.sectionSeconds.length !== count) {
+        record.sectionSeconds = Array(count).fill(0);
+        record.sectionHearts = Array(count).fill(0);
+      }
       record.tries++;
       current = record;
+      record.checkpointSection = Number.isFinite(checkpointX) ? sectionAt(checkpointX) : null;
       saveNow();
     },
 
@@ -87,17 +106,19 @@
       save();
     },
 
-    /** Time goes by, on the way or in the boss fight. */
-    tick(seconds, inArena) {
+    /** Time goes by, on the way (at `x`) or in the boss fight. */
+    tick(seconds, inArena, x) {
       if (!current || current.isCleared) return;
       current[inArena ? 'bossSeconds' : 'levelSeconds'] += seconds;
+      if (!inArena) current.sectionSeconds[sectionAt(x)] += seconds;
       isDirty = true;
     },
 
-    /** Hearts lost, and what to. */
-    hurt(hearts, cause) {
+    /** Hearts lost, and what to, on the way (at `x`) or in the boss fight. */
+    hurt(hearts, cause, inArena, x) {
       if (!current || current.isCleared) return;
       current.heartsLost[cause] = (current.heartsLost[cause] || 0) + hearts;
+      if (!inArena) current.sectionHearts[sectionAt(x)] += hearts;
       isDirty = true;
     },
 
@@ -110,12 +131,14 @@
 
     /**
      * He's beaten.
-     * @param {{percent:number, inBossFight:boolean, cause:string, questProgress:string}} defeat
+     * @param {{x:number, percent:number, inBossFight:boolean, cause:string, questProgress:string}} defeat
      *   `percent`: how far along the way to the boss
      */
-    defeat({ percent, inBossFight, cause, questProgress }) {
+    defeat({ x, percent, inBossFight, cause, questProgress }) {
       if (!current || current.isCleared) return;
-      if (current.defeats.length < MAX_DEFEAT_SPOTS) current.defeats.push({ at: inBossFight ? 'boss' : percent, cause });
+      if (current.defeats.length < MAX_DEFEAT_SPOTS) {
+        current.defeats.push(inBossFight ? { at: 'boss', cause } : { at: percent, cause, section: sectionAt(x) });
+      }
       current.questProgress = questProgress;
       saveNow();
     },

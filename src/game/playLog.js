@@ -1,7 +1,9 @@
 /**
  * How each adventure went, level by level: time, tries, defeats (and where), hearts lost (and to
  * what) and the quest. Kept in localStorage for the last few adventures, and shown or exported by
- * Forest.PlayReport. Training, dry runs and test levels aren't logged (main.js decides).
+ * Forest.PlayReport. Levels played from TEST LEVEL have a log of their own per
+ * difficulty, with the last go at each. Training, dry runs and the editor's play tests aren't logged
+ * (main.js decides).
  */
 (function (Forest) {
   const STORAGE_KEY = 'pixelScott.playLog';
@@ -27,7 +29,7 @@
     return [];
   }
 
-  /** Oldest first; the last one is the adventure being played. */
+  /** Oldest first; the last one is being played (an adventure, or the test levels: `isTest`). */
   const adventures = load();
   /** The level being played (null: nothing is logged). */
   let current = null;
@@ -65,8 +67,26 @@
   function startAdventure(difficultyId) {
     current = null;
     adventures.push({ startedAt: Date.now(), difficulty: difficultyId, levels: {} });
-    adventures.splice(0, adventures.length - MAX_ADVENTURES);
+    const real = adventures.filter(entry => !entry.isTest);
+    real.slice(0, Math.max(0, real.length - MAX_ADVENTURES)).forEach(entry => adventures.splice(adventures.indexOf(entry), 1));
     saveNow();
+  }
+
+  /** The log a level goes in: the latest adventure, or the difficulty's test levels. It becomes the newest. */
+  function logFor(difficulty, isTest, startHearts) {
+    let log = adventures.filter(entry => Boolean(entry.isTest) === isTest).pop();
+    if (isTest) log = adventures.find(entry => entry.isTest && entry.difficulty === difficulty);
+    if (isTest && !log) {
+      log = { isTest, startedAt: Date.now(), difficulty, startHearts, levels: {} };
+      adventures.push(log);
+    }
+    // (An adventure saved before there was a log is picked up from here on)
+    if (!log || log.difficulty !== difficulty) {
+      startAdventure(difficulty);
+      return adventures[adventures.length - 1];
+    }
+    adventures.push(...adventures.splice(adventures.indexOf(log), 1));
+    return log;
   }
 
   Forest.PlayLog = {
@@ -75,15 +95,13 @@
 
     /**
      * A level starts, or is started again after a defeat.
-     * @param {{number:number, name:string, icon:string, difficulty:string, quest:string, coins:number, monsters:number, startX:number, bossX:number, checkpointX:number|null}} level
+     * @param {{number:number, name:string, icon:string, difficulty:string, quest:string, coins:number, monsters:number, startX:number, bossX:number, checkpointX:number|null,
+     *   isTest:boolean, isNewGo:boolean, startHearts:number}} level `isNewGo`: a test level picked afresh, so its last go is forgotten
      */
-    startLevel({ number, name, icon, difficulty, quest, coins, monsters, startX, bossX, checkpointX }) {
-      let adventure = adventures[adventures.length - 1];
-      // (An adventure saved before there was a log is picked up from here on)
-      if (!adventure || adventure.difficulty !== difficulty) {
-        startAdventure(difficulty);
-        adventure = adventures[adventures.length - 1];
-      }
+    startLevel({ number, name, icon, difficulty, quest, coins, monsters, startX, bossX, checkpointX, isTest = false, isNewGo = false, startHearts }) {
+      const adventure = logFor(difficulty, isTest, startHearts);
+      const last = adventure.levels[number];
+      if (isTest && last && (isNewGo || last.isCleared)) delete adventure.levels[number];
       const record = adventure.levels[number] || {
         tries: 0, levelSeconds: 0, bossSeconds: 0, defeats: [], heartsLost: {}, isCleared: false, isQuestDone: false, questProgress: ''
       };
@@ -100,7 +118,7 @@
       saveNow();
     },
 
-    /** Nothing more is logged until the next level starts (training, a dry run, a test level). */
+    /** Nothing more is logged until the next level starts (training, a dry run, a test straight at the boss). */
     stop() {
       current = null;
       save();

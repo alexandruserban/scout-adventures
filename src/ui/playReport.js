@@ -52,7 +52,8 @@
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
   }
 
-  const startHeartsOf = adventure => (Difficulty.LEVELS[adventure.difficulty] || Difficulty.LEVELS.NORMAL).startHearts;
+  /** (Test levels start with more hearts than the adventure) */
+  const startHeartsOf = adventure => adventure.startHearts || (Difficulty.LEVELS[adventure.difficulty] || Difficulty.LEVELS.NORMAL).startHearts;
 
   /** A logged level with what the report works out from it. */
   function describe(record, startHearts) {
@@ -78,7 +79,8 @@
 
   const defeatSpots = level => level.defeats.map(({ at, cause }) => `${at === 'boss' ? 'boss fight' : `${at}% of the way`} (${cause})`).join(', ');
 
-  function adventureName({ startedAt, difficulty }) {
+  function adventureName({ startedAt, difficulty, isTest }) {
+    if (isTest) return `TEST LEVELS · ${difficulty}`;
     const date = new Date(startedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     return `${date} · ${difficulty}`;
   }
@@ -241,7 +243,7 @@
     exportButton.style.display = adventures.length ? '' : 'none';
     picker.style.display = adventures.length > 1 ? '' : 'none';
     if (!adventures.length) {
-      content.innerHTML = '<div class="report-line">Nothing to report yet. Play a level of the adventure first!</div>';
+      content.innerHTML = '<div class="report-line">Nothing to report yet. Play a level first!</div>';
       return;
     }
     picker.replaceChildren(...adventures.map((adventure, index) => new Option(adventureName(adventure), index, false, index === adventureIndex)));
@@ -295,7 +297,7 @@
       ['Hearts lost', sum(levels.map(level => level.hearts))],
       ['Time played', formatTime(sum(levels.map(level => level.seconds)))]
     ];
-    return `<section><h2>Adventure of ${escape(adventureName(adventure))}</h2>`
+    return `<section><h2>${adventure.isTest ? '' : 'Adventure of '}${escape(adventureName(adventure))}</h2>`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
       + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(adventure)} hearts lost (his full health at the start) and 1 for every defeat. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard.</p>`
       + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;

@@ -550,9 +550,12 @@
     return quests && quests.hasQuest && quests.quest.kind !== 'pacifist' ? `${Math.min(quests.got, quests.need)}/${quests.need}` : '';
   }
 
-  /** A level of the adventure starts (again): it goes in the level report. Test levels, training and dry runs don't. */
-  function logLevelStart() {
-    if (isTraining || isTestPlay() || revisit) {
+  /**
+   * A level of the adventure starts (again): it goes in the level report. So does a test level (`isNewGo`: just picked), unless it starts at the boss.
+   * Training, dry runs and the editor's play tests don't.
+   */
+  function logLevelStart({ isNewGo, toBoss }) {
+    if (isTraining || isCampaignTest || revisit || (isTestLevel && toBoss)) {
       Forest.PlayLog.stop();
       return;
     }
@@ -566,7 +569,10 @@
       monsters: level.enemies.length,
       startX: level.playerStartX,
       bossX: level.arena.start,
-      checkpointX: checkpoint ? checkpoint.x : null
+      checkpointX: checkpoint ? checkpoint.x : null,
+      isTest: isTestLevel,
+      isNewGo,
+      startHearts: player.maxHp
     });
   }
 
@@ -969,7 +975,7 @@
           ? Levels.fromLayout(worldTheme, campaignLevels[index], index, campaignLevels.slice(0, index + 1).map(entry => entry.world))
           : Levels.generate(worldTheme, { position: index, seed }));
         buildLevel(levelData, { hp, maxHp });
-        logLevelStart();
+        logLevelStart({ isNewGo: !course && seed === undefined, toBoss });
         if (isRevisit) {
           // (Nothing saved: the adventure stays saved at the map)
           setUpRevisit();

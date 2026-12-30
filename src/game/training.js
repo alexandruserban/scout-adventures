@@ -42,6 +42,11 @@
     return id === RANDOM_MAP || Forest.Levels.themes.some(theme => theme.id === id);
   }
 
+  /** Training is a reward: hidden until the whole adventure has been finished once. */
+  function isUnlocked() {
+    return Forest.Stats.all.adventuresFinished > 0;
+  }
+
   /** The worlds of the adventure he has reached so far, in the adventure's order (always the first). */
   function reachedMaps() {
     const themeIds = Forest.Levels.themes.map(theme => theme.id);
@@ -173,6 +178,10 @@
   }
 
   Forest.Training = {
+    get isUnlocked() {
+      return isUnlocked();
+    },
+
     MIN_COUNT,
     MAX_COUNT,
     LEVEL_IDS,

@@ -2363,6 +2363,8 @@
       return;
     }
     hasWon = true;
+    countStat('adventuresFinished'); // (this unlocks training in the scrapbook)
+    Forest.Stats.save();
     clearSavedRun(); // the adventure is over: nothing left to continue
     const totalCoins = coinsOffered;
     const previousBest = loadBest(BEST_POINTS_STORAGE_KEY);

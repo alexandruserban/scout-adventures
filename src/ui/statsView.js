@@ -55,6 +55,7 @@
     const rows = [
       ['⏱', 'TIME PLAYED', formatTime(stats.playSeconds)],
       ['🗺', 'ADVENTURES STARTED', number(stats.adventuresStarted)],
+      ['🏁', 'ADVENTURES FINISHED', number(stats.adventuresFinished)],
       ['🏆', 'QUESTS COMPLETED', number(stats.questsCompleted)],
       ['✨', 'LEVELS CLEARED', number(stats.levelsCleared)],
       ['🚩', 'FURTHEST LEVEL', stats.furthestLevel ? number(stats.furthestLevel) : '-'],

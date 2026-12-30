@@ -2,8 +2,8 @@
  * The "Scrapbook" modal: a page for every species, filled in once the boy has beaten one.
  * The game is paused while it's open.
  *
- * Training (off for now, see TRAINING_ENABLED): every discovered page can be ticked, with how many to fight and at which
- * difficulty; the bar at the top starts a training session with everything ticked.
+ * Once the adventure has been finished (Training.isUnlocked), every discovered page can also be
+ * ticked for training, with how many to fight and at which difficulty; the bar at the top starts a training session with everything ticked.
  */
 (function (Forest) {
   const { asciiToCanvas } = Forest.PixelCanvas;
@@ -15,8 +15,6 @@
   const content = document.getElementById('scrapbook-content');
   const summary = document.getElementById('scrapbook-summary');
   const trainingBar = document.getElementById('training-bar');
-  /** Practice fights against collected creatures: false hides the bar and the TRAIN boxes. */
-  const TRAINING_ENABLED = false;
   const openButton = document.getElementById('btn-scrapbook');
   const closeButton = document.getElementById('btn-scrapbook-close');
 
@@ -77,7 +75,7 @@
       const text = abilities.length ? `Specimen could: ${abilities.join(', ')}.` : 'Specimen had no special tricks.';
       page.appendChild(createElement('div', 'scrap-note', text));
     }
-    if (TRAINING_ENABLED) page.appendChild(createTrainingControls(species, page));
+    if (Training.isUnlocked) page.appendChild(createTrainingControls(species, page));
     return page;
   }
 
@@ -126,8 +124,8 @@
 
   /** Summary of what's ticked, with START / CLEAR (and END while training). */
   function renderTrainingBar() {
-    trainingBar.style.display = TRAINING_ENABLED ? '' : 'none';
-    if (!TRAINING_ENABLED) return;
+    trainingBar.style.display = Training.isUnlocked ? '' : 'none';
+    if (!Training.isUnlocked) return;
     const speciesCount = Training.selectedSpeciesCount;
     const creatureCount = Training.selectedCreatureCount;
     const isTraining = Boolean(Forest.Game && Forest.Game.isTraining);

@@ -61,12 +61,17 @@
   const AIR_HEART_SECONDS = 8;
 
   /**
-   * A robot bird follows him only until it's this close, then dives in a straight line at where he's
-   * heading: a jump or a change of pace dodges it. One that misses fades away this fast.
+   * A robot bird makes two passes at him, each a big arc: down from high up, level at his chest, and
+   * back up on the other side, where it turns over for the second pass. It follows him until this long
+   * before the lowest point, then keeps its course: a jump or a change of pace dodges it. After the
+   * second pass it fades away as it climbs.
    */
-  const THIEF_SPEED = 9;
-  const THIEF_COMMIT_DISTANCE = 4.5;
-  const THIEF_FADE_SECONDS = 0.25;
+  const THIEF_SWOOPS = 2;
+  const THIEF_REACH = 8;
+  const THIEF_TURN_RADIUS = 0.8;
+  const THIEF_ARC_RATE = 1.3;
+  const THIEF_COMMIT_ANGLE = Math.PI / 2 - THIEF_ARC_RATE * 0.5;
+  const THIEF_GRAB_END_ANGLE = Math.PI / 2 + 0.2;
 
   /** The giant spatula: how big its picture is drawn, and how high his feet must be to clear it. */
   const SPATULA_SCALE = 1.05;
@@ -981,7 +986,7 @@
 
     /**
      * Robot birds dive at him and fly off with something; hit one before it's gone to get it back.
-     * Each gets one dive: dodged, it's gone.
+     * Each gets two swoops: dodge both and it's gone.
      */
     update_thieves(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
@@ -991,60 +996,43 @@
           s.thiefTimer = entry.interval * randomBetween(0.8, 1.2);
           const { camera } = this.c;
           const mesh = this.addMesh('robobird', 1.3, 0.45);
-          const fromX = camera.position.x + camera.right + 1;
-          const fromY = camera.position.y + camera.top - 1;
-          mesh.position.set(fromX, fromY, 0.45);
-          s.thieves.push({ mesh, x: fromX, y: fromY, phase: 'dive', loot: null, age: 0 });
+          const bodyY = player.y + player.height * 0.6;
+          const reach = Math.min(camera.position.x + camera.right + 1 - player.x, THIEF_REACH);
+          const fromY = camera.position.y + camera.top + 1;
+          mesh.position.set(player.x + reach, fromY, 0.45);
+          s.thieves.push({
+            mesh, x: player.x + reach, y: fromY, phase: 'swoop', loot: null, age: 0, swoop: 1,
+            angle: 0, side: 1, reach, height: fromY - bodyY, aimX: player.x, aimY: bodyY
+          });
           Sfx.swoopScreech();
         }
       }
       for (let i = s.thieves.length - 1; i >= 0; i--) {
         const thief = s.thieves[i];
         thief.age += deltaSeconds;
-        if (thief.phase === 'dive') {
-          const bodyY = player.y + player.height * 0.6;
-          const distance = Math.hypot(player.x - thief.x, bodyY - thief.y);
-          if (!thief.isCommitted) {
-            thief.isCommitted = distance < THIEF_COMMIT_DISTANCE;
-            // (Aimed ahead of him as he runs, so running on isn't enough to dodge it)
-            const dy = bodyY - thief.y;
-            let dx = player.x - thief.x;
-            for (let i = 0; thief.isCommitted && i < 4; i++) {
-              dx = player.x + player.velocityX * (Math.hypot(dx, dy) / THIEF_SPEED) - thief.x;
-            }
-            thief.diveLeft = Math.hypot(dx, dy) || 1;
-            thief.directionX = dx / thief.diveLeft;
-            thief.directionY = dy / thief.diveLeft;
+        const lastX = thief.x;
+        if (thief.phase === 'swoop' || thief.phase === 'turn') {
+          if (this.flyThief(thief, deltaSeconds, player)) {
+            this.dropMesh(thief.mesh);
+            s.thieves.splice(i, 1);
+            continue;
           }
-          thief.x += thief.directionX * THIEF_SPEED * deltaSeconds;
-          thief.y += thief.directionY * THIEF_SPEED * deltaSeconds;
-          thief.diveLeft -= THIEF_SPEED * deltaSeconds;
-          if (distance < 0.6 && active) {
+          const distance = Math.hypot(player.x - thief.x, player.y + player.height * 0.6 - thief.y);
+          if (thief.phase === 'swoop' && thief.angle < THIEF_GRAB_END_ANGLE && distance < 0.6 && active) {
             thief.loot = this.c.steal();
             thief.phase = 'flee';
             // It flies off with the thing dangling from its claws
             if (thief.loot) thief.lootMesh = this.addCanvasMesh(this.lootCanvas(thief.loot), 1, 0.44);
             this.c.say(thief.loot ? `STOLEN: ${thief.loot.toUpperCase()}!` : 'NOTHING TO STEAL!', player.x, player.y + 2.2, '#ff5a5a');
             Sfx.wingFlutter();
-          } else if (thief.diveLeft <= 0 || thief.age > 4) {
-            thief.phase = 'gone';
-            thief.fade = 1;
-          }
-        } else if (thief.phase === 'gone') {
-          thief.x += thief.directionX * THIEF_SPEED * deltaSeconds;
-          thief.fade -= deltaSeconds / THIEF_FADE_SECONDS;
-          thief.mesh.material.opacity = Math.max(0, thief.fade);
-          if (thief.fade <= 0) {
-            this.dropMesh(thief.mesh);
-            s.thieves.splice(i, 1);
-            continue;
           }
         } else {
           thief.x += 4 * deltaSeconds;
           thief.y += 3.5 * deltaSeconds;
         }
         thief.mesh.position.set(thief.x, thief.y, 0.45);
-        thief.mesh.scale.x = thief.phase === 'flee' ? -1 : 1;
+        // (The picture faces right)
+        if (thief.x !== lastX) thief.mesh.scale.x = thief.x < lastX ? -1 : 1;
         if (thief.lootMesh) thief.lootMesh.position.set(thief.x - 0.1, thief.y - 0.45 + Math.sin(thief.age * 12) * 0.04, 0.44);
         if (thief.phase === 'flee' && thief.y > this.c.camera.position.y + this.c.camera.top + 2) {
           this.dropMesh(thief.mesh);
@@ -1053,6 +1041,59 @@
         }
       }
       this.updateDroppedLoot(deltaSeconds, player);
+    }
+
+    /**
+     * Moves a robot bird along its arcs, which are drawn around the point it's aiming at.
+     * Returns true once it has flown its last one.
+     */
+    flyThief(thief, deltaSeconds, player) {
+      const isLocked = thief.phase === 'swoop' && thief.angle > THIEF_COMMIT_ANGLE && thief.angle < THIEF_GRAB_END_ANGLE;
+      if (!isLocked) {
+        thief.aimSpeed = player.velocityX;
+        const follow = 1 - Math.exp(-6 * deltaSeconds);
+        thief.aimX += (player.x - thief.aimX) * follow;
+        thief.aimY += (player.y + player.height * 0.6 - thief.aimY) * follow;
+      }
+      // (The aim keeps his pace, so running straight on isn't enough to dodge it)
+      thief.aimX += thief.aimSpeed * deltaSeconds;
+
+      if (thief.phase === 'turn') {
+        // Over the top and back down, towards him
+        thief.angle += (THIEF_ARC_RATE * thief.height / THIEF_TURN_RADIUS) * deltaSeconds;
+        if (thief.angle < Math.PI) {
+          thief.x = thief.aimX + thief.side * (thief.reach + THIEF_TURN_RADIUS * (1 + Math.cos(thief.angle)));
+          thief.y = thief.aimY + thief.height + THIEF_TURN_RADIUS * Math.sin(thief.angle);
+          return false;
+        }
+        thief.phase = 'swoop';
+        thief.angle = 0;
+        Sfx.swoopScreech();
+      } else {
+        thief.angle += THIEF_ARC_RATE * deltaSeconds;
+      }
+
+      const isLast = thief.swoop >= THIEF_SWOOPS;
+      if (thief.angle >= Math.PI) {
+        if (isLast) return true;
+        thief.swoop++;
+        thief.phase = 'turn';
+        thief.angle = 0;
+        thief.side *= -1;
+        thief.reach -= THIEF_TURN_RADIUS * 2;
+        thief.x = thief.aimX + thief.side * (thief.reach + THIEF_TURN_RADIUS * 2);
+        thief.y = thief.aimY + thief.height;
+        return false;
+      }
+      // The way up ends inside the picture, so he sees it turn
+      if (thief.angle > Math.PI / 2 && !thief.isClimbSet) {
+        thief.isClimbSet = true;
+        thief.height = Math.max(3, thief.height - 2.5);
+      }
+      thief.x = thief.aimX + thief.side * thief.reach * Math.cos(thief.angle);
+      thief.y = thief.aimY + thief.height * (1 - Math.sin(thief.angle));
+      if (isLast) thief.mesh.material.opacity = clamp((Math.PI - thief.angle) / 0.7, 0, 1);
+      return false;
     }
 
     /** What a robot bird carries off: a piece of the quest (a robot part) or a coin. */

@@ -668,7 +668,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Done:** 10/10 parts collected. Bonus points after the boss.
 
 **Impediment: thieving robot birds**
-- Robot birds **dive and steal** a collected item (a coin or a robot part). Each bird gets **one dive**, in a straight line at the end: jump or change pace to dodge it, and it **disappears**.
+- Robot birds **dive and steal** a collected item (a coin or a robot part). Each bird **swoops twice in big arcs**, from one side and then back from the other: jump or change pace to dodge it. If it catches nothing, it **disappears** after the second swoop.
 - The bird flies off with the item **dangling from its claws**. Hit it before it's off screen and it **drops the item**, which falls to the floor for Scott to pick up again (one that falls into a pit is lost).
 
 **End text**

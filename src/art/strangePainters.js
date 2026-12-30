@@ -563,10 +563,10 @@
     return layer.canvas;
   }
 
-  /** Kettle colours from shadow to shine: red enamel, polished steel, black grip. */
-  const KETTLE_ENAMEL = ['#3a0a0e', '#560e12', '#761418', '#981c1e', '#b82824', '#d23a2e', '#e4573f', '#f28a6c'];
-  const KETTLE_STEEL = ['#2c323c', '#48505e', '#6a7484', '#8f9aaa', '#b4beca', '#d6dde6', '#f6f9fc'];
-  const KETTLE_GRIP = ['#0c0c10', '#16161c', '#22222a', '#34343e', '#50505c'];
+  /** Kettle colours from shadow to light: matte red enamel, brushed steel, black grip. */
+  const KETTLE_ENAMEL = ['#4a1214', '#5e1618', '#741c1c', '#8a2422', '#9c2c28', '#aa362e', '#b44036'];
+  const KETTLE_STEEL = ['#343a42', '#4a515b', '#626a75', '#7a838e', '#929ba5', '#a6aeb7'];
+  const KETTLE_GRIP = ['#0e0e12', '#16161c', '#202026', '#2c2c34'];
 
   /** A stovetop whistling kettle, `cx` the middle of its body, standing on the row `floor`. */
   function paintKettle(plot, cx, floor) {
@@ -577,7 +577,7 @@
       plot(x, y, ramp[Math.floor(step) + up]);
     };
     /** How lit a round surface is from its left (-1) to its right edge (1): light from the upper left. */
-    const roundLight = across => 0.78 - 0.62 * Math.abs(across + 0.4) ** 1.5 + (across > 0.86 ? 0.16 : 0);
+    const roundLight = across => 0.78 - 0.62 * Math.abs(across + 0.4) ** 1.5;
     /** A stack of rows, each `halfWidthAt(row)` wide either side of cx. */
     const turned = (ramp, top, bottom, halfWidthAt, extraLight = () => 0) => {
       for (let y = top; y <= bottom; y++) {
@@ -638,14 +638,6 @@
       ? 27 + 35 * Math.sin((t / 0.68) * Math.PI / 2) ** 0.85
       : 62 - 8 * ((t - 0.68) / 0.32) ** 2);
     turned(KETTLE_ENAMEL, shoulder, base, belly, (across, t) => 0.12 - 0.34 * Math.max(0, t - 0.55));
-    // A window's reflection on the enamel, bent with the curve of the belly
-    for (let y = shoulder + 18; y < shoulder + 44; y++) {
-      if (y === shoulder + 30) continue;
-      const half = belly((y - shoulder) / 72);
-      for (let x = Math.round(cx - half * 0.68); x < cx - half * 0.44; x++) {
-        if (x !== Math.round(cx - half * 0.56)) plot(x, y, y < shoulder + 30 ? '#ffe4d8' : '#f8b49c');
-      }
-    }
     // The steel foot ring, dark where it meets the counter
     turned(KETTLE_STEEL, base + 1, floor - 1, t => 57 - t * 2, (across, t) => -0.35 * t);
 

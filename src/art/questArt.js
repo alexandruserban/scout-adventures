@@ -614,17 +614,8 @@
         '....kk.kk....'
       ]
     },
-    // A sweeping giant spatula (The Giant's Kitchen)
-    spatula: {
-      palette: { k: '#202020', m: '#a8b0b8', l: '#d8e0e8', b: '#6a3a1a' },
-      rows: [
-        'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
-        'kllllllllllllllllllllllllllmmmk',
-        'kmlmmlmmlmmlmmlmmlmmlmmlmmlmmmk',
-        'kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmk',
-        'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk'
-      ]
-    }
+    // A sweeping giant spatula (The Giant's Kitchen), blade first
+    spatula: { paint: paintSpatula }
   };
 
   /** The Prism Widow's seven strands: [name, colour, its light, its shadow]. */
@@ -651,6 +642,54 @@
     };
   });
 
+  /**
+   * A slotted steel spatula lying on the floor, its blade to the left (the way it sweeps), then a
+   * bent neck and a long red handle with a hole to hang it by. The blade's lower edge is the bottom row.
+   */
+  function paintSpatula() {
+    const element = document.createElement('canvas');
+    element.width = 88;
+    element.height = 24;
+    const context = element.getContext('2d');
+    const plot = (x, y, color) => { context.fillStyle = color; context.fillRect(x, y, 1, 1); };
+    // The blade: wide at the front edge, its corners rounded, narrowing to the neck
+    const inBlade = (x, y) => {
+      if (x < 0 || x > 38) return false;
+      const inset = x < 3 ? [3, 1, 1][x] : (x > 28 ? Math.ceil((x - 28) * 0.62) : 0);
+      return y >= 6 + inset && y <= 23 - inset;
+    };
+    const isSlot = (x, y) => x >= 7 && x <= 27 && [9, 10, 14, 15, 19, 20].includes(y);
+    for (let x = 0; x <= 38; x++) {
+      for (let y = 0; y < 24; y++) {
+        if (!inBlade(x, y)) continue;
+        const isEdge = !inBlade(x - 1, y) || !inBlade(x + 1, y) || !inBlade(x, y - 1) || !inBlade(x, y + 1);
+        if (isEdge) plot(x, y, '#20242c');
+        else if (isSlot(x, y)) plot(x, y, y % 5 === 4 ? '#20242c' : '#3a404c');
+        else if (x < 4) plot(x, y, '#ffffff'); // the sharp front edge
+        else if (isSlot(x, y - 1)) plot(x, y, '#f4f8fc');
+        else plot(x, y, (x + y) % 23 < 5 ? '#eef3f8' : (y > 17 ? '#98a4b2' : '#bcc6d2'));
+      }
+    }
+    // The neck and the handle, rising gently from the blade
+    const NECK = ['#20242c', '#eef3f8', '#aab4c0', '#6e7a88', '#20242c'];
+    const HANDLE = ['#2a0c0c', '#ff8a74', '#e2402e', '#d03426', '#d03426', '#a82218', '#7c1610', '#2a0c0c'];
+    for (let x = 37; x < 88; x++) {
+      const isHandle = x >= 53;
+      const middle = 14.5 - Math.min(1, (x - 37) / 14) * 4 - Math.max(0, x - 51) * 0.09;
+      const colors = isHandle ? HANDLE : NECK;
+      const top = Math.round(middle - colors.length / 2);
+      const isEnd = x === 53 || x === 87;
+      colors.forEach((color, row) => {
+        if (isEnd && (row === 0 || row === colors.length - 1)) return;
+        const isHole = x >= 80 && x <= 83 && (row === 3 || row === 4);
+        if (isHole) return;
+        plot(x, top + row, isEnd ? colors[0] : color);
+      });
+      if (x === 58 || x === 66) plot(x, top + 3, '#ffd8c8'); // rivets
+    }
+    return element;
+  }
+
   const cache = new Map();
 
   /** A picture's canvas (painted once). One with a `glow` colour gets a bright outline round it. */
@@ -660,6 +699,10 @@
     const art = ITEMS[key] || EXTRAS[key] || ITEMS.spice;
     if (art.robot) {
       cache.set(cacheKey, Forest.RobotArt.preview());
+      return cache.get(cacheKey);
+    }
+    if (art.paint) {
+      cache.set(cacheKey, art.paint());
       return cache.get(cacheKey);
     }
     const pad = glow ? 1 : 0;

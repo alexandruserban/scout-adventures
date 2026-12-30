@@ -556,17 +556,17 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - "You materialized flailing like a panicked sea-cucumber, so we slapped an emergency bubble-face apparatus over your head. Don't mention it."
 - "No gills, no scales... honestly, how do land-dwellers survive a light drizzle?"
 - "That bowl only holds so much! Catch the big air bubbles, or you'll be breathing ocean!"
-- "Trash is raining from the upper currents! Catch 10 pieces before they burst open across our streets!"
+- "Trash is raining from the upper currents! Catch 10 pieces before they hit our streets!"
 
 **Quest: Catch the garbage**
 - **Goal:** **10 pieces** of garbage fall from the sky, **spread evenly over the whole level** (each one falls as Scott reaches its stretch). Catch **all 10**: a missed one falls again a little later.
 - The garbage is **all sorts**: bin bags, soda cans, bottles, fishbones, old boots, tires, plastic bags, banana peels, cups.
-- Garbage that hits the ground **bursts into fragments**.
+- Garbage that hits the ground **just disappears**.
 - **Done:** 10 or more caught. Bonus points after the boss.
 
 **Impediment: underwater physics and limited air**
 - Slower movement, and floaty, swimming jumps.
-- The **air meter** holds 30 seconds. Big **air bubbles** rise from the floor near Scott; each one caught gives back 10 seconds.
+- The **air meter** holds 20 seconds. Big **air bubbles** rise from the floor near Scott; each one caught gives back 10 seconds.
 - Out of air, he loses a heart, then another every 8 seconds until he catches a bubble.
 
 **End text**
@@ -668,7 +668,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - **Done:** 10/10 parts collected. Bonus points after the boss.
 
 **Impediment: thieving robot birds**
-- Robot birds **dive and steal** a collected item (a coin or a robot part).
+- Robot birds **dive and steal** a collected item (a coin or a robot part). Each bird gets **one dive**, in a straight line at the end: jump or change pace to dodge it, and it **disappears**.
 - The bird flies off with the item **dangling from its claws**. Hit it before it's off screen and it **drops the item**, which falls to the floor for Scott to pick up again (one that falls into a pit is lost).
 
 **End text**

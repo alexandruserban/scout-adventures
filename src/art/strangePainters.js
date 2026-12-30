@@ -563,6 +563,99 @@
     return layer.canvas;
   }
 
+  /** Kettle colours from shadow to shine: red enamel, polished steel, black grip. */
+  const KETTLE_ENAMEL = ['#3a0a0e', '#560e12', '#761418', '#981c1e', '#b82824', '#d23a2e', '#e4573f', '#f28a6c'];
+  const KETTLE_STEEL = ['#2c323c', '#48505e', '#6a7484', '#8f9aaa', '#b4beca', '#d6dde6', '#f6f9fc'];
+  const KETTLE_GRIP = ['#0c0c10', '#16161c', '#22222a', '#34343e', '#50505c'];
+
+  /** A stovetop whistling kettle, `cx` the middle of its body, standing on the row `floor`. */
+  function paintKettle(plot, cx, floor) {
+    /** One pixel of a colour ramp, `light` 0 (shadow) to 1 (shine), dithered between its steps. */
+    const shade = (ramp, x, y, light) => {
+      const step = Math.max(0, Math.min(0.999, light)) * (ramp.length - 1);
+      const up = step % 1 > ditherThreshold(x, y) ? 1 : 0;
+      plot(x, y, ramp[Math.floor(step) + up]);
+    };
+    /** How lit a round surface is from its left (-1) to its right edge (1): light from the upper left. */
+    const roundLight = across => 0.78 - 0.62 * Math.abs(across + 0.4) ** 1.5 + (across > 0.86 ? 0.16 : 0);
+    /** A stack of rows, each `halfWidthAt(row)` wide either side of cx. */
+    const turned = (ramp, top, bottom, halfWidthAt, extraLight = () => 0) => {
+      for (let y = top; y <= bottom; y++) {
+        const half = halfWidthAt((y - top) / Math.max(1, bottom - top));
+        for (let x = Math.ceil(cx - half); x <= cx + half; x++) {
+          const across = (x - cx) / half;
+          shade(ramp, x, y, roundLight(across) + extraLight(across, (y - top) / Math.max(1, bottom - top)));
+        }
+      }
+    };
+    /** A bent tube along a curve (0 to 1), `radiusAt` thick, lit along its upper side. */
+    const tube = (ramp, pointAt, radiusAt) => {
+      const lit = new Map();
+      for (let i = 0; i <= 260; i++) {
+        const [px, py] = pointAt(i / 260);
+        const [nextX, nextY] = pointAt(i / 260 + 0.004);
+        const length = Math.hypot(nextX - px, nextY - py) || 1;
+        // The side of the tube that faces up (or left, where it runs upright)
+        let normalX = (nextY - py) / length;
+        let normalY = -(nextX - px) / length;
+        if (normalX * -0.5 + normalY * -0.8 < 0) { normalX = -normalX; normalY = -normalY; }
+        const radius = radiusAt(i / 260);
+        for (let r = -radius; r <= radius; r += 0.5) {
+          const across = r / radius;
+          lit.set(`${Math.round(px + normalX * r)},${Math.round(py + normalY * r)}`, 0.5 + across * 0.42 - (across > 0.75 ? 0.25 : 0));
+        }
+      }
+      lit.forEach((light, key) => {
+        const [x, y] = key.split(',').map(Number);
+        shade(ramp, x, y, light);
+      });
+    };
+
+    const base = floor - 6;
+    const shoulder = base - 72;
+    // The spout, behind the body: rising out of its side in an S, narrower towards the steel tip
+    const spout = (t) => {
+      const u = 1 - t;
+      return [
+        u ** 3 * (cx + 44) + 3 * u * u * t * (cx + 84) + 3 * u * t * t * (cx + 72) + t ** 3 * (cx + 98),
+        u ** 3 * (base - 24) + 3 * u * u * t * (base - 26) + 3 * u * t * t * (base - 62) + t ** 3 * (base - 74)
+      ];
+    };
+    tube(KETTLE_ENAMEL, spout, t => 12 - 7 * t);
+    tube(KETTLE_STEEL, t => spout(0.9 + t * 0.1), () => 6.5);
+
+    // The handle: two steel brackets off the shoulders and a black grip arched over the lid
+    const arch = (from, to) => (t) => {
+      const angle = Math.PI * (1 + from + (to - from) * t);
+      return [cx + Math.cos(angle) * 46, shoulder + 12 + Math.sin(angle) * 64];
+    };
+    tube(KETTLE_STEEL, arch(0, 0.24), () => 2.5);
+    tube(KETTLE_STEEL, arch(0.76, 1), () => 2.5);
+    tube(KETTLE_GRIP, arch(0.2, 0.8), t => 4.5 + Math.sin(t * Math.PI) * 1.5);
+
+    // The body: a flat bottom, a wide belly low down, curving in to the lid
+    const belly = t => (t < 0.68
+      ? 27 + 35 * Math.sin((t / 0.68) * Math.PI / 2) ** 0.85
+      : 62 - 8 * ((t - 0.68) / 0.32) ** 2);
+    turned(KETTLE_ENAMEL, shoulder, base, belly, (across, t) => 0.12 - 0.34 * Math.max(0, t - 0.55));
+    // A window's reflection on the enamel, bent with the curve of the belly
+    for (let y = shoulder + 18; y < shoulder + 44; y++) {
+      if (y === shoulder + 30) continue;
+      const half = belly((y - shoulder) / 72);
+      for (let x = Math.round(cx - half * 0.68); x < cx - half * 0.44; x++) {
+        if (x !== Math.round(cx - half * 0.56)) plot(x, y, y < shoulder + 30 ? '#ffe4d8' : '#f8b49c');
+      }
+    }
+    // The steel foot ring, dark where it meets the counter
+    turned(KETTLE_STEEL, base + 1, floor - 1, t => 57 - t * 2, (across, t) => -0.35 * t);
+
+    // The lid: a steel rim, a low dome, and a black knob on a steel stem
+    turned(KETTLE_ENAMEL, shoulder - 9, shoulder - 1, t => 26 * Math.sqrt(1 - (1 - t) ** 2 * 0.9), () => 0.08);
+    turned(KETTLE_STEEL, shoulder - 1, shoulder + 2, () => 29);
+    turned(KETTLE_STEEL, shoulder - 13, shoulder - 9, () => 3);
+    turned(KETTLE_GRIP, shoulder - 22, shoulder - 13, t => 3 + 5 * Math.sin(Math.PI * (0.2 + t * 0.7)));
+  }
+
   /** A chrome toaster and a kettle as big as buildings. */
   function paintToasterAndKettle() {
     const height = 160;
@@ -584,18 +677,7 @@
       }
     }
     fillRect(layer.plot, tx + tw - 2, height - 50, 12, 6, '#1a1a20'); // the lever
-    // Kettle
-    const kx = 320;
-    fillEllipse(layer.plot, kx, height - 50, 60, 50, (x, y, d) => {
-      if (y > height - 4) return null;
-      if (d > 0.94) return '#5a1a1a';
-      return x < kx - 30 && y < height - 60 ? '#ff9a8a' : '#e0402a';
-    });
-    for (let t = 0; t < 40; t++) fillRect(layer.plot, kx + 55 + t, height - 70 - t * 0.9, 6, 6, '#c0302a'); // spout
-    for (let a = 0; a <= 30; a++) {
-      const angle = Math.PI + (a / 30) * Math.PI;
-      fillRect(layer.plot, kx + Math.cos(angle) * 40, height - 95 + Math.sin(angle) * 34, 5, 5, '#2a2a2a'); // handle
-    }
+    paintKettle(layer.plot, 320, height);
     return layer.canvas;
   }
 

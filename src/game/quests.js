@@ -542,9 +542,7 @@
         const surface = this.terrain.surfaceBelow(piece.x, piece.y + 0.3, 0);
         const floor = surface ? surface.top : GROUND_Y - 6;
         if (piece.y <= floor + 0.2) {
-          // It bursts into bits all over the street
-          this.effects.shatterCanvas(piece.sprite.canvas, piece.x, piece.y, PIXEL_SCALE);
-          Sfx.crateBreak();
+          // Missed: it's simply gone
           this.removePiece(i);
           // None to spare: this one falls again further on
           if (this.total - this.missed <= this.need) this.spawned--;

@@ -3701,7 +3701,7 @@
         "speech": {"arrival":["Scott (gasping inside his glass bowl): Oh, thank Bob, oxygen! Wait—why does my breath taste like salty mackerel?!"]},
         "look": {"helmet":"bubble"},
         "impediments": [
-          {"kind":"underwater"}
+          {"kind":"underwater","seconds":20}
         ],
         "quest": {"kind":"catch","item":"garbage","count":10,"total":10,"title":"Catch the garbage"},
         "questItems": [],

@@ -61,6 +61,18 @@
   const AIR_HEART_SECONDS = 8;
 
   /**
+   * A robot bird follows him only until it's this close, then dives in a straight line at where he's
+   * heading: a jump or a change of pace dodges it. One that misses fades away this fast.
+   */
+  const THIEF_SPEED = 9;
+  const THIEF_COMMIT_DISTANCE = 4.5;
+  const THIEF_FADE_SECONDS = 0.25;
+
+  /** The giant spatula: how big its picture is drawn, and how high his feet must be to clear it. */
+  const SPATULA_SCALE = 1.05;
+  const SPATULA_HIT_HEIGHT = 0.6;
+
+  /**
    * An earthquake rumbles this long before the hammer lands. The blow itself takes this long to come
    * down, the hammer stays on the ground a moment, then is heaved up again.
    */
@@ -959,7 +971,10 @@
       this.c.say('LEFT IS RIGHT!', player.x, player.y + 2.2, '#ff7ad9');
     }
 
-    /** Robot birds dive at him and fly off with something; hit one before it's gone to get it back. */
+    /**
+     * Robot birds dive at him and fly off with something; hit one before it's gone to get it back.
+     * Each gets one dive: dodged, it's gone.
+     */
     update_thieves(entry, deltaSeconds, player, { inArena, active }) {
       const s = this.state;
       if (active && !inArena) {
@@ -979,14 +994,23 @@
         const thief = s.thieves[i];
         thief.age += deltaSeconds;
         if (thief.phase === 'dive') {
-          const targetX = player.x;
-          const targetY = player.y + player.height * 0.6;
-          const dx = targetX - thief.x;
-          const dy = targetY - thief.y;
-          const distance = Math.hypot(dx, dy) || 1;
-          const speed = 9;
-          thief.x += (dx / distance) * speed * deltaSeconds;
-          thief.y += (dy / distance) * speed * deltaSeconds;
+          const bodyY = player.y + player.height * 0.6;
+          const distance = Math.hypot(player.x - thief.x, bodyY - thief.y);
+          if (!thief.isCommitted) {
+            thief.isCommitted = distance < THIEF_COMMIT_DISTANCE;
+            // (Aimed ahead of him as he runs, so running on isn't enough to dodge it)
+            const dy = bodyY - thief.y;
+            let dx = player.x - thief.x;
+            for (let i = 0; thief.isCommitted && i < 4; i++) {
+              dx = player.x + player.velocityX * (Math.hypot(dx, dy) / THIEF_SPEED) - thief.x;
+            }
+            thief.diveLeft = Math.hypot(dx, dy) || 1;
+            thief.directionX = dx / thief.diveLeft;
+            thief.directionY = dy / thief.diveLeft;
+          }
+          thief.x += thief.directionX * THIEF_SPEED * deltaSeconds;
+          thief.y += thief.directionY * THIEF_SPEED * deltaSeconds;
+          thief.diveLeft -= THIEF_SPEED * deltaSeconds;
           if (distance < 0.6 && active) {
             thief.loot = this.c.steal();
             thief.phase = 'flee';
@@ -994,8 +1018,18 @@
             if (thief.loot) thief.lootMesh = this.addCanvasMesh(this.lootCanvas(thief.loot), 1, 0.44);
             this.c.say(thief.loot ? `STOLEN: ${thief.loot.toUpperCase()}!` : 'NOTHING TO STEAL!', player.x, player.y + 2.2, '#ff5a5a');
             Sfx.wingFlutter();
-          } else if (thief.age > 4) {
-            thief.phase = 'flee';
+          } else if (thief.diveLeft <= 0 || thief.age > 4) {
+            thief.phase = 'gone';
+            thief.fade = 1;
+          }
+        } else if (thief.phase === 'gone') {
+          thief.x += thief.directionX * THIEF_SPEED * deltaSeconds;
+          thief.fade -= deltaSeconds / THIEF_FADE_SECONDS;
+          thief.mesh.material.opacity = Math.max(0, thief.fade);
+          if (thief.fade <= 0) {
+            this.dropMesh(thief.mesh);
+            s.thieves.splice(i, 1);
+            continue;
           }
         } else {
           thief.x += 4 * deltaSeconds;
@@ -1185,11 +1219,13 @@
         s.spatulaTimer -= deltaSeconds;
         if (s.spatulaTimer <= 0) {
           s.spatulaTimer = entry.interval * randomBetween(0.8, 1.2);
-          const mesh = this.addMesh('spatula', 3, 0.47);
+          const mesh = this.addMesh('spatula', SPATULA_SCALE, 0.47);
           const x = camera.position.x + camera.right + 4;
-          const y = player.isGrounded ? player.y + 0.35 : this.c.world.terrain.groundTopAt(player.x) + 0.35;
-          mesh.position.set(x, Number.isFinite(y) ? y : player.y + 0.35, 0.47);
-          s.spatulas.push({ mesh, x, y: mesh.position.y, warn: 0.9, hit: false });
+          const ground = player.isGrounded ? player.y : this.c.world.terrain.groundTopAt(player.x);
+          const floor = Number.isFinite(ground) ? ground : player.y;
+          const { width, height } = mesh.userData.sprite.canvas;
+          mesh.position.set(x, floor + (height * PIXEL_SCALE * SPATULA_SCALE) / 2, 0.47);
+          s.spatulas.push({ mesh, x, floor, halfLength: (width * PIXEL_SCALE * SPATULA_SCALE) / 2, warn: 0.9, hit: false });
           this.c.say('SPATULA! JUMP!', player.x, player.y + 2.4, '#ffd84a');
           Sfx.trapWhoosh();
         }
@@ -1202,8 +1238,8 @@
         }
         spatula.x -= 14 * deltaSeconds;
         spatula.mesh.position.x = spatula.x;
-        const halfLength = (31 * PIXEL_SCALE * 3) / 2;
-        if (!spatula.hit && active && Math.abs(player.x - spatula.x) < halfLength && player.y < spatula.y + 0.25) {
+        const { halfLength } = spatula;
+        if (!spatula.hit && active && Math.abs(player.x - spatula.x) < halfLength && player.y < spatula.floor + SPATULA_HIT_HEIGHT) {
           spatula.hit = true;
           player.takeDamage(1, spatula.x + halfLength);
         }

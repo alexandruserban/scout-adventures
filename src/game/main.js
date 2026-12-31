@@ -1019,15 +1019,18 @@
     });
   }
 
-  /** Past the checkpoint, on his feet: the flag goes up and everything is saved as it is. */
+  /** Past the checkpoint, on the ground or over it at any height: the flag goes up and everything is saved as it is. */
   function checkCheckpoint(deltaSeconds) {
     if (!checkpoint) return;
     checkpoint.update(deltaSeconds);
-    if (checkpointSave || player.isDefeated || player.x < checkpoint.x || !player.isGrounded || arenaState !== ArenaState.CLOSED) return;
-    // Where he comes back: at the flag, or, if he passed it on another way (over a ledge), his last safe footing
-    const isAtFlag = Math.abs(player.x - checkpoint.x) < 2 && Math.abs(player.y - checkpoint.top) < 0.5;
-    if (!isAtFlag && (player.safeX < checkpoint.x || Math.abs(player.safeX - player.x) > 3)) return;
-    checkpointSave = saveCheckpoint(isAtFlag ? { x: checkpoint.x, y: checkpoint.top } : { x: player.safeX, y: player.safeY });
+    if (checkpointSave || player.isDefeated || player.x < checkpoint.x || arenaState !== ArenaState.CLOSED) return;
+    // He always comes back at the flag: it stands on solid ground, clear of pits and traps
+    checkpointSave = saveCheckpoint({ x: checkpoint.x, y: checkpoint.top });
+    // A pit after passing over it brings him back to the flag too, not to before it
+    if (player.safeX < checkpoint.x) {
+      player.safeX = checkpoint.x;
+      player.safeY = checkpoint.top;
+    }
     checkpoint.raise();
     Sfx.puzzleSolved();
     hud.showToast('🚩 CHECKPOINT!', 'If you fall, you start again from here, with everything you have now.', 3.5);

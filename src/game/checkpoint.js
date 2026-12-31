@@ -1,6 +1,6 @@
 /**
  * The checkpoint: a flag halfway along every level (see Forest.Levels.checkpoint for where). Once
- * the boy gets past it the flag goes up, and a defeat before the boss brings him back here, with
+ * the boy gets past it (at any height) the flag goes up, and a defeat before the boss brings him back here, with
  * everything as it was at that moment (see saveCheckpoint in main.js).
  *
  *   const checkpoint = new Forest.Checkpoint(scene, spot, { particles, depthShiftAt });

@@ -1412,7 +1412,7 @@
     hasStarted = true;
     Forest.MainMenu.hide();
     Forest.Game.setPaused(false, 'main-menu');
-    Forest.Music.setMenu(false); // from the title menu's theme to the world's (RESUME: carries on in place)
+    Forest.Music.setMenu(false); // from the menu's theme to the world's (RESUME: carries on in place)
     Forest.Music.setPaused(false);
   }
 
@@ -1434,11 +1434,11 @@
     closeMainMenu();
   }
 
-  /** Esc (or ☰ on phones) during a game: pause, stop the music and bring up the main menu. */
+  /** Esc (or ☰ on phones) during a game: pause and bring up the main menu, with its theme song. */
   function openPauseMenu() {
     if (!hasStarted || Forest.LoadingScreen.isBusy || Forest.MainMenu.isOpen || Forest.WorldMap.isOpen) return;
     Forest.Game.setPaused(true, 'main-menu');
-    Forest.Music.setPaused(true); // the music waits for RESUME
+    Forest.Music.setMenu(true, true); // the world's music waits for RESUME
     pausedDifficultyId = Difficulty.current.id;
     Forest.MainMenu.show({
       mode: 'pause',

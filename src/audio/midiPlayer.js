@@ -246,6 +246,21 @@
       this.activeSources.clear();
     }
 
+    /** Stop, remembering where in the song it was (see resume). */
+    pause() {
+      this.pausedAt = this.context.currentTime - this.loopStart;
+      this.stop();
+    }
+
+    /** Play on from where it was paused. */
+    resume() {
+      this.loopStart = this.context.currentTime + 0.08 - this.pausedAt;
+      const next = this.song.notes.findIndex(note => note.time >= this.pausedAt);
+      this.nextNote = next < 0 ? this.song.notes.length : next;
+      this.timer = setInterval(() => this.schedule(), SCHEDULER_INTERVAL_MS);
+      this.schedule();
+    }
+
     /** Stop for good and unhook from the speakers (a new loop is made for the next song). */
     dispose() {
       this.stop();

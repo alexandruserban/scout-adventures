@@ -191,6 +191,8 @@
       /** True during a boss fight: the boss's theme plays instead of the world's. */
       this.bossFight = false;
       this.levelLoop = null;
+      /** The game's own track, held where it was while the pause menu plays the menu's theme (see setMenu). */
+      this.heldLoop = null;
       /** Why everything is silenced right now ('background', 'pause'); it plays again once none are left. */
       this.quietReasons = new Set();
     }
@@ -200,21 +202,50 @@
       if (themeId === this.themeId && !this.bossFight) return;
       this.themeId = themeId;
       this.bossFight = false; // (re)starting a level always begins with the world's own music
-      if (this.isPlaying) this.start();
+      this.restartGameTrack();
     }
 
-    /** The title menu comes up (true) or goes away for a game (false): swap between its theme and the world's. */
-    setMenu(onMenu) {
+    /**
+     * The main menu comes up (true) or goes away for a game (false): swap between its theme and the world's.
+     * @param {boolean} [holdGameTrack] on the pause menu: the game's track carries on from where it was afterwards
+     */
+    setMenu(onMenu, holdGameTrack = false) {
+      if (onMenu && !holdGameTrack) this.dropHeldLoop();
       if (onMenu === this.onMenu) return;
       this.onMenu = onMenu;
-      if (this.isPlaying) this.start();
+      if (!this.isPlaying) return;
+      const held = this.heldLoop;
+      this.heldLoop = null;
+      if (onMenu && holdGameTrack && this.levelLoop) {
+        this.levelLoop.pause();
+        this.heldLoop = this.levelLoop;
+        this.levelLoop = null;
+      }
+      this.start();
+      if (onMenu || !held) return;
+      // Back in the game: its own track again, where it was
+      if (this.levelLoop) this.levelLoop.dispose();
+      this.levelLoop = held;
+      held.setMuted(synth.muted, LEVEL_TRACK_VOLUME * this.volume);
+      held.resume();
+    }
+
+    dropHeldLoop() {
+      if (this.heldLoop) this.heldLoop.dispose();
+      this.heldLoop = null;
+    }
+
+    /** The game's track changed: play it from its start (once the menu is gone, if that is up). */
+    restartGameTrack() {
+      this.dropHeldLoop();
+      if (this.isPlaying && !this.onMenu) this.start();
     }
 
     /** The boss fight starts (true) or ends (false): swap between the boss's theme and the world's. */
     setBossFight(active) {
       if (active === this.bossFight) return;
       this.bossFight = active;
-      if (this.isPlaying) this.start();
+      this.restartGameTrack();
     }
 
     /**
@@ -379,7 +410,7 @@
       this.setQuiet('story', showing);
     }
 
-    /** True while the app is in the background (not just quiet for a story page or the pause menu). */
+    /** True while the app is in the background (not just quiet for a story page). */
     get isInBackground() {
       return this.quietReasons.has('background');
     }
@@ -389,14 +420,14 @@
       this.setQuiet('background', backgrounded);
     }
 
-    /** The game is paused (true) on the pause menu, or resumed (false): the music stops meanwhile. */
+    /** Hold the music (true) while the game is left for the title screen, or let it play (false). */
     setPaused(paused) {
       this.setQuiet('pause', paused);
     }
 
     /**
      * Silence everything for `reason`, or lift it; the music only plays on once no reason is left
-     * (e.g. coming back to the app with the pause menu still open stays quiet). The MIDI tracks and
+     * (e.g. coming back to the app with a story page still open stays quiet). The MIDI tracks and
      * the chiptune run on the synth, which freezes in place; the mp3 soundtrack is paused here.
      */
     setQuiet(reason, quiet) {

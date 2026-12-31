@@ -11,7 +11,7 @@
    * A level: a point each time he lost his full health's worth of hearts (as many as the difficulty
    * starts with), one for every defeat, and LEFT_LEVEL_POINTS for every monster left behind. Tuned to a
    * playtest: the Whispering Forest with 17 hearts lost, one defeat and 4 monsters left felt easy (4.2).
-   * A spot (one section of the way): a point for every second there, plus the two below.
+   * A spot (one section of the way): the SPOT_POINTS below.
    */
   const GRADES = [
     { id: 'EASY', from: 0, color: '#22c55e', mark: '✓' },
@@ -20,8 +20,10 @@
     { id: 'VERY HARD', from: 13, color: '#b455e0', mark: '!!!' }
   ];
   const LEFT_LEVEL_POINTS = 0.1;
-  const HEART_SPOT_POINTS = 2;
-  const LEFT_SPOT_POINTS = 1;
+  /** `second`: only those beyond what the spot normally takes, so ferries and signs don't count (see Forest.NormalTimes). */
+  const SPOT_POINTS = { defeat: 5, heart: 2, second: 0.5, monster: 0.5 };
+  /** Normal seconds in a spot of a level without normal times of its own (walking straight through takes under one). */
+  const DEFAULT_NORMAL_SECONDS = 2;
   const gradeOf = points => GRADES.filter(grade => points >= grade.from).pop();
   const TIME_COLOR = '#5b9bd5';
   const INK = '#e2e8f0';
@@ -158,39 +160,50 @@
   }
 
   // ------------------------------------------
-  // One level from its start to the boss: the time spent in every few steps of the way, plus points for
-  // the hearts lost and the monsters left behind there
+  // One level from its start to the boss, every few steps of the way: how hard it was, and the time spent
   // ------------------------------------------
   const WAY = { left: 34, right: 110, top: 14, height: 110, slot: 7, bar: 5 };
 
   const hasSections = level => Boolean(level.sectionSeconds && level.sectionSeconds.some(seconds => seconds > 0));
+  const fallsIn = (level, section) => level.defeats.filter(defeat => defeat.section === section).length;
   const monstersIn = (level, section) => (level.sectionMonsters ? level.sectionMonsters[section] : 0);
-  const spotPoints = (level, section) => level.sectionSeconds[section] + level.sectionHearts[section] * HEART_SPOT_POINTS + monstersIn(level, section) * LEFT_SPOT_POINTS;
+  /** Seconds beyond what the spot normally takes, for as many goes as he came through it. */
+  function extraSeconds(level, section) {
+    const times = Forest.NormalTimes && Forest.NormalTimes[level.name];
+    const isKnown = times && times.length === level.sectionSeconds.length;
+    const normal = isKnown ? Math.max(1, times[section]) : DEFAULT_NORMAL_SECONDS;
+    const goes = level.sectionGoes ? Math.max(1, level.sectionGoes[section]) : 1;
+    return Math.max(0, level.sectionSeconds[section] - normal * goes);
+  }
+  const spotPoints = (level, section) => fallsIn(level, section) * SPOT_POINTS.defeat + level.sectionHearts[section] * SPOT_POINTS.heart
+    + extraSeconds(level, section) * SPOT_POINTS.second + monstersIn(level, section) * SPOT_POINTS.monster;
   const allSpotPoints = level => level.sectionSeconds.map((_, section) => spotPoints(level, section));
   const hardestSection = level => allSpotPoints(level).reduce((best, points, section, all) => (points > all[best] ? section : best), 0);
-  const fallsIn = (level, section) => level.defeats.filter(defeat => defeat.section === section).length;
 
   function describeSection(level, section) {
     const from = section * PlayLog.SECTION_STEPS;
     const points = spotPoints(level, section);
-    const parts = [`${level.sectionSeconds[section].toFixed(1)} seconds`];
+    const extra = extraSeconds(level, section);
+    const parts = [`${level.sectionSeconds[section].toFixed(1)} seconds${extra >= 0.05 ? `, ${extra.toFixed(1)} beyond normal` : ''}`];
     if (level.sectionHearts[section]) parts.push(`${plural(level.sectionHearts[section], 'heart')} lost`);
     if (fallsIn(level, section)) parts.push(plural(fallsIn(level, section), 'defeat'));
     if (monstersIn(level, section)) parts.push(`${plural(monstersIn(level, section), 'monster')} left behind`);
     return `Steps ${from} to ${from + PlayLog.SECTION_STEPS}: ${gradeOf(points).id}, ${points.toFixed(1)} points (${parts.join(', ')})`;
   }
 
-  function wayChart(level, selected = null) {
+  /** @param {boolean} [onlyTime] just the seconds spent, instead of how hard it was */
+  function wayChart(level, selected = null, onlyTime = false) {
     const { sectionSeconds } = level;
     const base = WAY.top + WAY.height;
     const right = WAY.left + sectionSeconds.length * WAY.slot;
     const width = right + WAY.right;
-    const { top, ticks } = axis(Math.max(15, ...allSpotPoints(level)), [5, 10, 20, 50, 100]);
+    const { top, ticks } = onlyTime ? axis(Math.max(4, ...sectionSeconds), [1, 2, 5, 10, 15, 30, 60, 120])
+      : axis(Math.max(15, ...allSpotPoints(level)), [5, 10, 20, 50, 100]);
     const yOf = seconds => base - (seconds / top) * WAY.height;
     const middle = section => WAY.left + (section + 0.5) * WAY.slot;
     const text = (x, y, words, anchor = 'middle', ink = MUTED) => `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${ink}" font-size="8" stroke="${SURFACE}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${escape(words)}</text>`;
-    const parts = ticks.map(tick => `<path d="M${WAY.left} ${yOf(tick)}H${right}" stroke="${tick ? '#24362f' : '#4b6358'}"/>${text(WAY.left - 5, yOf(tick) + 3, tick, 'end')}`);
-    limitsOf().filter(isRoomy(yOf)).forEach(limit => {
+    const parts = ticks.map(tick => `<path d="M${WAY.left} ${yOf(tick)}H${right}" stroke="${tick ? '#24362f' : '#4b6358'}"/>${text(WAY.left - 5, yOf(tick) + 3, onlyTime ? `${tick}s` : tick, 'end')}`);
+    (onlyTime ? [] : limitsOf()).filter(isRoomy(yOf)).forEach(limit => {
       parts.push(`<path d="M${WAY.left} ${yOf(limit.at)}H${right}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 4"/>${text(right + 5, yOf(limit.at) + 3, limit.name, 'start', INK)}`);
     });
     if (level.checkpointSection !== null && level.checkpointSection !== undefined) {
@@ -199,27 +212,24 @@
     }
     sectionSeconds.forEach((seconds, section) => {
       const x = WAY.left + section * WAY.slot;
-      const points = spotPoints(level, section);
+      const points = onlyTime ? seconds : spotPoints(level, section);
       const height = points > 0 ? Math.max(1, base - yOf(points)) : 0;
-      const timeHeight = Math.min(height, base - yOf(seconds));
-      const { color } = gradeOf(points);
+      const color = onlyTime ? TIME_COLOR : gradeOf(points).color;
       parts.push(`<g class="report-section" data-section="${section}"><title>${escape(describeSection(level, section))}</title>`
-        + `<rect x="${x}" y="${WAY.top}" width="${WAY.slot}" height="${WAY.height + 44}" fill="#ffffff" fill-opacity="${section === selected ? 0.16 : 0}"/>`
-        + (height ? `<path d="${barPath(x + 1, base - height, WAY.bar, height, 2)}" fill="${color}" fill-opacity="${height > timeHeight ? 0.5 : 1}"/>` : '')
-        // The time itself is the solid part; the paler top is what the hearts and monsters add
-        + (height > timeHeight && timeHeight > 0 ? `<rect x="${x + 1}" y="${base - timeHeight}" width="${WAY.bar}" height="${timeHeight}" fill="${color}"/>` : '')
-        + (level.sectionHearts[section] ? `<circle cx="${middle(section)}" cy="${base + 20}" r="2.5" fill="${INK}"/>` : '')
-        + (fallsIn(level, section) ? text(middle(section), base + 33, '✗', 'middle', INK) : '')
-        + (monstersIn(level, section) ? text(middle(section), base + 43, monstersIn(level, section), 'middle', INK) : '')
+        + `<rect x="${x}" y="${WAY.top}" width="${WAY.slot}" height="${WAY.height + (onlyTime ? 14 : 44)}" fill="#ffffff" fill-opacity="${section === selected ? 0.16 : 0}"/>`
+        + (height ? `<path d="${barPath(x + 1, base - height, WAY.bar, height, 2)}" fill="${color}"/>` : '')
+        + (!onlyTime && level.sectionHearts[section] ? `<circle cx="${middle(section)}" cy="${base + 20}" r="2.5" fill="${INK}"/>` : '')
+        + (!onlyTime && fallsIn(level, section) ? text(middle(section), base + 33, '✗', 'middle', INK) : '')
+        + (!onlyTime && monstersIn(level, section) ? text(middle(section), base + 43, monstersIn(level, section), 'middle', INK) : '')
         + '</g>');
     });
     for (let section = 0; section < sectionSeconds.length - 4; section += 10) parts.push(text(WAY.left + section * WAY.slot, base + 11, section * PlayLog.SECTION_STEPS));
-    [[11, 'STEPS'], [23, 'HURT'], [33, 'FELL'], [43, 'MONSTERS LEFT']].forEach(([y, words]) => parts.push(text(right + 5, base + y, words, 'start')));
-    return `<svg class="report-chart" viewBox="0 0 ${width} ${base + 48}" style="max-width:${Math.round(width * 1.5)}px" role="img" aria-label="How hard each part was, level ${level.number}">${parts.join('')}</svg>`;
+    [[11, 'STEPS'], [23, 'HURT'], [33, 'FELL'], [43, 'MONSTERS LEFT']].slice(0, onlyTime ? 1 : 4).forEach(([y, words]) => parts.push(text(right + 5, base + y, words, 'start')));
+    return `<svg class="report-chart" viewBox="0 0 ${width} ${base + (onlyTime ? 18 : 48)}" style="max-width:${Math.round(width * 1.5)}px" role="img" aria-label="${onlyTime ? 'Seconds spent in' : 'How hard was'} each part of level ${level.number}">${parts.join('')}</svg>`;
   }
 
   const scaleLegend = () => `<div class="report-legend">${GRADES.map((grade, index) => `<span><i style="background:${grade.color}"></i>${grade.id}: ${index ? `${grade.from}+` : `UNDER ${GRADES[1].from}`}</span>`).join('')}</div>`;
-  const spotRule = `1 point for every second, ${HEART_SPOT_POINTS} for every heart lost there and ${LEFT_SPOT_POINTS} for every monster left behind there. The solid part of a bar is the time.`;
+  const spotRule = `${SPOT_POINTS.defeat} points for every defeat there, ${SPOT_POINTS.heart} for every heart lost, ${SPOT_POINTS.second} for every second beyond normal and ${SPOT_POINTS.monster} for every monster left behind.`;
 
   function timeChart(levels) {
     return columnChart(levels, {
@@ -252,7 +262,7 @@
     if (level.defeats.length) lines.push(['FELL AT', defeatSpots(level)]);
     const section = hasSections(level) ? selectedSection ?? hardestSection(level) : null;
     const way = section === null ? '' : `<div class="report-line">How hard each part was, all tries together. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps: ${spotRule}</div>`
-      + `${scaleLegend()}${wayChart(level, section)}<div class="report-line report-picked"><b>${selectedSection === null ? 'HARDEST: ' : ''}</b>${describeSection(level, section)}</div>`;
+      + `${scaleLegend()}${wayChart(level, section)}<div class="report-line report-picked"><b>${selectedSection === null ? 'HARDEST: ' : ''}</b>${describeSection(level, section)}</div><div class="report-line">Seconds spent in each part:</div>${wayChart(level, section, true)}`;
     return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id}</div>`
       + way
       + `<div class="stats-list">${rows.map(([name, value]) => `<div class="stats-row"><span class="stats-label">${name}</span><span class="stats-value">${escape(value)}</span></div>`).join('')}</div>`
@@ -305,8 +315,8 @@
   function wayCharts(levels) {
     const walked = levels.filter(hasSections);
     if (!walked.length) return '';
-    return `<h3>How hard each part of a level was</h3><p>Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss, all tries together: ${spotRule} Walking straight through takes under a second. Dots mark lost hearts, ✗ marks defeats.</p>${scaleLegend()}`
-      + walked.map(level => `<h4><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}</h4><p>Hardest: ${escape(describeSection(level, hardestSection(level)).toLowerCase())}. Boss fight: ${formatTime(level.bossSeconds)}.</p>${wayChart(level)}`).join('');
+    return `<h3>How hard each part of a level was</h3><p>Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss, all tries together: ${spotRule} The blue graph is the seconds spent. Dots mark lost hearts, ✗ marks defeats.</p>${scaleLegend()}`
+      + walked.map(level => `<h4><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}</h4><p>Hardest: ${escape(describeSection(level, hardestSection(level)).toLowerCase())}. Boss fight: ${formatTime(level.bossSeconds)}.</p>${wayChart(level)}${wayChart(level, null, true)}`).join('');
   }
 
   function exportedAdventure(adventure) {

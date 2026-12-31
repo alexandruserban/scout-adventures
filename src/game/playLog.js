@@ -34,6 +34,8 @@
   /** The level being played (null: nothing is logged). */
   let current = null;
   let isDirty = false;
+  /** The sections he has been in on this go. */
+  let visited = new Set();
 
   /** Seconds are kept to the hundredth, so the log stays small. */
   const shorten = (key, value) => (typeof value === 'number' && !Number.isInteger(value) ? Math.round(value * 100) / 100 : value);
@@ -111,9 +113,11 @@
       if (!record.sectionSeconds || record.sectionSeconds.length !== count) {
         record.sectionSeconds = Array(count).fill(0);
         record.sectionHearts = Array(count).fill(0);
+        record.sectionGoes = Array(count).fill(0);
         delete record.sectionMonsters;
       }
       record.tries++;
+      visited = new Set();
       current = record;
       record.checkpointSection = Number.isFinite(checkpointX) ? sectionAt(checkpointX) : null;
       saveNow();
@@ -129,7 +133,15 @@
     tick(seconds, inArena, x) {
       if (!current || current.isCleared) return;
       current[inArena ? 'bossSeconds' : 'levelSeconds'] += seconds;
-      if (!inArena) current.sectionSeconds[sectionAt(x)] += seconds;
+      if (!inArena) {
+        const section = sectionAt(x);
+        current.sectionSeconds[section] += seconds;
+        // On how many goes he came through here (a log from before this was counted does without)
+        if (current.sectionGoes && !visited.has(section)) {
+          visited.add(section);
+          current.sectionGoes[section]++;
+        }
+      }
       isDirty = true;
     },
 

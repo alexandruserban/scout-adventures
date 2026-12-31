@@ -7,8 +7,11 @@
  */
 (function (Forest) {
   const STORAGE_KEY = 'pixelScott.playLog';
+  /** Plays that are over and have left the log (see archive); written only when one is added. */
+  const PAST_STORAGE_KEY = 'pixelScott.playLog.past';
+  const MAX_PAST_PLAYS = 400;
   const SAVE_VERSION = 1;
-  /** Older adventures are dropped. */
+  /** The levels of older adventures move to the past plays. */
   const MAX_ADVENTURES = 5;
   /** Play time is written out at most this often (everything else straight away). */
   const SAVE_EVERY_MS = 5000;
@@ -17,9 +20,9 @@
   const SECTION_STEPS = 3;
   const sectionLength = () => SECTION_STEPS * Forest.Player.STEP_LENGTH;
 
-  function load() {
+  function load(key) {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      const saved = JSON.parse(localStorage.getItem(key));
       if (saved && saved.version === SAVE_VERSION && Array.isArray(saved.adventures)) {
         return saved.adventures.filter(entry => entry && entry.levels && typeof entry.levels === 'object');
       }
@@ -30,7 +33,9 @@
   }
 
   /** Oldest first; the last one is being played (an adventure, or the test levels: `isTest`). */
-  const adventures = load();
+  const adventures = load(STORAGE_KEY);
+  /** One entry like an adventure, with a single level, for each past play. Oldest first. */
+  const past = load(PAST_STORAGE_KEY);
   /** The level being played (null: nothing is logged). */
   let current = null;
   let isDirty = false;
@@ -66,11 +71,26 @@
   });
   window.addEventListener('pagehide', save);
 
+  /** Keep a play that is about to leave the log, so it still counts in the report on all plays. */
+  function archive({ startedAt, difficulty, startHearts, isTest }, records) {
+    if (!records.length) return;
+    past.push(...records.map(record => ({ startedAt, difficulty, startHearts, isTest, levels: { [record.number]: record } })));
+    past.splice(0, past.length - MAX_PAST_PLAYS);
+    try {
+      localStorage.setItem(PAST_STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, adventures: past }, shorten));
+    } catch (error) {
+      // Storage unavailable: past plays just aren't kept
+    }
+  }
+
   function startAdventure(difficultyId) {
     current = null;
     adventures.push({ startedAt: Date.now(), difficulty: difficultyId, levels: {} });
     const real = adventures.filter(entry => !entry.isTest);
-    real.slice(0, Math.max(0, real.length - MAX_ADVENTURES)).forEach(entry => adventures.splice(adventures.indexOf(entry), 1));
+    real.slice(0, Math.max(0, real.length - MAX_ADVENTURES)).forEach(entry => {
+      archive(entry, Object.values(entry.levels));
+      adventures.splice(adventures.indexOf(entry), 1);
+    });
     saveNow();
   }
 
@@ -98,12 +118,15 @@
     /**
      * A level starts, or is started again after a defeat.
      * @param {{number:number, name:string, icon:string, difficulty:string, quest:string, coins:number, monsters:number, startX:number, bossX:number, checkpointX:number|null,
-     *   isTest:boolean, isNewGo:boolean, startHearts:number}} level `isNewGo`: a test level picked afresh, so its last go is forgotten
+     *   isTest:boolean, isNewGo:boolean, startHearts:number}} level `isNewGo`: a test level picked afresh, so its last go becomes a past play
      */
     startLevel({ number, name, icon, difficulty, quest, coins, monsters, startX, bossX, checkpointX, isTest = false, isNewGo = false, startHearts }) {
       const adventure = logFor(difficulty, isTest, startHearts);
       const last = adventure.levels[number];
-      if (isTest && last && (isNewGo || last.isCleared)) delete adventure.levels[number];
+      if (isTest && last && (isNewGo || last.isCleared)) {
+        archive(adventure, [last]);
+        delete adventure.levels[number];
+      }
       const record = adventure.levels[number] || {
         tries: 0, levelSeconds: 0, bossSeconds: 0, defeats: [], heartsLost: {}, isCleared: false, isQuestDone: false, questProgress: ''
       };
@@ -195,6 +218,11 @@
     /** The logged adventures with a level played, newest first. */
     get adventures() {
       return adventures.filter(entry => Object.keys(entry.levels).length > 0).reverse();
+    },
+
+    /** Plays no longer among the adventures, one level each, newest first. */
+    get pastPlays() {
+      return past.slice().reverse();
     },
 
     save

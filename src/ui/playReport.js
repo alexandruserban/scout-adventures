@@ -40,7 +40,7 @@
   const exportButton = document.getElementById('btn-report-export');
   const closeButton = document.getElementById('btn-report-close');
 
-  /** Which adventure (0 = newest) and which level number is shown. */
+  /** Which of the views (0 = all plays) and which level number is shown. */
   let adventureIndex = 0;
   let selectedNumber = null;
   /** Which part of that level is described under its graph (null: the hardest). */
@@ -48,7 +48,10 @@
 
   const escape = text => String(text).replace(/[&<>"']/g, letter => `&#${letter.charCodeAt(0)};`);
   const sum = values => values.reduce((total, value) => total + value, 0);
-  const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+  const mean = values => (values.length ? sum(values) / values.length : 0);
+  /** Averages over several plays have a decimal. */
+  const round = value => Math.round(value * 10) / 10;
+  const plural = (count, word) => `${round(count)} ${word}${round(count) === 1 ? '' : 's'}`;
 
   function formatTime(seconds) {
     const total = Math.round(seconds);
@@ -73,6 +76,7 @@
       struggle,
       grade: gradeOf(struggle),
       seconds: record.levelSeconds + record.bossSeconds,
+      defeatCount: record.defeats.length,
       bossDefeats: record.defeats.filter(defeat => defeat.at === 'boss').length,
       causes: Object.entries(record.heartsLost).sort((a, b) => b[1] - a[1]),
       questState,
@@ -81,11 +85,100 @@
     };
   }
 
-  const levelsOf = adventure => Object.values(adventure.levels).sort((a, b) => a.number - b.number).map(record => describe(record, startHeartsOf(adventure)));
+  const levelsOf = adventure => (adventure.isAll ? allLevels(adventure.difficulty)
+    : Object.values(adventure.levels).sort((a, b) => a.number - b.number).map(record => describe(record, startHeartsOf(adventure))));
 
-  const defeatSpots = level => level.defeats.map(({ at, cause }) => `${at === 'boss' ? 'boss fight' : `${at}% of the way`} (${cause})`).join(', ');
+  // ------------------------------------------
+  // All plays of a level together, whenever they were: the averages of a play
+  // ------------------------------------------
+  /** A level only looked into says nothing about it. */
+  const MIN_PLAY_SECONDS = 20;
+  const counts = record => record.isCleared || record.defeats.length > 0 || record.levelSeconds + record.bossSeconds >= MIN_PLAY_SECONDS;
 
-  function adventureName({ startedAt, difficulty, isTest }) {
+  /** Every play at a difficulty, newest first: { record, startHearts }. */
+  const playsAt = difficulty => [...PlayLog.adventures, ...PlayLog.pastPlays].filter(entry => entry.difficulty === difficulty)
+    .flatMap(entry => Object.values(entry.levels).filter(counts).map(record => describe(record, startHeartsOf(entry))));
+
+  function allLevels(difficulty) {
+    const byName = new Map();
+    playsAt(difficulty).forEach(play => byName.set(play.name, [...(byName.get(play.name) || []), play]));
+    return [...byName.values()].map(combine).sort((a, b) => a.number - b.number);
+  }
+
+  /** @param {object[]} plays of one level (see describe), newest first */
+  function combine(plays) {
+    const [newest] = plays;
+    const average = key => mean(plays.map(play => play[key]));
+    const cleared = plays.filter(play => play.isCleared);
+    const averageCleared = key => round(mean(cleared.map(play => play[key])));
+    const struggle = round(average('struggle'));
+    const questsDone = cleared.filter(play => play.isQuestDone).length;
+    const heartsLost = {};
+    plays.forEach(play => play.causes.forEach(([cause, hearts]) => {
+      heartsLost[cause] = (heartsLost[cause] || 0) + hearts / plays.length;
+    }));
+    const all = {
+      ...newest,
+      plays: plays.length,
+      clearedPlays: cleared.length,
+      isCleared: cleared.length > 0,
+      struggle,
+      grade: gradeOf(struggle),
+      hearts: round(average('hearts')),
+      left: round(average('left')),
+      tries: round(average('tries')),
+      defeatCount: round(average('defeatCount')),
+      bossDefeats: round(average('bossDefeats')),
+      defeats: plays.flatMap(play => play.defeats),
+      seconds: average('seconds'),
+      levelSeconds: average('levelSeconds'),
+      bossSeconds: average('bossSeconds'),
+      causes: Object.entries(heartsLost).sort((a, b) => b[1] - a[1]),
+      coins: averageCleared('coins'),
+      monsters: averageCleared('monsters')
+    };
+    if (newest.quest && cleared.length) {
+      const isMostlyDone = questsDone >= cleared.length / 2;
+      Object.assign(all, { isQuestDone: isMostlyDone, questState: isMostlyDone ? 'done' : 'missed', questMark: isMostlyDone ? '★' : '✗', questText: `Completed in ${questsDone} of ${cleared.length}` });
+    }
+    // Each spot: the average of the plays that got there (as long as the level had the same length)
+    const walked = plays.filter(hasSections);
+    if (walked.length) {
+      const count = walked[0].sectionSeconds.length;
+      const same = walked.filter(play => play.sectionSeconds.length === count);
+      const spots = Array.from({ length: count }, (_, section) => same.filter(play => play.sectionSeconds[section] > 0));
+      const perSpot = value => spots.map((there, section) => mean(there.map(play => value(play, section))));
+      Object.assign(all, {
+        sectionSeconds: perSpot((play, section) => play.sectionSeconds[section]),
+        sectionHearts: perSpot((play, section) => play.sectionHearts[section]),
+        sectionMonsters: perSpot(monstersIn),
+        sectionFalls: perSpot(fallsIn),
+        sectionExtra: perSpot(extraSeconds),
+        sectionPoints: perSpot(spotPoints),
+        checkpointSection: walked[0].checkpointSection
+      });
+    }
+    return all;
+  }
+
+  /** What the report shows: all plays at each difficulty (the one played last first), then every adventure. */
+  function views() {
+    const { adventures } = PlayLog;
+    const difficulties = [...new Set([...adventures, ...PlayLog.pastPlays].map(entry => entry.difficulty))].filter(difficulty => playsAt(difficulty).length);
+    return [...difficulties.map(difficulty => ({ isAll: true, difficulty })), ...adventures];
+  }
+
+  function defeatSpots(level) {
+    const spots = new Map();
+    level.defeats.forEach(({ at, cause }) => {
+      const spot = `${at === 'boss' ? 'boss fight' : `${at}% of the way`} (${cause})`;
+      spots.set(spot, (spots.get(spot) || 0) + 1);
+    });
+    return [...spots].sort((a, b) => b[1] - a[1]).map(([spot, times]) => (times > 1 ? `${spot} x${times}` : spot)).join(', ');
+  }
+
+  function adventureName({ startedAt, difficulty, isTest, isAll }) {
+    if (isAll) return `ALL PLAYS · ${difficulty}`;
     if (isTest) return `TEST LEVELS · ${difficulty}`;
     const date = new Date(startedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     return `${date} · ${difficulty}`;
@@ -155,7 +248,7 @@
       ...axis(Math.max(15, ...levels.map(level => level.struggle)), [5, 10, 20, 50, 100]),
       limits: limitsOf(),
       showQuests: true,
-      tip: level => `Level ${level.number}, ${level.name}: ${level.grade.id}, struggle ${level.struggle} (${plural(level.defeats.length, 'defeat')}, ${plural(level.hearts, 'heart')} lost, ${plural(level.left, 'monster')} left behind). Quest: ${level.questText}`
+      tip: level => `Level ${level.number}, ${level.name}: ${level.grade.id}, struggle ${level.struggle} (${plural(level.defeatCount, 'defeat')}, ${plural(level.hearts, 'heart')} lost, ${plural(level.left, 'monster')} left behind). Quest: ${level.questText}`
     }, selected);
   }
 
@@ -165,17 +258,18 @@
   const WAY = { left: 34, right: 110, top: 14, height: 110, slot: 7, bar: 5 };
 
   const hasSections = level => Boolean(level.sectionSeconds && level.sectionSeconds.some(seconds => seconds > 0));
-  const fallsIn = (level, section) => level.defeats.filter(defeat => defeat.section === section).length;
+  const fallsIn = (level, section) => level.sectionFalls ? level.sectionFalls[section] : level.defeats.filter(defeat => defeat.section === section).length;
   const monstersIn = (level, section) => (level.sectionMonsters ? level.sectionMonsters[section] : 0);
   /** Seconds beyond what the spot normally takes, for as many goes as he came through it. */
   function extraSeconds(level, section) {
+    if (level.sectionExtra) return level.sectionExtra[section];
     const times = Forest.NormalTimes && Forest.NormalTimes[level.name];
     const isKnown = times && times.length === level.sectionSeconds.length;
     const normal = isKnown ? Math.max(1, times[section]) : DEFAULT_NORMAL_SECONDS;
     const goes = level.sectionGoes ? Math.max(1, level.sectionGoes[section]) : 1;
     return Math.max(0, level.sectionSeconds[section] - normal * goes);
   }
-  const spotPoints = (level, section) => fallsIn(level, section) * SPOT_POINTS.defeat + level.sectionHearts[section] * SPOT_POINTS.heart
+  const spotPoints = (level, section) => level.sectionPoints ? level.sectionPoints[section] : fallsIn(level, section) * SPOT_POINTS.defeat + level.sectionHearts[section] * SPOT_POINTS.heart
     + extraSeconds(level, section) * SPOT_POINTS.second + monstersIn(level, section) * SPOT_POINTS.monster;
   const allSpotPoints = level => level.sectionSeconds.map((_, section) => spotPoints(level, section));
   const hardestSection = level => allSpotPoints(level).reduce((best, points, section, all) => (points > all[best] ? section : best), 0);
@@ -185,9 +279,9 @@
     const points = spotPoints(level, section);
     const extra = extraSeconds(level, section);
     const parts = [`${level.sectionSeconds[section].toFixed(1)} seconds${extra >= 0.05 ? `, ${extra.toFixed(1)} beyond normal` : ''}`];
-    if (level.sectionHearts[section]) parts.push(`${plural(level.sectionHearts[section], 'heart')} lost`);
-    if (fallsIn(level, section)) parts.push(plural(fallsIn(level, section), 'defeat'));
-    if (monstersIn(level, section)) parts.push(`${plural(monstersIn(level, section), 'monster')} left behind`);
+    if (round(level.sectionHearts[section])) parts.push(`${plural(level.sectionHearts[section], 'heart')} lost`);
+    if (round(fallsIn(level, section))) parts.push(plural(fallsIn(level, section), 'defeat'));
+    if (round(monstersIn(level, section))) parts.push(`${plural(monstersIn(level, section), 'monster')} left behind`);
     return `Steps ${from} to ${from + PlayLog.SECTION_STEPS}: ${gradeOf(points).id}, ${points.toFixed(1)} points (${parts.join(', ')})`;
   }
 
@@ -220,7 +314,7 @@
         + (height ? `<path d="${barPath(x + 1, base - height, WAY.bar, height, 2)}" fill="${color}"/>` : '')
         + (!onlyTime && level.sectionHearts[section] ? `<circle cx="${middle(section)}" cy="${base + 20}" r="2.5" fill="${INK}"/>` : '')
         + (!onlyTime && fallsIn(level, section) ? text(middle(section), base + 33, '✗', 'middle', INK) : '')
-        + (!onlyTime && monstersIn(level, section) ? text(middle(section), base + 43, monstersIn(level, section), 'middle', INK) : '')
+        + (!onlyTime && Math.round(monstersIn(level, section)) ? text(middle(section), base + 43, Math.round(monstersIn(level, section)), 'middle', INK) : '')
         + '</g>');
     });
     for (let section = 0; section < sectionSeconds.length - 4; section += 10) parts.push(text(WAY.left + section * WAY.slot, base + 11, section * PlayLog.SECTION_STEPS));
@@ -250,27 +344,27 @@
     const rows = [
       ['TIME', `${formatTime(level.levelSeconds)} + BOSS ${formatTime(level.bossSeconds)}`],
       ['TRIES', level.tries],
-      ['DEFEATS', level.defeats.length ? `${level.defeats.length} (${level.bossDefeats} BY THE BOSS)` : 'NONE'],
+      ['DEFEATS', level.defeatCount ? `${level.defeatCount} (${level.bossDefeats} BY THE BOSS)` : 'NONE'],
       ['HEARTS LOST', level.hearts],
       ['MONSTERS LEFT', level.left],
       ['QUEST', level.questText.toUpperCase()],
-      ['LEVEL', level.isCleared ? 'CLEARED' : 'NOT CLEARED YET']
+      ['LEVEL', level.plays ? `CLEARED IN ${level.clearedPlays} OF ${level.plays}` : level.isCleared ? 'CLEARED' : 'NOT CLEARED YET']
     ];
     if (level.isCleared) rows.push(['COINS', `${level.coins}/${level.coinsTotal}`], ['MONSTERS', `${level.monsters}/${level.monstersTotal}`]);
     const lines = [];
-    if (level.causes.length) lines.push(['HURT BY', level.causes.slice(0, 5).map(([cause, hearts]) => `${cause} ${hearts}`).join(', ')]);
+    if (level.causes.length) lines.push(['HURT BY', level.causes.slice(0, 5).map(([cause, hearts]) => `${cause} ${round(hearts)}`).join(', ')]);
     if (level.defeats.length) lines.push(['FELL AT', defeatSpots(level)]);
     const section = hasSections(level) ? selectedSection ?? hardestSection(level) : null;
-    const way = section === null ? '' : `<div class="report-line">How hard each part was, all tries together. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps: ${spotRule}</div>`
+    const way = section === null ? '' : `<div class="report-line">How hard each part was, ${level.plays ? `the average of ${plural(level.plays, 'play')}` : 'all tries together'}. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps: ${spotRule}</div>`
       + `${scaleLegend()}${wayChart(level, section)}<div class="report-line report-picked"><b>${selectedSection === null ? 'HARDEST: ' : ''}</b>${describeSection(level, section)}</div><div class="report-line">Seconds spent in each part:</div>${wayChart(level, section, true)}`;
-    return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id}</div>`
+    return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id}${level.plays ? ` (${plural(level.plays, 'PLAY').toUpperCase()})` : ''}</div>`
       + way
       + `<div class="stats-list">${rows.map(([name, value]) => `<div class="stats-row"><span class="stats-label">${name}</span><span class="stats-value">${escape(value)}</span></div>`).join('')}</div>`
       + lines.map(([name, value]) => `<div class="report-line"><b>${name}:</b> ${escape(value)}</div>`).join('');
   }
 
   function render() {
-    const { adventures } = PlayLog;
+    const adventures = views();
     exportButton.style.display = adventures.length ? '' : 'none';
     picker.style.display = adventures.length > 1 ? '' : 'none';
     if (!adventures.length) {
@@ -281,7 +375,7 @@
     const levels = levelsOf(adventures[adventureIndex]);
     // The hardest level is opened first
     const selected = levels.find(level => level.number === selectedNumber) || levels.reduce((hardest, level) => (level.struggle > hardest.struggle ? level : hardest));
-    content.innerHTML = `<div class="report-line">Struggle: 1 for every ${startHeartsOf(adventures[adventureIndex])} hearts lost, 1 for every defeat, ${LEFT_LEVEL_POINTS} for every monster left behind. Tap a level for more.</div>`
+    content.innerHTML = `<div class="report-line">${adventures[adventureIndex].isAll ? 'The average of every play, whenever it was. ' : ''}Struggle: 1 for every ${startHeartsOf(adventures[adventureIndex])} hearts lost, 1 for every defeat, ${LEFT_LEVEL_POINTS} for every monster left behind. Tap a level for more.</div>`
       + legend() + struggleChart(levels, selected.number) + detail(selected);
   }
 
@@ -293,15 +387,15 @@
       ['Level', level => `${level.number}. ${level.name}`],
       ['Difficulty', level => `<i style="background:${level.grade.color}"></i>${level.grade.mark} ${level.grade.id}`],
       ['Struggle', level => level.struggle],
-      ['Cleared', level => (level.isCleared ? 'Yes' : 'Not yet')],
+      ['Cleared', level => (level.plays ? `${level.clearedPlays} of ${plural(level.plays, 'play')}` : level.isCleared ? 'Yes' : 'Not yet')],
       ['Quest', level => (level.quest ? `${level.questMark} ${level.quest}: ${level.questText}` : level.questText)],
       ['Time', level => formatTime(level.levelSeconds)],
       ['Boss time', level => formatTime(level.bossSeconds)],
       ['Tries', level => level.tries],
-      ['Defeats', level => level.defeats.length],
+      ['Defeats', level => level.defeatCount],
       ['By the boss', level => level.bossDefeats],
       ['Hearts lost', level => level.hearts],
-      ['Hurt by', level => level.causes.map(([cause, hearts]) => `${cause} ${hearts}`).join(', ')],
+      ['Hurt by', level => level.causes.map(([cause, hearts]) => `${cause} ${round(hearts)}`).join(', ')],
       ['Fell at', defeatSpots],
       ['Coins', level => (level.isCleared ? `${level.coins}/${level.coinsTotal}` : '')],
       ['Monsters', level => (level.isCleared ? `${level.monsters}/${level.monstersTotal}` : '')],
@@ -322,14 +416,19 @@
   function exportedAdventure(adventure) {
     const levels = levelsOf(adventure);
     const quests = levels.filter(level => level.quest);
-    const facts = [
+    const facts = adventure.isAll ? [
+      ['Levels', levels.length],
+      ['Plays', sum(levels.map(level => level.plays))],
+      ['Plays cleared', sum(levels.map(level => level.clearedPlays))],
+      ['Time played', formatTime(sum(levels.map(level => level.seconds * level.plays)))]
+    ] : [
       ['Levels cleared', levels.filter(level => level.isCleared).length],
       ['Quests done', `${quests.filter(level => level.isQuestDone).length} of ${quests.length}`],
       ['Defeats', sum(levels.map(level => level.defeats.length))],
       ['Hearts lost', sum(levels.map(level => level.hearts))],
       ['Time played', formatTime(sum(levels.map(level => level.seconds)))]
     ];
-    return `<section><h2>${adventure.isTest ? '' : 'Adventure of '}${escape(adventureName(adventure))}</h2>`
+    return `<section><h2>${adventure.isTest || adventure.isAll ? '' : 'Adventure of '}${escape(adventureName(adventure))}</h2>${adventure.isAll ? '<p>Every play of each level together, whenever it was. The numbers are the average of a play.</p>' : ''}`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
       + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(adventure)} hearts lost (his full health at the start), 1 for every defeat and ${LEFT_LEVEL_POINTS} for every monster left behind. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard, ${GRADES[3].from} or more is very hard.</p>`
       + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;
@@ -342,8 +441,8 @@
       + '.report-chart{display:block;width:100%;font-family:system-ui,sans-serif}.report-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px}i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}'
       + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2){white-space:nowrap}td:nth-child(5),td:nth-child(12),td:nth-child(13){min-width:200px}';
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pixel Scott level report</title>'
-      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${adventures.map(exportedAdventure).join('')}`
-      + `<script type="application/json" id="data">${JSON.stringify(adventures).replace(/</g, '\\u003c')}</script></body></html>`;
+      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${views().map(exportedAdventure).join('')}`
+      + `<script type="application/json" id="data">${JSON.stringify([...adventures, ...PlayLog.pastPlays]).replace(/</g, '\\u003c')}</script></body></html>`;
   }
 
   function exportReport() {

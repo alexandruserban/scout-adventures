@@ -312,6 +312,8 @@
       if (wasStunned) damage *= 2;
 
       this.hp -= damage;
+      /** The way the last blow sent it (1 right, -1 left). */
+      this.hitDirection = this.x >= attackerX ? 1 : -1;
       this.flashSeconds = HIT_FLASH_SECONDS;
       this.particles.burst(this.x, this.centerY, 10, this.colors.main, 1.4, 0.5);
       this.particles.burst(this.x, this.centerY, 6, this.colors.accent, 1.1, 0.4);
@@ -774,22 +776,12 @@
         { tint, trail, sprite: sprite ? this.world.sprites[sprite] : undefined, passesPlatforms: Boolean(this.isBoss) });
     }
 
-    /** Shatter into pixel debris with a flash and shockwaves. */
+    /** Blow up into its own pixels, one way or another (see Forest.Explosions). */
     explode() {
-      const sprite = this.frames[this.frameName].normal;
-      const centerX = this.x;
-      const centerY = this.centerY;
+      const { canvas } = this.frames[this.frameName].normal;
+      const { x, centerY: y, width, colors, unitsPerPixel, kind, effects, particles, cameraController } = this;
       this.remove();
-
-      this.effects.shatterCanvas(sprite.canvas, centerX, centerY, this.unitsPerPixel);
-      this.effects.spawnDisc({ color: '#fff4c2', x: centerX, y: centerY, fromScale: 0.6, toScale: this.width * 2.2, lifetime: 0.12, z: 0.62 });
-      this.effects.spawnRing({ color: this.colors.accent, x: centerX, y: centerY, fromScale: 0.4, toScale: this.width * 3.4, lifetime: 0.32, z: 0.61 });
-      this.effects.spawnRing({ color: this.colors.main, x: centerX, y: centerY, fromScale: 0.3, toScale: this.width * 2.4, lifetime: 0.5, z: 0.6 });
-      this.particles.burst(centerX, centerY, 14, this.colors.main, 2.0, 0.7);
-      this.particles.burst(centerX, centerY, 10, this.colors.accent, 1.8, 0.6);
-
-      Sfx.mushroomExplosion();
-      this.cameraController.shake(0.14, 0.28);
+      Forest.Explosions.explode({ effects, particles, cameraController, kind, canvas, unitsPerPixel, x, y, width, colors, away: this.hitDirection, isBoss: Boolean(this.isBoss) });
       this.onExploded();
     }
 

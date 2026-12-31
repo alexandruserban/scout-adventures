@@ -1,6 +1,6 @@
 /**
- * Retro 8-bit sound effects, generated procedurally, and the recorded ones of the sword and Scott's
- * jumps (Forest.SwordClips, Forest.JumpClips; should they not be ready, the 8-bit version is heard).
+ * Retro 8-bit sound effects, generated procedurally, and the recorded ones of the sword, Scott's
+ * jumps and exploding monsters (Forest.SwordClips, Forest.JumpClips, Forest.ExplosionClips; should they not be ready, the 8-bit version is heard).
  */
 (function (Forest) {
   const synth = Forest.Synth;
@@ -11,18 +11,24 @@
    */
   const recordings = Object.fromEntries(Object.entries({ ...Forest.SwordClips, ...Forest.JumpClips })
     .map(([kind, files]) => [kind, { takes: files.map(file => synth.loadClip(file)), last: -1 }]));
+  /** A monster blowing up: boom, splat, puff, crumble, pop, flame, bossBoom. */
+  Object.entries(Forest.ExplosionClips).forEach(([kind, files]) => {
+    recordings[kind] = { takes: files.map(file => synth.loadClip(file, { evenOut: true })), last: -1 };
+  });
   /** Each one is a touch higher or lower than recorded. */
   const PITCH_SPREAD = 0.06;
+  const EXPLOSION_PITCH_SPREAD = 0.12;
+  const EXPLOSION_VOLUMES = { boom: 1, splat: 0.8, puff: 0.8, crumble: 0.85, pop: 0.75, flame: 0.75, bossBoom: 1.2 };
 
   /** Play one of the recordings of this kind, never the same twice in a row. @returns {boolean} false: none ready */
-  function playRecording(kind, volume) {
+  function playRecording(kind, volume, pitch = 1, spread = PITCH_SPREAD) {
     const clips = recordings[kind];
     if (!clips) return false;
     const { takes, last } = clips;
     let index = Math.floor(Math.random() * takes.length);
     if (index === last) index = (index + 1) % takes.length;
     clips.last = index;
-    return synth.playClip(takes[index], { volume, rate: 1 + (Math.random() * 2 - 1) * PITCH_SPREAD });
+    return synth.playClip(takes[index], { volume, rate: pitch * (1 + (Math.random() * 2 - 1) * spread) });
   }
 
   Forest.SoundEffects = {
@@ -76,6 +82,15 @@
     mushroomHit() {
       if (!playRecording('hit', 0.6)) synth.playTone({ wave: 'triangle', frequency: 260, endFrequency: 70, duration: 0.15, volume: 0.25 });
       synth.playTone({ wave: 'sawtooth', frequency: 550, endFrequency: 280, duration: 0.1, volume: 0.08 });
+    },
+
+    /**
+     * A monster blowing up.
+     * @param {string} kind which recordings (see Forest.ExplosionClips)
+     * @param {number} [pitch] lower for a big monster, higher for a small one
+     */
+    monsterExplosion(kind, pitch = 1) {
+      if (!playRecording(kind, EXPLOSION_VOLUMES[kind], pitch, EXPLOSION_PITCH_SPREAD)) this.mushroomExplosion();
     },
 
     /** Rumbling noise burst with an 8-bit "boom" drop. */

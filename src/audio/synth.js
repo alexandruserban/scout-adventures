@@ -6,6 +6,24 @@
 (function (Forest) {
   /** Anything quieter than this at the start of a recording is silence. */
   const CLIP_SILENCE = 0.01;
+  /** Clips evened out (see loadClip) start at this share of their peak, and their loudest moment is made this loud. */
+  const EVEN_START = 0.06;
+  const EVEN_LOUDNESS = 0.25;
+  const EVEN_MAX_GAIN = 5;
+  const LOUDNESS_SECONDS = 0.05;
+
+  /** How much to turn a clip up or down, so its loudest moment is as loud as the others'. */
+  function eveningGain(samples, sampleRate, peak) {
+    const span = Math.floor(sampleRate * LOUDNESS_SECONDS);
+    let loudest = 0;
+    for (let from = 0; from < samples.length; from += span) {
+      let power = 0;
+      const to = Math.min(samples.length, from + span);
+      for (let i = from; i < to; i++) power += samples[i] * samples[i];
+      loudest = Math.max(loudest, Math.sqrt(power / span));
+    }
+    return loudest ? Math.min(EVEN_MAX_GAIN, EVEN_LOUDNESS / loudest, 1 / peak) : 1;
+  }
 
   class Synth {
     constructor() {
@@ -155,17 +173,22 @@
     /**
      * Decode a short recording ahead of time (no need to wait for a tap).
      * @param {string} base64 the sound file
-     * @returns {{buffer: AudioBuffer|null, start: number}} filled in once it's decoded
+     * @param {object} [options]
+     * @param {boolean} [options.evenOut] for clips straight from the generator: starts right at the sound, and made as loud as the others
+     * @returns {{buffer: AudioBuffer|null, start: number, gain: number}} filled in once it's decoded
      */
-    loadClip(base64) {
-      const clip = { buffer: null, start: 0 };
+    loadClip(base64, { evenOut = false } = {}) {
+      const clip = { buffer: null, start: 0, gain: 1 };
       try {
         const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
         const OfflineContextClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         new OfflineContextClass(1, 1, 44100).decodeAudioData(bytes.buffer, buffer => {
           // Skip the silence the mp3 format puts in front: a blow must be heard at once
           const samples = buffer.getChannelData(0);
-          const first = samples.findIndex(sample => Math.abs(sample) > CLIP_SILENCE);
+          const peak = evenOut ? samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0) : 0;
+          const silence = evenOut ? peak * EVEN_START : CLIP_SILENCE;
+          const first = samples.findIndex(sample => Math.abs(sample) > silence);
+          if (evenOut) clip.gain = eveningGain(samples, buffer.sampleRate, peak);
           clip.start = Math.max(0, first / buffer.sampleRate - 0.002);
           clip.buffer = buffer;
         }, () => {});
@@ -191,7 +214,7 @@
       source.buffer = clip.buffer;
       source.playbackRate.value = rate;
       const gain = ctx.createGain();
-      gain.gain.value = volume;
+      gain.gain.value = volume * clip.gain;
       source.connect(gain);
       gain.connect(this.output);
       source.start(ctx.currentTime, clip.start);

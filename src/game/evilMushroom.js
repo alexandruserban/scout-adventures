@@ -348,7 +348,7 @@
       }
     }
 
-    /** Shatter into pixel debris with a flash, shockwaves and lingering poison smoke. */
+    /** Blow up into its own pixels (see Forest.Explosions), leaving lingering poison smoke. */
     explode() {
       this.isGone = true;
       this.scene.remove(this.mesh);
@@ -356,10 +356,11 @@
       const centerX = this.x;
       const centerY = this.centerY;
 
-      this.effects.shatterSprite(MushroomArt.squash, centerX, centerY, UNITS_PER_PIXEL);
-      this.effects.spawnDisc({ color: '#fff4c2', x: centerX, y: centerY, fromScale: 0.6, toScale: 2.4, lifetime: 0.12, z: 0.62 });
-      this.effects.spawnRing({ color: '#ffd166', x: centerX, y: centerY, fromScale: 0.4, toScale: 3.6, lifetime: 0.32, z: 0.61 });
-      this.effects.spawnRing({ color: SPORE_PURPLE, x: centerX, y: centerY, fromScale: 0.3, toScale: 2.6, lifetime: 0.5, z: 0.6 });
+      Forest.Explosions.explode({
+        effects: this.effects, particles: this.particles, cameraController: this.cameraController,
+        kind: 'mushroom', rows: MushroomArt.squash, unitsPerPixel: UNITS_PER_PIXEL, x: centerX, y: centerY,
+        width: MushroomArt.squash[0].length * UNITS_PER_PIXEL, colors: { main: SPORE_PURPLE, accent: POISON_YELLOW }, away: -this.facing
+      });
 
       for (let i = 0; i < 6; i++) {
         this.effects.spawnDisc({
@@ -375,12 +376,7 @@
         });
       }
 
-      this.particles.burst(centerX, centerY, 16, SPORE_PURPLE, 2.2, 0.8);
-      this.particles.burst(centerX, centerY, 10, POISON_YELLOW, 1.8, 0.6);
-
-      Sfx.mushroomExplosion();
       Sfx.mushroomDefeated();
-      this.cameraController.shake(0.16, 0.3);
     }
 
     /** Remove from the scene without any effects (used on restart). */

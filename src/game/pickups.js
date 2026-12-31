@@ -41,6 +41,8 @@
   const HEART_BOB_SPEED = 4;
   const HEART_BOB_HEIGHT = 0.06;
   const LEVEL_MARGIN = 0.4;
+  /** A surface this little above the heart still holds it (as much as a wall lets it pass over, see Terrain.blockSideways). */
+  const HEART_STEP = 0.03;
   /** A heart dropped from the sky floats down no faster than this, so the boy sees it coming. */
   const SKY_HEART_FALL_SPEED = 3.5;
   /** A heart that fell this far into a pit is gone. */
@@ -71,7 +73,8 @@
       this.hearts.push({
         mesh,
         x,
-        y: Math.max(GROUND_Y, y),
+        // (Out of the earth, if the foe was down in it)
+        y: this.world.terrain ? this.world.terrain.liftOutOfGround(x, y) : Math.max(GROUND_Y, y),
         velocityX: randomBetween(-HEART_POP_SIDEWAYS, HEART_POP_SIDEWAYS),
         velocityY: HEART_POP_SPEED,
         age: 0
@@ -114,27 +117,53 @@
     }
 
     move(heart, deltaSeconds) {
+      const terrain = this.world.terrain;
+      const carriedX = this.followSurface(heart);
       const previousY = heart.y;
       heart.velocityY -= HEART_GRAVITY * deltaSeconds;
       if (heart.maxFallSpeed) heart.velocityY = Math.max(heart.velocityY, -heart.maxFallSpeed);
-      heart.x = clamp(heart.x + heart.velocityX * deltaSeconds, LEVEL_START_X + LEVEL_MARGIN, LEVEL_END_X - LEVEL_MARGIN);
+      const toX = clamp(heart.x + heart.velocityX * deltaSeconds + carriedX, LEVEL_START_X + LEVEL_MARGIN, LEVEL_END_X - LEVEL_MARGIN);
+      heart.x = terrain ? this.stopAtWalls(heart, toX) : toX;
       heart.y += heart.velocityY * deltaSeconds;
 
       // Lands on ground or a platform; over a pit it falls away (and is removed once out of sight)
-      const terrain = this.world.terrain;
-      heart.floorY = terrain ? terrain.floorBelow(heart.x, previousY) : GROUND_Y;
+      heart.surface = terrain ? terrain.surfaceBelow(heart.x, previousY + HEART_STEP) : null;
+      heart.floorY = heart.surface ? heart.surface.top : terrain ? -Infinity : GROUND_Y;
       if (heart.y <= heart.floorY) {
         heart.y = heart.floorY;
         heart.velocityX *= 0.7;
         heart.velocityY = heart.velocityY < -BOUNCE_STOP_SPEED ? -heart.velocityY * HEART_BOUNCINESS : 0;
       }
 
-      const isResting = heart.y === heart.floorY && heart.velocityY === 0;
-      const bob = isResting ? (1 + Math.sin(heart.age * HEART_BOB_SPEED)) * HEART_BOB_HEIGHT : 0;
+      heart.isResting = heart.y === heart.floorY && heart.velocityY === 0;
+      const bob = heart.isResting ? (1 + Math.sin(heart.age * HEART_BOB_SPEED)) * HEART_BOB_HEIGHT : 0;
       heart.mesh.position.set(heart.x, heart.y + this.size / 2 + bob, Number.isFinite(heart.depth) ? heart.depth : HEART_Z);
 
       const blinkStartsAt = HEART_LIFETIME - HEART_BLINK_SECONDS;
       heart.mesh.visible = heart.stays || heart.age < blinkStartsAt || Math.floor(heart.age * 10) % 2 === 0;
+    }
+
+    /**
+     * What was under the heart may have moved since: a heart lying on it goes along, and one above it
+     * is lifted when it comes up.
+     * @returns {number} how far sideways it is carried
+     */
+    followSurface(heart) {
+      const { surface } = heart;
+      // (A bubble that popped back down leaves it behind)
+      if (!surface || surface.isGone || surface.justWrapped) return 0;
+      if (heart.isResting || heart.y < surface.top) heart.y = surface.top;
+      return heart.isResting ? surface.deltaX || 0 : 0;
+    }
+
+    /** The sides of higher ground, gates and crates stop the heart, and it bounces back. */
+    stopAtWalls(heart, toX) {
+      const { terrain } = this.world;
+      const halfWidth = this.size / 2;
+      // Its whole width; or at least its middle, when it popped out right against the wall
+      const x = terrain.blockSideways(heart.x, terrain.blockSideways(heart.x, toX, heart.y, halfWidth, this.size), heart.y, 0, this.size);
+      if (x !== toX) heart.velocityX *= -HEART_BOUNCINESS;
+      return x;
     }
 
     isTouching(heart, player) {

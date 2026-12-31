@@ -368,6 +368,13 @@
       return surface ? surface.top : -Infinity;
     }
 
+    /** The height y at x, or the top of the ground if that is inside the earth (walk-through ground is open inside, unless there's no floor in it). */
+    liftOutOfGround(x, y) {
+      const solidTops = this.ground.filter(segment => !segment.walkThrough && x >= segment.left && x <= segment.right).map(segment => segment.top);
+      const height = Math.max(y, ...solidTops);
+      return this.surfaceBelow(x, height) ? height : Math.max(height, this.groundTopAt(x));
+    }
+
     /** The ground segment containing x, if any (the taller one where two meet). */
     groundAt(x) {
       let best = null;

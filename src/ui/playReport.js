@@ -32,12 +32,13 @@
 
   const SLOT = 34;
   const BAR = 20;
-  const PLOT = { left: 34, right: 96, top: 20, height: 130, quest: 34 };
+  const PLOT = { left: 34, right: 116, top: 20, height: 130, quest: 34 };
 
   const overlay = document.getElementById('report-overlay');
   const content = document.getElementById('report-content');
   const picker = document.getElementById('report-adventure');
   const exportButton = document.getElementById('btn-report-export');
+  const exportAllButton = document.getElementById('btn-report-export-all');
   const closeButton = document.getElementById('btn-report-close');
 
   /** Which of the views (0 = all plays) and which level number is shown. */
@@ -97,7 +98,9 @@
 
   /** Every play at a difficulty, newest first: { record, startHearts }. */
   const playsAt = difficulty => [...PlayLog.adventures, ...PlayLog.pastPlays].filter(entry => entry.difficulty === difficulty)
-    .flatMap(entry => Object.values(entry.levels).filter(counts).map(record => describe(record, startHeartsOf(entry))));
+    .flatMap(entry => Object.values(entry.levels).filter(counts).map(record => ({
+      ...describe(record, startHeartsOf(entry)), startedAt: record.startedAt || entry.startedAt, isTest: Boolean(entry.isTest)
+    })));
 
   function allLevels(difficulty) {
     const byName = new Map();
@@ -366,6 +369,7 @@
   function render() {
     const adventures = views();
     exportButton.style.display = adventures.length ? '' : 'none';
+    exportAllButton.style.display = adventures.some(view => view.isAll) ? '' : 'none';
     picker.style.display = adventures.length > 1 ? '' : 'none';
     if (!adventures.length) {
       content.innerHTML = '<div class="report-line">Nothing to report yet. Play a level first!</div>';
@@ -431,26 +435,50 @@
     return `<section><h2>${adventure.isTest || adventure.isAll ? '' : 'Adventure of '}${escape(adventureName(adventure))}</h2>${adventure.isAll ? '<p>Every play of each level together, whenever it was. The numbers are the average of a play.</p>' : ''}`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
       + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(adventure)} hearts lost (his full health at the start), 1 for every defeat and ${LEFT_LEVEL_POINTS} for every monster left behind. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard, ${GRADES[3].from} or more is very hard.</p>`
-      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;
+      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${adventure.isAll ? playsTable(adventure.difficulty) : ''}${wayCharts(levels)}</section>`;
   }
 
-  function reportFile() {
+  /** Every single play at a difficulty, one line each: level by level, newest first. */
+  function playsTable(difficulty) {
+    const columns = [
+      ['Level', play => `${play.number}. ${play.name}`],
+      ['Played on', play => new Date(play.startedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
+      ['In', play => (play.isTest ? 'Test level' : 'Adventure')],
+      ['Difficulty', play => play.grade],
+      ['Struggle', play => play.struggle],
+      ['Cleared', play => (play.isCleared ? 'Yes' : 'No')],
+      ['Quest', play => play.questText],
+      ['Time', play => formatTime(play.levelSeconds)],
+      ['Boss time', play => formatTime(play.bossSeconds)],
+      ['Tries', play => play.tries],
+      ['Defeats', play => play.defeatCount],
+      ['Hearts lost', play => play.hearts],
+      ['Monsters left behind', play => play.left]
+    ];
+    const cell = value => (value && value.color ? `<i style="background:${value.color}"></i>${value.mark} ${value.id}` : escape(value));
+    const plays = playsAt(difficulty).sort((a, b) => a.number - b.number || b.startedAt - a.startedAt);
+    return `<h3>Every single play</h3><div class="scroll"><table class="plays"><thead><tr>${columns.map(([name]) => `<th>${name}</th>`).join('')}</tr></thead><tbody>`
+      + plays.map(play => `<tr>${columns.map(([, value]) => `<td>${cell(value(play))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  }
+
+  /** @param {boolean} [onlyAll] just all plays of all levels, without each adventure on its own */
+  function reportFile(onlyAll = false) {
     const { adventures } = PlayLog;
     const style = `body{margin:0;padding:24px;background:${SURFACE};color:${INK};font:15px/1.5 system-ui,sans-serif}h1{font-size:24px}h2{font-size:19px;margin-top:40px}h3{font-size:16px;margin:28px 0 4px}h4{font-size:14px;margin:24px 0 0}p{margin:0 0 10px;color:${MUTED}}`
       + '.facts{display:flex;flex-wrap:wrap;gap:12px}.facts div{padding:10px 14px;background:#1b2c27;border-radius:6px;font-size:13px}.facts b{display:block;font-size:22px}'
       + '.report-chart{display:block;width:100%;font-family:system-ui,sans-serif}.report-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px}i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}'
-      + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2){white-space:nowrap}td:nth-child(5),td:nth-child(12),td:nth-child(13){min-width:200px}';
+      + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2),.plays td{white-space:nowrap}table:not(.plays) :is(td:nth-child(5),td:nth-child(12),td:nth-child(13)){min-width:200px}';
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pixel Scott level report</title>'
-      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${views().map(exportedAdventure).join('')}`
+      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${views().filter(view => view.isAll || !onlyAll).map(exportedAdventure).join('')}`
       + `<script type="application/json" id="data">${JSON.stringify([...adventures, ...PlayLog.pastPlays]).replace(/</g, '\\u003c')}</script></body></html>`;
   }
 
-  function exportReport() {
+  function exportReport(onlyAll) {
     PlayLog.save();
     const now = new Date();
     const two = number => String(number).padStart(2, '0');
-    const name = `pixel-scott-report-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.html`;
-    const text = reportFile();
+    const name = `pixel-scott-${onlyAll ? 'all-plays' : 'report'}-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.html`;
+    const text = reportFile(onlyAll);
     // The phone app opens Android's share sheet
     if (window.ForestShare && typeof window.ForestShare.postMessage === 'function') {
       window.ForestShare.postMessage(JSON.stringify({ name, text }));
@@ -483,7 +511,8 @@
   // (Over the stats page, which keeps the game paused)
   document.getElementById('btn-stats-report').addEventListener('click', open);
   closeButton.addEventListener('click', close);
-  exportButton.addEventListener('click', exportReport);
+  exportButton.addEventListener('click', () => exportReport(false));
+  exportAllButton.addEventListener('click', () => exportReport(true));
   picker.addEventListener('change', () => {
     adventureIndex = Number(picker.value);
     selectedNumber = null;

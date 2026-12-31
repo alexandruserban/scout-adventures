@@ -128,7 +128,7 @@
         delete adventure.levels[number];
       }
       const record = adventure.levels[number] || {
-        tries: 0, levelSeconds: 0, bossSeconds: 0, defeats: [], heartsLost: {}, isCleared: false, isQuestDone: false, questProgress: ''
+        startedAt: Date.now(), tries: 0, levelSeconds: 0, bossSeconds: 0, defeats: [], heartsLost: {}, isCleared: false, isQuestDone: false, questProgress: ''
       };
       adventure.levels[number] = Object.assign(record, { number, name, icon, quest, coinsTotal: coins, monstersTotal: monsters, startX });
       const count = Math.max(1, Math.ceil((bossX - startX) / sectionLength()));

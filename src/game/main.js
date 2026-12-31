@@ -455,6 +455,9 @@
   let puzzles = null;
   /** Enemies not dropped in yet, in the order the boy will reach them. */
   let pendingEnemies = [];
+  /** Every monster placed in the level, and which of them he has beaten (for the level report). */
+  let levelEntries = [];
+  let defeatedEntries = new Set();
   let boss = null;
   /** The boss's display name (a randomly picked mutant boss is only named once it's generated). */
   let bossName = '';
@@ -574,6 +577,12 @@
       isNewGo,
       startHearts: player.maxHp
     });
+  }
+
+  /** The monsters he has passed without beating them go in the level report (in a "harm none" level that's no failing). */
+  function logLeftBehind() {
+    const isPacifist = quests && quests.hasQuest && quests.quest.kind === 'pacifist';
+    Forest.PlayLog.leaveBehind(isPacifist ? [] : levelEntries.filter(entry => entry.x < player.x && !defeatedEntries.has(entry)).map(entry => entry.x));
   }
 
   /** Every enemy enters play through here, so the scrapbook hears about it. */
@@ -747,6 +756,8 @@
     pendingEnemies = level.enemies
       .map(entry => ({ ...entry, triggerX: entry.x - spawnDistanceFor(entry) }))
       .sort((a, b) => a.triggerX - b.triggerX);
+    levelEntries = pendingEnemies.slice();
+    defeatedEntries = new Set();
     boss = null;
     arenaState = ArenaState.CLOSED;
     nextLevelTimer = 0;
@@ -1025,7 +1036,8 @@
   /** Everything he has and has done in the level so far. */
   function saveCheckpoint(spot) {
     const save = {
-      spot, points, coinsCollected, levelCoins, levelCoinsPicked, levelMonstersDefeated,
+      spot, points, coinsCollected, levelCoins, levelCoinsPicked, levelMonstersDefeated, levelEntries,
+      defeatedEntries: [...defeatedEntries],
       maxHp: player.maxHp,
       coins: coins.coins.map(({ x, y, mesh }) => ({ x, y, depth: mesh.position.z })),
       hearts: hearts.hearts.filter(heart => heart.stays).map(({ x, y, depth }) => ({ x, y, depth })),
@@ -1053,6 +1065,8 @@
     hearts.clear();
     save.hearts.forEach(({ x, y, depth }) => hearts.place(x, y, depth));
     pendingEnemies = save.enemies.slice();
+    levelEntries = save.levelEntries;
+    defeatedEntries = new Set(save.defeatedEntries);
     storyMoments = { ...save.storyMoments };
     natives.restore(save.natives);
     quests.restore(save.quests);
@@ -1590,6 +1604,7 @@
     const { arena } = level;
     if (!bossFightStart) bossFightStart = { points, coins: coinsCollected, maxHp: player.maxHp };
     playStoryMoment('arena', { delay: 0.3 });
+    logLeftBehind();
     arenaState = ArenaState.INTRO;
     introTimer = BOSS_INTRO_SECONDS;
     player.setBounds(arena.start + 0.5, arena.end - 0.3);
@@ -1897,6 +1912,7 @@
     // The level's quest, done by now: extra points
     pendingQuestBonus = !revisit && quests && quests.isComplete
       ? Math.round(QUEST_BONUS_POINTS * level.number * Difficulty.current.pointsMultiplier) : 0;
+    logLeftBehind();
     Forest.PlayLog.clear({
       isQuestDone: Boolean(quests && quests.isComplete),
       questProgress: questProgress(),
@@ -2559,7 +2575,10 @@
     }
     if (isTraining) return;
     countStat('monstersDefeated');
-    if (enemy.isLevelMonster) levelMonstersDefeated++;
+    if (enemy.isLevelMonster) {
+      levelMonstersDefeated++;
+      defeatedEntries.add(enemy.levelEntry);
+    }
     // A "harm none" quest minds which creatures fall
     if (quests) quests.onEnemyDefeated(enemy);
     if (enemy.fellWithBoss || isTestPlay()) return;
@@ -2661,6 +2680,7 @@
     // Before it, everything earned in this level is lost: the retry starts from the points it began with.
     // Going down together with the boss (or to its leftovers before the portal opens) is still losing the fight
     const inBossFight = Boolean(bossFightStart) && BOSS_FIGHT_STATES.includes(arenaState);
+    logLeftBehind();
     Forest.PlayLog.defeat({
       x: player.x,
       percent: Math.round(Forest.MathUtils.clamp(player.x / level.arena.start, 0, 1) * 100),

@@ -111,6 +111,7 @@
       if (!record.sectionSeconds || record.sectionSeconds.length !== count) {
         record.sectionSeconds = Array(count).fill(0);
         record.sectionHearts = Array(count).fill(0);
+        delete record.sectionMonsters;
       }
       record.tries++;
       current = record;
@@ -137,6 +138,17 @@
       if (!current || current.isCleared) return;
       current.heartsLost[cause] = (current.heartsLost[cause] || 0) + hearts;
       if (!inArena) current.sectionHearts[sectionAt(x)] += hearts;
+      isDirty = true;
+    },
+
+    /**
+     * The level's monsters he passed without beating them, on this go.
+     * @param {number[]} spots where they were placed
+     */
+    leaveBehind(spots) {
+      if (!current || current.isCleared) return;
+      current.sectionMonsters = Array(current.sectionSeconds.length).fill(0);
+      spots.forEach(x => current.sectionMonsters[sectionAt(x)]++);
       isDirty = true;
     },
 

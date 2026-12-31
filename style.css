@@ -1347,6 +1347,17 @@ body.screen-noir .film-overlay {
   min-height: 1em;
 }
 
+.menu-build {
+  position: absolute;
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  color: #94a3b8;
+  font-size: 8px;
+  line-height: 1.6;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
 .menu-hint {
   margin-top: 12px;
   font-size: 7px;

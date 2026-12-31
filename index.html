@@ -78,6 +78,8 @@
       <div id="menu-best" class="menu-best"></div>
       <div class="menu-hint">A / D: WALK &middot; W / SPACE: JUMP &middot; J / CLICK: ATTACK<br>B: MUSIC &middot; M: SOUND &middot; R: RESTART &middot; ESC: MENU</div>
     </div>
+    <!-- Which build this is (see src/build.js) -->
+    <div id="menu-build" class="menu-build"></div>
     <!-- Exit door (top-right corner): only on the title screen and the pause menu, not during play -->
     <button id="btn-exit" class="exit-btn" aria-label="Exit game" title="Exit game">
       <svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
@@ -275,6 +277,7 @@
     also runs straight from disk); each one may only use scripts listed above it.
   -->
   <script src="src/namespace.js"></script>
+  <script src="src/build.js"></script>
 
   <!-- Core helpers -->
   <script src="src/core/config.js"></script>

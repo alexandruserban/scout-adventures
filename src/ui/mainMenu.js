@@ -193,6 +193,9 @@
     if (isOpen()) setTimeout(refresh, 0);
   });
 
+  const { number: buildNumber, date: buildDate } = Forest.Build;
+  document.getElementById('menu-build').textContent = buildNumber ? `BUILD ${buildNumber}\n${buildDate}` : 'BUILD: BROWSER';
+
   Forest.MainMenu = {
     show,
     hide,

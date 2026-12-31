@@ -3,6 +3,7 @@
 //
 //   1. copies the game files (index.html, style.css, three.min.js, soundtrack.mp3 and the whole
 //      src folder) into the Flutter app's game folder (APP_GAME_FOLDER, which assets/game links to)
+//      and writes the build number for the main menu into the copy's src/build.js
 //   2. lists every game folder in the app's pubspec.yaml (Flutter packs only listed folders)
 //   3. builds the release APK with Flutter (on Windows, also when run from WSL)
 //   4. copies it next to the app as PixelScottWorlds.apk
@@ -53,6 +54,25 @@ function copyGame() {
   fs.rmSync(path.join(target, 'src'), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, 'src'), path.join(target, 'src'), { recursive: true });
   console.log(`${GAME_FILES.length} files and src copied`);
+}
+
+/** The build number (how many commits the game has; a + when some changes aren't committed yet) and today's date. */
+function stampBuild() {
+  const git = (...args) => {
+    const result = spawnSync('git', ['-c', `safe.directory=${ROOT}`, ...args], { cwd: ROOT, encoding: 'utf8' });
+    if (result.error || result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.error ? result.error.message : result.stderr}`);
+    return result.stdout.trim();
+  };
+  // (Line endings aside: git on Windows and in WSL may see those differently)
+  const isChanged = git('diff', 'HEAD', '--ignore-cr-at-eol', '--name-only', '--', 'src', ...GAME_FILES) !== '' || git('ls-files', '--others', '--exclude-standard', '--', 'src') !== '';
+  const number = `${git('rev-list', '--count', 'HEAD')}${isChanged ? '+' : ''}`;
+  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+  const file = path.join(local(APP_GAME_FOLDER), 'src', 'build.js');
+  const source = fs.readFileSync(file, 'utf8');
+  const stamped = source.replace("{ number: null, date: '' }", `{ number: '${number}', date: '${date}' }`);
+  if (stamped === source) throw new Error('No place for the build number found in src/build.js');
+  fs.writeFileSync(file, stamped);
+  console.log(`Build ${number}, ${date}`);
 }
 
 /** Folders of the game the app doesn't need (the level editor is for the PC). */
@@ -138,6 +158,7 @@ function copyApk() {
 
 try {
   copyGame();
+  stampBuild();
   listGameFoldersInPubspec();
   buildApk();
   if (IS_SMALL) makeSmallApk();

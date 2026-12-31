@@ -1,6 +1,6 @@
 /**
- * The level report (📈 LEVELS on the stats page): how hard each level of an adventure was, green to
- * red (and purple beyond), from Forest.PlayLog. EXPORT makes one HTML file of it (charts, a table and the raw data),
+ * The level report (📈 LEVELS on the stats page): how hard each level was, green to
+ * red (and purple beyond), from Forest.PlayLog: the average of its plays, of those that reached the boss. EXPORT makes one HTML file of it (charts, a table and the raw data),
  * shared through the phone's share sheet in the app or downloaded in a browser.
  */
 (function (Forest) {
@@ -38,11 +38,10 @@
   const content = document.getElementById('report-content');
   const picker = document.getElementById('report-adventure');
   const exportButton = document.getElementById('btn-report-export');
-  const exportAllButton = document.getElementById('btn-report-export-all');
   const closeButton = document.getElementById('btn-report-close');
 
   /** Which of the views (0 = all plays) and which level number is shown. */
-  let adventureIndex = 0;
+  let viewIndex = 0;
   let selectedNumber = null;
   /** Which part of that level is described under its graph (null: the hardest). */
   let selectedSection = null;
@@ -86,25 +85,23 @@
     };
   }
 
-  const levelsOf = adventure => (adventure.isAll ? allLevels(adventure.difficulty)
-    : Object.values(adventure.levels).sort((a, b) => a.number - b.number).map(record => describe(record, startHeartsOf(adventure))));
-
   // ------------------------------------------
   // All plays of a level together, whenever they were: the averages of a play
   // ------------------------------------------
-  /** A level only looked into says nothing about it. */
-  const MIN_PLAY_SECONDS = 20;
-  const counts = record => record.isCleared || record.defeats.length > 0 || record.levelSeconds + record.bossSeconds >= MIN_PLAY_SECONDS;
+  /** Only a play that got to the boss says how hard the level was. */
+  const reachedBoss = record => record.isCleared || record.bossSeconds > 0 || record.defeats.some(defeat => defeat.at === 'boss');
 
-  /** Every play at a difficulty, newest first: { record, startHearts }. */
-  const playsAt = difficulty => [...PlayLog.adventures, ...PlayLog.pastPlays].filter(entry => entry.difficulty === difficulty)
-    .flatMap(entry => Object.values(entry.levels).filter(counts).map(record => ({
-      ...describe(record, startHeartsOf(entry)), startedAt: record.startedAt || entry.startedAt, isTest: Boolean(entry.isTest)
-    })));
+  /** The logged adventures and test levels a view is about, newest first. */
+  const entriesOf = ({ difficulty, isTest }) => [...PlayLog.adventures, ...PlayLog.pastPlays]
+    .filter(entry => entry.difficulty === difficulty && (entry.isTest || !isTest));
 
-  function allLevels(difficulty) {
+  /** Every play in a view that counts, newest first (see describe). */
+  const playsIn = view => entriesOf(view)
+    .flatMap(entry => Object.values(entry.levels).filter(reachedBoss).map(record => describe(record, startHeartsOf(entry))));
+
+  function levelsOf(view) {
     const byName = new Map();
-    playsAt(difficulty).forEach(play => byName.set(play.name, [...(byName.get(play.name) || []), play]));
+    playsIn(view).forEach(play => byName.set(play.name, [...(byName.get(play.name) || []), play]));
     return [...byName.values()].map(combine).sort((a, b) => a.number - b.number);
   }
 
@@ -164,11 +161,12 @@
     return all;
   }
 
-  /** What the report shows: all plays at each difficulty (the one played last first), then every adventure. */
+  /** What the report shows: all plays at each difficulty (the one played last first), then only the test levels' plays. */
   function views() {
-    const { adventures } = PlayLog;
-    const difficulties = [...new Set([...adventures, ...PlayLog.pastPlays].map(entry => entry.difficulty))].filter(difficulty => playsAt(difficulty).length);
-    return [...difficulties.map(difficulty => ({ isAll: true, difficulty })), ...adventures];
+    const difficulties = [...new Set([...PlayLog.adventures, ...PlayLog.pastPlays].map(entry => entry.difficulty))];
+    return [false, true].flatMap(isTest => difficulties.map(difficulty => ({ difficulty, isTest })))
+      .filter(view => playsIn(view).length)
+      .map(view => (view.isTest ? { ...view, startHearts: entriesOf(view)[0].startHearts } : view));
   }
 
   function defeatSpots(level) {
@@ -180,12 +178,7 @@
     return [...spots].sort((a, b) => b[1] - a[1]).map(([spot, times]) => (times > 1 ? `${spot} x${times}` : spot)).join(', ');
   }
 
-  function adventureName({ startedAt, difficulty, isTest, isAll }) {
-    if (isAll) return `ALL PLAYS · ${difficulty}`;
-    if (isTest) return `TEST LEVELS · ${difficulty}`;
-    const date = new Date(startedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    return `${date} · ${difficulty}`;
-  }
+  const viewName = ({ difficulty, isTest }) => `${isTest ? 'ALL TEST PLAYS' : 'ALL PLAYS'} · ${difficulty}`;
 
   // ------------------------------------------
   // Charts (SVG text, the same in the game and in the exported file)
@@ -351,35 +344,34 @@
       ['HEARTS LOST', level.hearts],
       ['MONSTERS LEFT', level.left],
       ['QUEST', level.questText.toUpperCase()],
-      ['LEVEL', level.plays ? `CLEARED IN ${level.clearedPlays} OF ${level.plays}` : level.isCleared ? 'CLEARED' : 'NOT CLEARED YET']
+      ['LEVEL', `CLEARED IN ${level.clearedPlays} OF ${level.plays}`]
     ];
     if (level.isCleared) rows.push(['COINS', `${level.coins}/${level.coinsTotal}`], ['MONSTERS', `${level.monsters}/${level.monstersTotal}`]);
     const lines = [];
     if (level.causes.length) lines.push(['HURT BY', level.causes.slice(0, 5).map(([cause, hearts]) => `${cause} ${round(hearts)}`).join(', ')]);
     if (level.defeats.length) lines.push(['FELL AT', defeatSpots(level)]);
     const section = hasSections(level) ? selectedSection ?? hardestSection(level) : null;
-    const way = section === null ? '' : `<div class="report-line">How hard each part was, ${level.plays ? `the average of ${plural(level.plays, 'play')}` : 'all tries together'}. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps: ${spotRule}</div>`
+    const way = section === null ? '' : `<div class="report-line">How hard each part was, the average of ${plural(level.plays, 'play')}. Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps: ${spotRule}</div>`
       + `${scaleLegend()}${wayChart(level, section)}<div class="report-line report-picked"><b>${selectedSection === null ? 'HARDEST: ' : ''}</b>${describeSection(level, section)}</div><div class="report-line">Seconds spent in each part:</div>${wayChart(level, section, true)}`;
-    return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id}${level.plays ? ` (${plural(level.plays, 'PLAY').toUpperCase()})` : ''}</div>`
+    return `<div class="report-level"><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}: ${level.grade.id} (${plural(level.plays, 'PLAY').toUpperCase()})</div>`
       + way
       + `<div class="stats-list">${rows.map(([name, value]) => `<div class="stats-row"><span class="stats-label">${name}</span><span class="stats-value">${escape(value)}</span></div>`).join('')}</div>`
       + lines.map(([name, value]) => `<div class="report-line"><b>${name}:</b> ${escape(value)}</div>`).join('');
   }
 
   function render() {
-    const adventures = views();
-    exportButton.style.display = adventures.length ? '' : 'none';
-    exportAllButton.style.display = adventures.some(view => view.isAll) ? '' : 'none';
-    picker.style.display = adventures.length > 1 ? '' : 'none';
-    if (!adventures.length) {
-      content.innerHTML = '<div class="report-line">Nothing to report yet. Play a level first!</div>';
+    const shown = views();
+    exportButton.style.display = shown.length ? '' : 'none';
+    picker.style.display = shown.length > 1 ? '' : 'none';
+    if (!shown.length) {
+      content.innerHTML = '<div class="report-line">Nothing to report yet. A level counts once Scott reaches its boss!</div>';
       return;
     }
-    picker.replaceChildren(...adventures.map((adventure, index) => new Option(adventureName(adventure), index, false, index === adventureIndex)));
-    const levels = levelsOf(adventures[adventureIndex]);
+    picker.replaceChildren(...shown.map((view, index) => new Option(viewName(view), index, false, index === viewIndex)));
+    const levels = levelsOf(shown[viewIndex]);
     // The hardest level is opened first
     const selected = levels.find(level => level.number === selectedNumber) || levels.reduce((hardest, level) => (level.struggle > hardest.struggle ? level : hardest));
-    content.innerHTML = `<div class="report-line">${adventures[adventureIndex].isAll ? 'The average of every play, whenever it was. ' : ''}Struggle: 1 for every ${startHeartsOf(adventures[adventureIndex])} hearts lost, 1 for every defeat, ${LEFT_LEVEL_POINTS} for every monster left behind. Tap a level for more.</div>`
+    content.innerHTML = `<div class="report-line">The average of every play that reached the boss. Struggle: 1 for every ${startHeartsOf(shown[viewIndex])} hearts lost, 1 for every defeat, ${LEFT_LEVEL_POINTS} for every monster left behind. Tap a level for more.</div>`
       + legend() + struggleChart(levels, selected.number) + detail(selected);
   }
 
@@ -391,7 +383,7 @@
       ['Level', level => `${level.number}. ${level.name}`],
       ['Difficulty', level => `<i style="background:${level.grade.color}"></i>${level.grade.mark} ${level.grade.id}`],
       ['Struggle', level => level.struggle],
-      ['Cleared', level => (level.plays ? `${level.clearedPlays} of ${plural(level.plays, 'play')}` : level.isCleared ? 'Yes' : 'Not yet')],
+      ['Cleared', level => `${level.clearedPlays} of ${plural(level.plays, 'play')}`],
       ['Quest', level => (level.quest ? `${level.questMark} ${level.quest}: ${level.questText}` : level.questText)],
       ['Time', level => formatTime(level.levelSeconds)],
       ['Boss time', level => formatTime(level.bossSeconds)],
@@ -413,72 +405,40 @@
   function wayCharts(levels) {
     const walked = levels.filter(hasSections);
     if (!walked.length) return '';
-    return `<h3>How hard each part of a level was</h3><p>Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss, all tries together: ${spotRule} The blue graph is the seconds spent. Dots mark lost hearts, ✗ marks defeats.</p>${scaleLegend()}`
+    return `<h3>How hard each part of a level was</h3><p>Each bar is ${PlayLog.SECTION_STEPS} of Scott's steps, from the start to the boss, the average of a play: ${spotRule} The blue graph is the seconds spent. Dots mark lost hearts, ✗ marks defeats.</p>${scaleLegend()}`
       + walked.map(level => `<h4><i style="background:${level.grade.color}"></i>${level.number}. ${escape(level.name)}</h4><p>Hardest: ${escape(describeSection(level, hardestSection(level)).toLowerCase())}. Boss fight: ${formatTime(level.bossSeconds)}.</p>${wayChart(level)}${wayChart(level, null, true)}`).join('');
   }
 
-  function exportedAdventure(adventure) {
-    const levels = levelsOf(adventure);
-    const quests = levels.filter(level => level.quest);
-    const facts = adventure.isAll ? [
+  function exportedView(view) {
+    const levels = levelsOf(view);
+    const facts = [
       ['Levels', levels.length],
       ['Plays', sum(levels.map(level => level.plays))],
       ['Plays cleared', sum(levels.map(level => level.clearedPlays))],
       ['Time played', formatTime(sum(levels.map(level => level.seconds * level.plays)))]
-    ] : [
-      ['Levels cleared', levels.filter(level => level.isCleared).length],
-      ['Quests done', `${quests.filter(level => level.isQuestDone).length} of ${quests.length}`],
-      ['Defeats', sum(levels.map(level => level.defeats.length))],
-      ['Hearts lost', sum(levels.map(level => level.hearts))],
-      ['Time played', formatTime(sum(levels.map(level => level.seconds)))]
     ];
-    return `<section><h2>${adventure.isTest || adventure.isAll ? '' : 'Adventure of '}${escape(adventureName(adventure))}</h2>${adventure.isAll ? '<p>Every play of each level together, whenever it was. The numbers are the average of a play.</p>' : ''}`
+    return `<section><h2>${escape(viewName(view))}</h2><p>Every play of each level that reached the boss${view.isTest ? ', from the test levels only' : ', adventures and test levels together'}. The numbers are the average of a play.</p>`
       + `<div class="facts">${facts.map(([name, value]) => `<div>${name}<b>${value}</b></div>`).join('')}</div>`
-      + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(adventure)} hearts lost (his full health at the start), 1 for every defeat and ${LEFT_LEVEL_POINTS} for every monster left behind. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard, ${GRADES[3].from} or more is very hard.</p>`
-      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${adventure.isAll ? playsTable(adventure.difficulty) : ''}${wayCharts(levels)}</section>`;
+      + `<h3>How hard each level was</h3><p>Struggle points: 1 for every ${startHeartsOf(view)} hearts lost (his full health at the start), 1 for every defeat and ${LEFT_LEVEL_POINTS} for every monster left behind. ${GRADES[1].from} or more is medium, ${GRADES[2].from} or more is hard, ${GRADES[3].from} or more is very hard.</p>`
+      + `${legend()}${struggleChart(levels)}<h3>Minutes played in each level</h3>${timeChart(levels)}<h3>Every level</h3>${table(levels)}${wayCharts(levels)}</section>`;
   }
 
-  /** Every single play at a difficulty, one line each: level by level, newest first. */
-  function playsTable(difficulty) {
-    const columns = [
-      ['Level', play => `${play.number}. ${play.name}`],
-      ['Played on', play => new Date(play.startedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
-      ['In', play => (play.isTest ? 'Test level' : 'Adventure')],
-      ['Difficulty', play => play.grade],
-      ['Struggle', play => play.struggle],
-      ['Cleared', play => (play.isCleared ? 'Yes' : 'No')],
-      ['Quest', play => play.questText],
-      ['Time', play => formatTime(play.levelSeconds)],
-      ['Boss time', play => formatTime(play.bossSeconds)],
-      ['Tries', play => play.tries],
-      ['Defeats', play => play.defeatCount],
-      ['Hearts lost', play => play.hearts],
-      ['Monsters left behind', play => play.left]
-    ];
-    const cell = value => (value && value.color ? `<i style="background:${value.color}"></i>${value.mark} ${value.id}` : escape(value));
-    const plays = playsAt(difficulty).sort((a, b) => a.number - b.number || b.startedAt - a.startedAt);
-    return `<h3>Every single play</h3><div class="scroll"><table class="plays"><thead><tr>${columns.map(([name]) => `<th>${name}</th>`).join('')}</tr></thead><tbody>`
-      + plays.map(play => `<tr>${columns.map(([, value]) => `<td>${cell(value(play))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
-  }
-
-  /** @param {boolean} [onlyAll] just all plays of all levels, without each adventure on its own */
-  function reportFile(onlyAll = false) {
-    const { adventures } = PlayLog;
+  function reportFile() {
     const style = `body{margin:0;padding:24px;background:${SURFACE};color:${INK};font:15px/1.5 system-ui,sans-serif}h1{font-size:24px}h2{font-size:19px;margin-top:40px}h3{font-size:16px;margin:28px 0 4px}h4{font-size:14px;margin:24px 0 0}p{margin:0 0 10px;color:${MUTED}}`
       + '.facts{display:flex;flex-wrap:wrap;gap:12px}.facts div{padding:10px 14px;background:#1b2c27;border-radius:6px;font-size:13px}.facts b{display:block;font-size:22px}'
       + '.report-chart{display:block;width:100%;font-family:system-ui,sans-serif}.report-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px}i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}'
-      + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2),.plays td{white-space:nowrap}table:not(.plays) :is(td:nth-child(5),td:nth-child(12),td:nth-child(13)){min-width:200px}';
+      + '.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #2b413a;font-variant-numeric:tabular-nums}th{white-space:nowrap}td:nth-child(-n+2){white-space:nowrap}table :is(td:nth-child(5),td:nth-child(12),td:nth-child(13)){min-width:200px}';
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pixel Scott level report</title>'
-      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${views().filter(view => view.isAll || !onlyAll).map(exportedAdventure).join('')}`
-      + `<script type="application/json" id="data">${JSON.stringify([...adventures, ...PlayLog.pastPlays]).replace(/</g, '\\u003c')}</script></body></html>`;
+      + `<style>${style}</style></head><body><h1>Pixel Scott: Worlds, level report</h1>${views().map(exportedView).join('')}`
+      + `<script type="application/json" id="data">${JSON.stringify([...PlayLog.adventures, ...PlayLog.pastPlays]).replace(/</g, '\\u003c')}</script></body></html>`;
   }
 
-  function exportReport(onlyAll) {
+  function exportReport() {
     PlayLog.save();
     const now = new Date();
     const two = number => String(number).padStart(2, '0');
-    const name = `pixel-scott-${onlyAll ? 'all-plays' : 'report'}-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.html`;
-    const text = reportFile(onlyAll);
+    const name = `pixel-scott-report-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.html`;
+    const text = reportFile();
     // The phone app opens Android's share sheet
     if (window.ForestShare && typeof window.ForestShare.postMessage === 'function') {
       window.ForestShare.postMessage(JSON.stringify({ name, text }));
@@ -496,7 +456,7 @@
 
   function open() {
     PlayLog.save();
-    adventureIndex = 0;
+    viewIndex = 0;
     selectedNumber = null;
     selectedSection = null;
     render();
@@ -511,10 +471,9 @@
   // (Over the stats page, which keeps the game paused)
   document.getElementById('btn-stats-report').addEventListener('click', open);
   closeButton.addEventListener('click', close);
-  exportButton.addEventListener('click', () => exportReport(false));
-  exportAllButton.addEventListener('click', () => exportReport(true));
+  exportButton.addEventListener('click', exportReport);
   picker.addEventListener('change', () => {
-    adventureIndex = Number(picker.value);
+    viewIndex = Number(picker.value);
     selectedNumber = null;
     selectedSection = null;
     render();

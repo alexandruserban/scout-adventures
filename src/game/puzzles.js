@@ -12,6 +12,10 @@
  *   switch of its colour that no other gate lists by id (Levels.switchOpensDoor).
  *   An inverted gate (`invert`) works the other way round: it stays open until its switches are
  *   all on, then shuts (one lever can open one gate and shut another).
+ *   A gate with a `closedBy` list (switch `id`s) is opened by some switches and closed by others: it
+ *   opens the moment its own switches are all on and stays open, whatever they do next, until any of
+ *   the closing ones is thrown or pressed; then it stays shut until it's opened again. Its levers
+ *   spring back as the other side is used, so one throw always does it. `invert`: it starts open.
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
  *   down, stop thrown things and fall off edges. One lost down a pit, or smashed with the sword
  *   (a way out when one gets stuck), comes back where it started.
@@ -201,7 +205,8 @@
       const bars = createSpriteMesh(barsSprite, PIXEL_SCALE);
       bars.position.set(spot.x, beamBottom - (barsPixels * PIXEL_SCALE) / 2, z);
       this.scene.add(bars);
-      // An inverted gate (`invert`) is the other way round: open while its switches are off, shut once they're all on
+      // An inverted gate (`invert`) is the other way round: open while its switches are off, shut once they're
+      // all on (with `closedBy`, it only starts open)
       const invert = Boolean(spot.invert);
       const closeSpeed = Math.max(0.5, Math.min(40, Number(spot.closeSpeed) || DOOR_CLOSE_SPEED));
       const beam = createSpriteMesh(this.beamSprite(color, invert), PIXEL_SCALE);
@@ -211,7 +216,11 @@
       const door = {
         color, x: spot.x, floor, top,
         /** Its colour and switch list, as Levels.switchOpensDoor reads them. */
-        link: { color, switches: Array.isArray(spot.switches) ? spot.switches : null }, beamBottom, barsHeight, barsPixels,
+        link: {
+          color, switches: Array.isArray(spot.switches) ? spot.switches : null,
+          closedBy: Array.isArray(spot.closedBy) && spot.closedBy.length ? spot.closedBy : null
+        },
+        beamBottom, barsHeight, barsPixels,
         invert,
         /** How much of the bars is down (0 open, barsHeight closed). An inverted gate starts open. */
         shown: invert ? 0 : barsHeight,
@@ -251,6 +260,7 @@
       this.keepClearOfCrates(player);
       this.switches.forEach(entry => this.updateSwitch(entry, deltaSeconds, player));
       this.doors.forEach(door => this.updateDoor(door, deltaSeconds, player, enemies));
+      this.switches.forEach(entry => { entry.wasJustUsed = false; });
     }
 
     /** The crates in play, as solid boxes ({left, right, bottom, top}): they hold pop-up spikes down. */
@@ -567,6 +577,8 @@
 
     setSwitch(entry, isOn) {
       entry.isOn = isOn;
+      /** Thrown or pressed since the gates were last looked at. */
+      entry.wasJustUsed = isOn;
       entry.timeLeft = isOn ? entry.timer : 0;
       entry.lastTick = Math.ceil(entry.timeLeft);
       setMeshSprite(entry.mesh, this.switchSprite(entry));
@@ -607,15 +619,48 @@
       return count;
     }
 
+    /** The switches that open a gate. */
+    openersOf(door) {
+      const links = this.doors.map(other => other.link);
+      return this.switches.filter(entry => Forest.Levels.switchOpensDoor(entry, door.link, links));
+    }
+
+    /** The switches that close a gate (see `closedBy` above). */
+    closersOf(door) {
+      const links = this.doors.map(other => other.link);
+      return this.switches.filter(entry => Forest.Levels.switchClosesDoor(entry, door.link, links));
+    }
+
     /** Every switch linked to this gate is on (and there is at least one). */
     isDoorOn(door) {
-      const links = this.doors.map(other => other.link);
-      const own = this.switches.filter(entry => Forest.Levels.switchOpensDoor(entry, door.link, links));
+      const own = this.openersOf(door);
       return own.length > 0 && own.every(entry => entry.isOn);
     }
 
+    /** Whether a gate with closing switches should be open now: as it is, until either side is used. */
+    isLatchOpen(door) {
+      const openers = this.openersOf(door);
+      const closers = this.closersOf(door);
+      if (this.isDoorOn(door) && openers.some(entry => entry.wasJustUsed)) {
+        this.springBack(closers);
+        return true;
+      }
+      if (closers.some(entry => entry.wasJustUsed)) {
+        this.springBack(openers);
+        return false;
+      }
+      return door.isOpen;
+    }
+
+    /** Levers go back to off, ready for the next throw (not one that an ordinary gate goes by too). */
+    springBack(entries) {
+      entries.filter(entry => entry.kind === 'lever' && entry.isOn
+        && this.doors.every(door => door.link.closedBy || !this.openersOf(door).includes(entry)))
+        .forEach(entry => this.setSwitch(entry, false));
+    }
+
     updateDoor(door, deltaSeconds, player, enemies = []) {
-      const shouldOpen = this.isDoorOn(door) !== door.invert;
+      const shouldOpen = door.link.closedBy ? this.isLatchOpen(door) : this.isDoorOn(door) !== door.invert;
       if (shouldOpen !== door.isOpen) {
         door.isOpen = shouldOpen;
         setMeshSprite(door.beam, this.beamSprite(door.color, shouldOpen));

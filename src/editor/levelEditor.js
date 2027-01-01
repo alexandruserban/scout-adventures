@@ -2233,7 +2233,11 @@
       const added = pieces.map(({ type, item }) => {
         const copy = clone(item);
         if (type === 'switch' && newIds.has(copy.id)) copy.id = newIds.get(copy.id);
-        if (type === 'door' && Array.isArray(copy.switches)) copy.switches = copy.switches.map(id => (newIds.has(id) ? newIds.get(id) : id));
+        if (type === 'door') {
+          ['switches', 'closedBy'].filter(key => Array.isArray(copy[key])).forEach(key => {
+            copy[key] = copy[key].map(id => (newIds.has(id) ? newIds.get(id) : id));
+          });
+        }
         shiftPiece(type, copy, dx, dy);
         const list = listOf(type);
         list.push(copy);
@@ -2664,6 +2668,8 @@
     if (!puzzlePictures.has(key)) puzzlePictures.set(key, paint());
     return puzzlePictures.get(key);
   }
+  /** The lines from switches that close a gate. */
+  const CLOSING_COLOR = '#ff5a5a';
   const doorHeightOf = door => Math.max(1, Number(door.doorHeight) || DOOR_HEIGHT);
   /** Set a gate's height (from the panel, or by dragging its top): 1.5 to 24, to a tenth; the usual 5 is left unsaid. */
   function setDoorHeight(door, value) {
@@ -2701,6 +2707,10 @@
     return Forest.Levels.switchOpensDoor(entry, door, (level() && level().doors) || []);
   }
 
+  function switchClosesDoor(entry, door) {
+    return Forest.Levels.switchClosesDoor(entry, door, (level() && level().doors) || []);
+  }
+
   function nextSwitchId(lv) {
     return 1 + Math.max(0, ...(lv.switches || []).map(entry => (Number.isFinite(entry.id) ? entry.id : 0)));
   }
@@ -2716,8 +2726,32 @@
     if (!Array.isArray(door.switches)) door.switches = (lv.switches || []).filter(other => Forest.Levels.switchOpensDoor(other, door, lv.doors || [])).map(other => switchIdOf(lv, other));
     const id = switchIdOf(lv, entry);
     door.switches = door.switches.filter(other => other !== id);
-    if (isLinked) door.switches.push(id);
+    if (isLinked) {
+      door.switches.push(id);
+      unlinkCloser(door, id); // (it can't do both)
+    }
     door.switches.sort((a, b) => a - b);
+  }
+
+  function unlinkCloser(door, id) {
+    if (!Array.isArray(door.closedBy)) return;
+    door.closedBy = door.closedBy.filter(other => other !== id);
+    if (!door.closedBy.length) delete door.closedBy;
+  }
+
+  /** Make a switch close a gate, or not any more (with no closing switch left it's an ordinary gate again). */
+  function linkCloser(lv, entry, door, isLinked) {
+    const id = switchIdOf(lv, entry);
+    unlinkCloser(door, id);
+    if (!isLinked) return;
+    // The other gates it opens by colour keep it: they get a list (a closing switch no longer goes by colour)
+    const doors = lv.doors || [];
+    const opens = gate => (lv.switches || []).filter(other => Forest.Levels.switchOpensDoor(other, gate, doors));
+    doors.filter(other => other !== door && !Array.isArray(other.switches) && opens(other).includes(entry))
+      .map(gate => [gate, opens(gate).map(other => switchIdOf(lv, other))])
+      .forEach(([gate, ids]) => { gate.switches = ids; });
+    if (Array.isArray(door.switches)) door.switches = door.switches.filter(other => other !== id);
+    door.closedBy = [...(door.closedBy || []), id].sort((a, b) => a - b);
   }
 
   /** Every switch keeps an id of its own (a pasted copy gets a new one), and gates forget deleted switches. */
@@ -2732,6 +2766,10 @@
     });
     (lv.doors || []).forEach(door => {
       if (Array.isArray(door.switches)) door.switches = door.switches.filter(id => seen.has(id));
+      if (Array.isArray(door.closedBy)) {
+        door.closedBy = door.closedBy.filter(id => seen.has(id));
+        if (!door.closedBy.length) delete door.closedBy;
+      }
     });
   }
 
@@ -2756,7 +2794,7 @@
     if (door.invert) context.globalAlpha = 0.35;
     drawPicture(puzzlePicture(`bars:${lv.world}:${barsPx}:${door.color}`, () => PuzzleArt.paintBars(barsPx, barsPx, door.color, lv.world)), door.x, top);
     context.globalAlpha = 1;
-    if (door.invert) text('INVERTED', door.x, top + height + 0.75, '#ff9af0', 'center', 10);
+    if (door.invert) text(door.closedBy ? 'STARTS OPEN' : 'INVERTED', door.x, top + height + 0.75, '#ff9af0', 'center', 10);
     // Its height while its top is being dragged
     if (state.drag && state.drag.mode === 'resize-top' && selected() === door) text(`height ${height}`, door.x, top + height + 1.2, '#9ad0ff', 'center', 11);
     drawPicture(puzzlePicture(`beam:${lv.world}:${door.color}:${Boolean(door.invert)}`, () => PuzzleArt.paintBeam(door.color, lv.world, Boolean(door.invert))), door.x, top + height - (beamPx + PuzzleArt.BEAM_ROOTS) * PIXEL_SCALE);
@@ -2780,7 +2818,7 @@
     if (entry.timer) text(`${entry.timer}s`, entry.x, top + 1, '#ffcf5a', 'center', 10);
   }
 
-  /** Floor buttons and crates (levers and gates are in the stack), then who opens what. */
+  /** Floor buttons and crates (levers and gates are in the stack), then who opens what, and who closes what (in red, with a cross at the gate). */
   function drawPuzzles() {
     const lv = level();
     const switches = lv.switches || [];
@@ -2801,6 +2839,23 @@
         context.moveTo(toScreenX(entry.x), toScreenY(trapTop(entry) + 0.4));
         context.lineTo(toScreenX(door.x), toScreenY(trapTop(door) + doorHeightOf(door) - 0.2));
         context.stroke();
+      });
+      doors.filter(door => switchClosesDoor(entry, door)).forEach(door => {
+        const x = toScreenX(door.x);
+        const y = toScreenY(trapTop(door) + doorHeightOf(door) * 0.5);
+        context.strokeStyle = CLOSING_COLOR;
+        context.beginPath();
+        context.moveTo(toScreenX(entry.x), toScreenY(trapTop(entry) + 0.4));
+        context.lineTo(x, y);
+        context.stroke();
+        context.setLineDash([]);
+        context.beginPath();
+        context.moveTo(x - 5, y - 5);
+        context.lineTo(x + 5, y + 5);
+        context.moveTo(x + 5, y - 5);
+        context.lineTo(x - 5, y + 5);
+        context.stroke();
+        context.setLineDash([2, 4]);
       });
     });
     context.setLineDash([]);
@@ -2841,7 +2896,7 @@
       fields.push(about(item.kind === 'button'
         ? 'Down while the boy or a crate stands on it. With a timer it stays down that many seconds after it is let go of (0: it springs up at once).'
         : 'The sword throws it, and throws it back. With a timer it springs back by itself after that many seconds (0: it stays).'));
-      fields.push(linkChecklist('switch', item));
+      fields.push(linkChecklist('switch', item), closerChecklist('switch', item));
     }
     if (type === 'door') {
       fields.push(field('height', numberInput(doorHeightOf(item), number => setDoorHeight(item, number), 0.5)));
@@ -2852,11 +2907,11 @@
         else delete item.closeSpeed;
       }, 0.5)));
       fields.push(about(`How fast the bars come down, in tiles a second (usual: ${Forest.Puzzles.DOOR_CLOSE_SPEED}). Lower is slower: 1 takes about a second for each tile of height.`));
-      fields.push(field('inverted (open until its switches are all on)', checkbox(item.invert, checked => {
+      fields.push(field(item.closedBy ? 'starts open' : 'inverted (open until its switches are all on)', checkbox(item.invert, checked => {
         if (checked) item.invert = true;
         else delete item.invert;
       })));
-      fields.push(linkChecklist('door', item));
+      fields.push(linkChecklist('door', item), closerChecklist('door', item));
     }
     if (type === 'block') {
       fields.push(about('The boy pushes it by walking into it. He can stand on it, it holds floor buttons down and stops fireballs. One that falls down a pit, or is smashed with the sword, comes back here.'));
@@ -2900,6 +2955,29 @@
       reset.addEventListener('click', () => edit(() => delete item.switches));
       box.append(reset);
     }
+    return box;
+  }
+
+  /** The gates a switch closes, or the switches that close a gate: one checkbox each. */
+  function closerChecklist(type, item) {
+    const lv = level();
+    const others = type === 'switch' ? (lv.doors || []) : (lv.switches || []);
+    const box = document.createElement('div');
+    box.className = 'abilities';
+    const heading = document.createElement('div');
+    heading.innerHTML = type === 'switch'
+      ? '<b>closes gates</b> <span class="hint">such a gate stays open once it is opened, until this is used</span>'
+      : '<b>closed by</b> <span class="hint">tick one and the gate stays open once it is opened, until ANY of these is used (none: it closes when its own switches go off)</span>';
+    const list = document.createElement('div');
+    list.className = 'ability-list';
+    [...others].sort((a, b) => a.x - b.x).forEach(other => {
+      const entry = type === 'switch' ? item : other;
+      const door = type === 'switch' ? other : item;
+      const row = document.createElement('label');
+      row.append(checkbox(switchClosesDoor(entry, door), isLinked => linkCloser(lv, entry, door, isLinked)), ` ${puzzleName(type === 'switch' ? 'door' : 'switch', other)}`);
+      list.append(row);
+    });
+    box.append(heading, list);
     return box;
   }
 

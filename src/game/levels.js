@@ -1850,14 +1850,21 @@
    * those switches (all of them on). One without goes by colour: every switch of its colour except
    * those another gate lists by id (so a puzzle wired by id never holds a colour gate shut).
    * The game and the level editor both go by this.
+   * A switch that closes the gate (see switchClosesDoor) never opens it by colour, nor any other gate.
    * @param {object} entry a switch
-   * @param {object} door a gate (its `switches` list, if any, and colour)
+   * @param {object} door a gate (its `switches` and `closedBy` lists, if any, and colour)
    * @param {object[]} [doors] all the level's gates
    */
   function switchOpensDoor(entry, door, doors = []) {
     if (Array.isArray(door.switches)) return entry.id != null && door.switches.includes(entry.id);
     if (entry.color !== door.color) return false;
-    return entry.id == null || !doors.some(other => other !== door && Array.isArray(other.switches) && other.switches.includes(entry.id));
+    const isListed = list => Array.isArray(list) && list.includes(entry.id);
+    return entry.id == null || !doors.some(other => (other !== door && isListed(other.switches)) || isListed(other.closedBy));
+  }
+
+  /** Whether a switch closes a gate: it's in the gate's `closedBy` list of switch ids (and doesn't open it too). */
+  function switchClosesDoor(entry, door, doors = []) {
+    return Array.isArray(door.closedBy) && entry.id != null && door.closedBy.includes(entry.id) && !switchOpensDoor(entry, door, doors);
   }
 
   Forest.Levels = Object.freeze({
@@ -1866,6 +1873,7 @@
     bossSign,
     checkpoint,
     switchOpensDoor,
+    switchClosesDoor,
     generate,
     createRun,
     trainingGround,

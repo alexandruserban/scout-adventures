@@ -7,7 +7,7 @@ description: Build or fix gate, lever, button and crate puzzles on a Pixel Scott
 
 Level fields, explained in the header of `src/game/puzzles.js`:
 - `switches`: `{x, y, id, kind: "lever"|"button", color, timer}`
-- `doors`: `{x, y, color, switches: [ids], closedBy: [ids], invert, doorHeight, closeSpeed}`. With `closedBy`, `switches` open the gate for good and any switch in `closedBy` closes it again (`invert`: it starts open)
+- `doors`: `{x, y, color, switches: [ids], anySwitch, closedBy: [ids], invert, doorHeight, closeSpeed}`. `anySwitch`: one of its switches is enough (a lever on each side). With `closedBy`, `switches` open the gate for good and any switch in `closedBy` closes it again (`invert`: it starts open)
 - `blocks` (crates): `{x, y}`
 All are editable in the editor (timer and close speed too).
 

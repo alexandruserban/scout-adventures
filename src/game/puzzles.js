@@ -12,8 +12,9 @@
  *   switch of its colour that no other gate lists by id (Levels.switchOpensDoor).
  *   An inverted gate (`invert`) works the other way round: it stays open until its switches are
  *   all on, then shuts (one lever can open one gate and shut another).
+ *   With `anySwitch`, one of its switches is enough (a lever on each side of it, say), instead of all.
  *   A gate with a `closedBy` list (switch `id`s) is opened by some switches and closed by others: it
- *   opens the moment its own switches are all on and stays open, whatever they do next, until any of
+ *   opens the moment its own switches are all on (`anySwitch`: one of them) and stays open, whatever they do next, until any of
  *   the closing ones is thrown or pressed; then it stays shut until it's opened again. Its levers
  *   spring back as the other side is used, so one throw always does it. `invert`: it starts open.
  * - Crates (`blocks`) are pushed along by walking into them. They can be stood on, hold buttons
@@ -222,6 +223,8 @@
         },
         beamBottom, barsHeight, barsPixels,
         invert,
+        /** One of its switches is enough (else it takes all of them). */
+        anySwitch: Boolean(spot.anySwitch),
         /** How much of the bars is down (0 open, barsHeight closed). An inverted gate starts open. */
         shown: invert ? 0 : barsHeight,
         shownPixels: barsPixels,
@@ -631,10 +634,10 @@
       return this.switches.filter(entry => Forest.Levels.switchClosesDoor(entry, door.link, links));
     }
 
-    /** Every switch linked to this gate is on (and there is at least one). */
+    /** Every switch linked to this gate is on (and there is at least one), or with `anySwitch` any of them. */
     isDoorOn(door) {
       const own = this.openersOf(door);
-      return own.length > 0 && own.every(entry => entry.isOn);
+      return door.anySwitch ? own.some(entry => entry.isOn) : own.length > 0 && own.every(entry => entry.isOn);
     }
 
     /** Whether a gate with closing switches should be open now: as it is, until either side is used. */

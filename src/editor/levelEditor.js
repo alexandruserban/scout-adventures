@@ -2907,10 +2907,15 @@
         else delete item.closeSpeed;
       }, 0.5)));
       fields.push(about(`How fast the bars come down, in tiles a second (usual: ${Forest.Puzzles.DOOR_CLOSE_SPEED}). Lower is slower: 1 takes about a second for each tile of height.`));
-      fields.push(field(item.closedBy ? 'starts open' : 'inverted (open until its switches are all on)', checkbox(item.invert, checked => {
+      fields.push(field(item.closedBy ? 'starts open' : `inverted (open until ${item.anySwitch ? 'one of its switches is' : 'its switches are all'} on)`, checkbox(item.invert, checked => {
         if (checked) item.invert = true;
         else delete item.invert;
       })));
+      fields.push(field('any one switch opens it (else it needs all)', checkbox(item.anySwitch, checked => {
+        if (checked) item.anySwitch = true;
+        else delete item.anySwitch;
+      })));
+      fields.push(about('For a lever on each side: tick this, and tick both levers under "opened by". Give them a timer, or the gate a closing switch, so that it shuts again.'));
       fields.push(linkChecklist('door', item), closerChecklist('door', item));
     }
     if (type === 'block') {
@@ -2928,8 +2933,8 @@
     const heading = document.createElement('div');
     const byColour = type === 'door' && !Array.isArray(item.switches);
     heading.innerHTML = type === 'switch'
-      ? '<b>opens gates</b> <span class="hint">a gate opens only while ALL its switches are on</span>'
-      : `<b>opened by</b> <span class="hint">${byColour ? 'every switch of its colour' : 'only the ticked switches'}, while ALL are on</span>`;
+      ? '<b>opens gates</b> <span class="hint">a gate needs ALL its switches on, unless it is set to open with any one of them</span>'
+      : `<b>opened by</b> <span class="hint">${byColour ? 'every switch of its colour' : 'only the ticked switches'}, ${item.anySwitch ? 'ANY ONE of them is enough' : 'while ALL are on'}</span>`;
     box.append(heading);
     const list = document.createElement('div');
     list.className = 'ability-list';

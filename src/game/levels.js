@@ -1431,7 +1431,7 @@
   /** How hard a boss fight can be, easiest first (what each means: BOSS_SETTINGS in main.js). */
   const BOSS_DIFFICULTIES = ['easiest', 'easy', 'normal', 'hard', 'hardest'];
   /** The first bosses of an adventure go easier on a new player (level 1, level 2); then normal. */
-  const FIRST_BOSSES = ['easiest', 'easy'];
+  const FIRST_BOSSES = ['easy', 'easy'];
   /** The adventure's final bosses go harder: the third-to-last, second-to-last and last level. */
   const LAST_BOSSES = ['hard', 'hard', 'hardest'];
 

@@ -1418,6 +1418,15 @@
     return `Your ${Difficulty.LEVELS[saved.difficultyId].label} adventure is at level ${saved.levelIndex + 1}. A new one starts at level 1, and you can't go back to this one.`;
   }
 
+  /** The same for the menu's big button: with another difficulty picked, it starts a new adventure. */
+  function playLoss(carriesOn) {
+    const saved = loadSavedRun();
+    if (!saved || carriesOn) return '';
+    const { label } = Difficulty.LEVELS[saved.difficultyId];
+    return saved.difficultyId === Difficulty.current.id ? newAdventureLoss()
+      : `You picked ${Difficulty.current.label}, so a new adventure starts at level 1. Your ${label} adventure is at level ${saved.levelIndex + 1}, and you can't go back to it. To keep it, change back to ${label}.`;
+  }
+
   /** Take the main menu away (PLAY, RESUME or Esc) and let the game run again. */
   function closeMainMenu() {
     hasStarted = true;
@@ -1462,6 +1471,7 @@
         closeMainMenu();
       },
       getNewGameLoss: newAdventureLoss,
+      getPlayLoss: () => playLoss(isTraining || Difficulty.current.id === pausedDifficultyId),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });
   }
@@ -1472,7 +1482,7 @@
     if (event.code !== 'Escape' || event.repeat || Forest.MainMenu.isCoveredByOverlay()) return;
     if (Forest.ExitButton && Forest.ExitButton.isOpen) return; // the exit dialog takes Esc itself
     if (!Forest.MainMenu.isOpen) openPauseMenu();
-    else if (hasStarted) playFromPauseMenu();
+    else if (hasStarted) Forest.MainMenu.play();
   }, true);
 
   /** Try the current level again from its start, with full health (same course as before). */
@@ -2255,6 +2265,8 @@
         // The dome being played (the dry run's, in one) is selected, and RESUME carries on with it
         current: levelIndex,
         onResume: playFromPauseMenu,
+        // (With another difficulty picked, that's a new adventure)
+        confirmResume: playLoss(Difficulty.current.id === pausedDifficultyId),
         currentIsDryRun: Boolean(revisit),
         // In a dry run, the adventure's next dome leaves it for that dome
         onPick: revisit ? leaveRevisitForNextDome : playFromPauseMenu,
@@ -2296,7 +2308,8 @@
           watchInterlude(index, { hp: again.hp, maxHp: again.maxHp, onPick: () => startLevel(again.levelIndex, again.hp, again.maxHp) });
         });
       } : null,
-      confirmPick: leaveTest,
+      // (At another difficulty than the saved adventure's, the first dome starts a new one)
+      confirmPick: playLoss(Boolean(saved)) || leaveTest,
       confirmVisit: leaveTest,
       onPick: () => {
         reloadCampaignLevels(() => {
@@ -3290,6 +3303,7 @@
         });
       } : null,
       getNewGameLoss: newAdventureLoss,
+      getPlayLoss: () => playLoss(Boolean(continuableRun())),
       onMap: () => openMenuMap('title'),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });

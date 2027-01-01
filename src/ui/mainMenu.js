@@ -36,8 +36,11 @@
 
   let onPlay = null;
   let onNewGame = null;
-  /** What NEW ADVENTURE would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
+  /** What NEW ADVENTURE, and the big button, would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
   let getNewGameLoss = () => '';
+  let getPlayLoss = () => '';
+  /** What happens on START OVER. */
+  let onStartOver = null;
   /** What the MAP button does (null: no map here, e.g. training; the button is hidden). */
   let onMap = null;
   let getBestPoints = () => 0;
@@ -47,7 +50,7 @@
     return screen.style.display === 'flex';
   }
 
-  /** The scrapbook, the sprite gallery, NEW ADVENTURE's question... is open on top of the menu. */
+  /** The scrapbook, the sprite gallery, the "are you sure?"... is open on top of the menu. */
   function isCoveredByOverlay() {
     return ['scrapbook-overlay', 'gallery-overlay', 'stats-overlay', 'report-overlay', 'new-game-dialog'].some(id => document.getElementById(id).style.display === 'flex');
   }
@@ -129,6 +132,7 @@
    * @param {string} [options.playDetail] added to the big button's label, e.g. the level a saved adventure is on
    * @param {() => void} [options.onNewGame] start a fresh adventure (pause menu, or the title screen with a saved one)
    * @param {() => string} [options.getNewGameLoss] what a fresh adventure would wipe out ('' for nothing): NEW ADVENTURE asks first
+   * @param {() => string} [options.getPlayLoss] the same for the big button (another difficulty starts a fresh adventure)
    * @param {() => number} [options.getBestPoints] high score for the current difficulty
    */
   function show(options) {
@@ -136,6 +140,7 @@
     onPlay = options.onPlay;
     onNewGame = options.onNewGame || null;
     getNewGameLoss = options.getNewGameLoss || (() => '');
+    getPlayLoss = options.getPlayLoss || (() => '');
     setPlayAction(isPause ? 'resume' : options.playAction || 'title', options.playDetail);
     // Under the title: PAUSED on the pause menu, nothing on the title screen
     subtitleElement.textContent = isPause ? '⏸ PAUSED' : '';
@@ -165,10 +170,22 @@
     newGameDialog.style.display = 'none';
   }
 
+  /** Goes ahead, but asks first when that would wipe out an adventure. */
+  function askBeforeLoss(loss, goAhead) {
+    if (!loss) {
+      goAhead();
+      return;
+    }
+    onStartOver = goAhead;
+    newGameText.textContent = loss;
+    newGameDialog.style.display = 'flex';
+    newGameCancelButton.focus({ preventScroll: true });
+  }
+
   function play() {
     if (!isOpen() || !onPlay) return;
     playButton.blur();
-    onPlay();
+    askBeforeLoss(getPlayLoss(), onPlay);
   }
 
   playButton.addEventListener('click', play);
@@ -178,20 +195,12 @@
   });
   newGameButton.addEventListener('click', () => {
     newGameButton.blur();
-    if (!isOpen() || !onNewGame) return;
-    const loss = getNewGameLoss();
-    if (!loss) {
-      onNewGame();
-      return;
-    }
-    newGameText.textContent = loss;
-    newGameDialog.style.display = 'flex';
-    newGameCancelButton.focus({ preventScroll: true });
+    if (isOpen() && onNewGame) askBeforeLoss(getNewGameLoss(), onNewGame);
   });
   newGameCancelButton.addEventListener('click', closeNewGameDialog);
   newGameConfirmButton.addEventListener('click', () => {
     closeNewGameDialog();
-    if (isOpen() && onNewGame) onNewGame();
+    if (isOpen() && onStartOver) onStartOver();
   });
   // A tap on the dark backdrop cancels too, and no tap reaches the game underneath
   newGameDialog.addEventListener('pointerdown', event => event.stopPropagation());
@@ -255,6 +264,8 @@
   Forest.MainMenu = {
     show,
     hide,
+    /** The big button, pressed (Esc on the pause menu). */
+    play,
     /** Show the current settings (e.g. after the B / M keys changed a volume). */
     refresh() {
       if (isOpen()) refresh();

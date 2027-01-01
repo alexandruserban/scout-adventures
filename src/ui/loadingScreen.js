@@ -338,7 +338,7 @@
    * @param {string} [options.heading] small line above the title, e.g. "LEVEL 3"
    * @param {string} options.title the world's name
    * @param {string} [options.subtitle] its flavour text
-   * @param {string} [options.note] an extra highlighted line (e.g. a difficulty change)
+   * @param {string} [options.note] an extra highlighted line (e.g. WELCOME BACK)
    * @param {string[]} [options.story] story paragraphs; the screen then waits for the player once loaded
    * @param {{src:string, words:Array}} [options.voice] the page read aloud (an entry of Forest.StoryVoices)
    * @param {number} [options.minSeconds] the screen stays up at least this long

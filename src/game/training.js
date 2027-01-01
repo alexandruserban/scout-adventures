@@ -2,7 +2,7 @@
  * Training: practise against creatures picked from the scrapbook.
  *
  * For each species the boy has beaten, the player can tick it for training and choose how many
- * to fight and at which difficulty (Easy / Normal / Hard). The picks are remembered between
+ * to fight. The picks are remembered between
  * visits. buildSession() turns them into one custom wave for Forest.WaveDirector.startCustom.
  * The player also picks the map: a world he has reached in the adventure (its look and rules), or a
  * random one of those.
@@ -18,14 +18,13 @@
   const MIN_COUNT = 1;
   const MAX_COUNT = 10;
   const DEFAULT_COUNT = 3;
-  const LEVEL_IDS = ['EASY', 'NORMAL', 'HARD'];
 
   /** Seconds between creatures falling during training. */
   const SPAWN_INTERVAL = 1.4;
-  /** How strong freshly generated monsters of a random species are, by difficulty. */
-  const MONSTER_POWER = { EASY: 2, NORMAL: 4, HARD: 7 };
-  /** Evil mushrooms normally fall to one blow; training can make them tougher. */
-  const MUSHROOM_HP = { EASY: 1, NORMAL: 2, HARD: 3 };
+  /** How strong freshly generated monsters of a random species are. */
+  const MONSTER_POWER = 4;
+  /** Evil mushrooms normally fall to one blow; training makes them tougher. */
+  const MUSHROOM_HP = 2;
   const MUSHROOM_DAMAGE = 1;
   /** Tries at rolling a monster of the wanted species (each try hits it about 1 time in 20). */
   const MAX_SPECIES_ROLLS = 400;
@@ -33,7 +32,7 @@
   /** Map choice meaning "a different random world each session". */
   const RANDOM_MAP = 'random';
 
-  /** @type {Object<string, {selected:boolean, count:number, level:string}>} */
+  /** @type {Object<string, {selected:boolean, count:number}>} */
   let picks = load();
   /** Which world training takes place in (an id of Forest.Levels.themes, or RANDOM_MAP). */
   let mapId = loadMap();
@@ -81,8 +80,8 @@
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (saved && saved.version === SAVE_VERSION && saved.picks) {
         return Object.fromEntries(Object.entries(saved.picks)
-          .filter(([id, pick]) => MonsterSpecies.get(id) && pick && LEVEL_IDS.includes(pick.level))
-          .map(([id, pick]) => [id, { selected: Boolean(pick.selected), count: clampCount(pick.count), level: pick.level }]));
+          .filter(([id, pick]) => MonsterSpecies.get(id) && pick)
+          .map(([id, pick]) => [id, { selected: Boolean(pick.selected), count: clampCount(pick.count) }]));
       }
     } catch (error) {
       // Unreadable or blocked storage: start with nothing picked
@@ -112,7 +111,7 @@
   /** The pick for a species, created with defaults (not selected) the first time it's touched. */
   function pickFor(speciesId) {
     if (!picks[speciesId]) {
-      picks[speciesId] = { selected: false, count: DEFAULT_COUNT, level: Difficulty.current.id };
+      picks[speciesId] = { selected: false, count: DEFAULT_COUNT };
     }
     return picks[speciesId];
   }
@@ -149,15 +148,16 @@
     return { ...genome, name: MonsterSpecies.individualName(genome) };
   }
 
-  /** One wave-queue entry for a creature of `species` at difficulty `level`. */
-  function entryFor(species, level) {
+  /** One wave-queue entry for a creature of `species`. */
+  function entryFor(species) {
+    const level = Difficulty.current;
     if (species.id === 'mushroom') {
-      return { kind: 'mushroom', stats: { hp: MUSHROOM_HP[level.id], damage: MUSHROOM_DAMAGE, speed: level.creatureSpeed } };
+      return { kind: 'mushroom', stats: { hp: MUSHROOM_HP, damage: MUSHROOM_DAMAGE, speed: level.creatureSpeed } };
     }
     if (species.isNative) {
       return { kind: species.id, stats: Forest.WaveDirector.creatureStats(species.id, level) };
     }
-    const genome = genomeOfSpecies(species.id, MONSTER_POWER[level.id]);
+    const genome = genomeOfSpecies(species.id, MONSTER_POWER);
     return { kind: 'mutant', genome, stats: Forest.MonsterForge.statsFor(genome, level) };
   }
 
@@ -169,10 +169,10 @@
     const selected = selectedPicks();
     if (selected.length === 0) return null;
 
-    const queue = shuffle(selected.flatMap(({ species, count, level }) =>
-      Array.from({ length: count }, () => entryFor(species, Difficulty.LEVELS[level]))));
+    const queue = shuffle(selected.flatMap(({ species, count }) =>
+      Array.from({ length: count }, () => entryFor(species))));
     const flavor = selected
-      .map(({ species, count, level }) => `${count}x ${species.common} (${Difficulty.LEVELS[level].label})`)
+      .map(({ species, count }) => `${count}x ${species.common}`)
       .join(', ');
     return { name: 'TRAINING', flavor, spawnInterval: SPAWN_INTERVAL, queue, total: queue.length };
   }
@@ -184,7 +184,6 @@
 
     MIN_COUNT,
     MAX_COUNT,
-    LEVEL_IDS,
     RANDOM_MAP,
 
     /** The world training takes place in: one of `reachedMaps`, or RANDOM_MAP. */
@@ -203,7 +202,7 @@
       save();
     },
 
-    /** @returns {{selected:boolean, count:number, level:string}} a copy of the species' pick */
+    /** @returns {{selected:boolean, count:number}} a copy of the species' pick */
     pickFor(speciesId) {
       return { ...pickFor(speciesId) };
     },
@@ -219,13 +218,7 @@
       save();
     },
 
-    setLevel(speciesId, levelId) {
-      if (!LEVEL_IDS.includes(levelId)) return;
-      pickFor(speciesId).level = levelId;
-      save();
-    },
-
-    /** Untick everything (counts and difficulties are kept for next time). */
+    /** Untick everything (counts are kept for next time). */
     clearSelection() {
       Object.values(picks).forEach(pick => { pick.selected = false; });
       save();

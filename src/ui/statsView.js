@@ -1,6 +1,6 @@
 /**
  * The stats page (📊 STATS on the main menu): lifetime stats from Forest.Stats, the scrapbook's
- * progress and the high score at each difficulty. The game is paused while it's open.
+ * progress and the high score. The game is paused while it's open.
  */
 (function (Forest) {
   const { Stats, Scrapbook, Difficulty } = Forest;
@@ -10,9 +10,8 @@
   const openButton = document.getElementById('menu-stats');
   const closeButton = document.getElementById('btn-stats-close');
 
-  /** Same keys main.js keeps the high scores under. */
-  const BEST_POINTS_STORAGE_KEY = 'forest-pixel-adventure.bestPoints';
-  const DIFFICULTY_ICONS = { EASY: '🌱', NORMAL: '⚔️', HARD: '💀' };
+  /** Same key main.js keeps the high score under. */
+  const BEST_POINTS_STORAGE_KEY = `forest-pixel-adventure.bestPoints.${Difficulty.current.id}`;
 
   function isOpen() {
     return overlay.style.display === 'flex';
@@ -41,9 +40,9 @@
     return `${total} s`;
   }
 
-  function bestPoints(levelId) {
+  function bestPoints() {
     try {
-      return Number(localStorage.getItem(`${BEST_POINTS_STORAGE_KEY}.${levelId}`)) || 0;
+      return Number(localStorage.getItem(BEST_POINTS_STORAGE_KEY)) || 0;
     } catch (error) {
       return 0;
     }
@@ -65,7 +64,7 @@
       ['🪙', 'COINS COLLECTED', number(stats.coinsCollected)],
       ['💔', 'GAME OVERS', number(stats.gameOvers)],
       ['📖', 'SPECIES COLLECTED', number(Scrapbook.discoveredCount)],
-      ...Object.keys(Difficulty.LEVELS).map(id => [DIFFICULTY_ICONS[id] || '', `HIGH SCORE (${Difficulty.LEVELS[id].label})`, number(bestPoints(id))])
+      ['🥇', 'HIGH SCORE', number(bestPoints())]
     ];
     list.replaceChildren(...rows.map(([icon, label, value]) => {
       const row = document.createElement('div');

@@ -97,9 +97,9 @@
   }
 
   /**
-   * Final stats for a genome at a difficulty level (health bonus, speed multiplier).
+   * Final stats for a genome (health bonus, speed multiplier).
    * @param {object} genome
-   * @param {object} [difficulty] a Forest.Difficulty level; defaults to the current one
+   * @param {object} [difficulty] defaults to Forest.Difficulty.current
    */
   function statsFor(genome, difficulty = Forest.Difficulty.current) {
     return {

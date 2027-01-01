@@ -320,7 +320,7 @@ body.screen-noir .film-overlay {
 }
 
 /* Controls / Instructions Toolbar: never shown any more. Its buttons stay in the page because the
-   audio, CRT, difficulty, scrapbook and gallery scripts bind to them, and the main menu's buttons
+   audio, CRT, scrapbook and gallery scripts bind to them, and the main menu's buttons
    (Esc, or ☰ on phones) work through them. */
 #controls-bar {
   position: absolute;
@@ -377,11 +377,6 @@ body.screen-noir .film-overlay {
 .hud-btn:active {
   transform: translateY(1px);
 }
-
-/* Difficulty button colour follows the selected level */
-#btn-difficulty[data-level="EASY"] { border-color: #86efac; background: #14532d; }
-#btn-difficulty[data-level="NORMAL"] { border-color: #facc15; background: #713f12; }
-#btn-difficulty[data-level="HARD"] { border-color: #f87171; background: #7f1d1d; }
 
 /* Game Overlay (Game Over / Victory) */
 #game-overlay {
@@ -977,13 +972,6 @@ body.screen-noir .film-overlay {
 .train-step { width: 32px; height: 32px; font-size: 14px; }
 .train-count { min-width: 34px; font-size: 10px; color: #3b2a14; }
 
-.train-levels { display: flex; gap: 6px; }
-.train-levels .train-level { width: 36px; height: 32px; font-size: 14px; padding: 0; opacity: 0.55; }
-.train-levels .train-level.active { opacity: 1; }
-.train-level.active[data-level="EASY"] { background: #bbf7d0; border-color: #15803d; }
-.train-level.active[data-level="NORMAL"] { background: #fde68a; border-color: #a16207; }
-.train-level.active[data-level="HARD"] { background: #fecaca; border-color: #b91c1c; }
-.train-level-name { font-size: 6px; color: #6b4a22; }
 
 @media (max-width: 768px) {
   #species-toast { top: 38%; width: min(88vw, 420px); }
@@ -1341,10 +1329,6 @@ body.screen-noir .film-overlay {
   text-align: right;
 }
 
-#menu-difficulty[data-level="EASY"] { border-color: #86efac; background: #14532d; }
-#menu-difficulty[data-level="NORMAL"] { border-color: #facc15; background: #713f12; }
-#menu-difficulty[data-level="HARD"] { border-color: #f87171; background: #7f1d1d; }
-
 .menu-best {
   margin-top: 16px;
   font-size: 8px;
@@ -1401,10 +1385,10 @@ body.screen-noir .film-overlay {
   .loading-bar { margin: 10px auto 8px; }
 }
 
-/* Pause menu: NEW ADVENTURE gets a row of its own under RESUME (but not on short screens) */
-.menu-new { grid-column: 1 / -1; }
+/* NEW ADVENTURE gets a row of its own under the big button, and TEST LEVEL the last one (but not on short screens) */
+.menu-new, #menu-test-level { grid-column: 1 / -1; }
 @media (max-height: 450px) {
-  .menu-new { grid-column: auto; }
+  .menu-new, #menu-test-level { grid-column: auto; }
 }
 
 /* ==========================================

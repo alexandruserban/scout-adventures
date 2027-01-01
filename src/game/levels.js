@@ -26,7 +26,7 @@
  *  - eggs:      alien eggs { x, height } on the ground that hatch little crawlers as the boy comes
  *               near (only in worlds with `eggs`, see Forest.AlienEggs)
  *  - heartSpots: where hearts wait to be picked up (on the sky islands, at the end of the high
- *               route and along the ground); how many of them are used depends on the difficulty
+ *               route and along the ground); at most placedHearts of them are used (see Forest.Difficulty)
  *  - enemies:   { kind, x } each drops in when the boy gets close. kind is 'mushroom', a sky creature
  *               (nutling, thornback, gloomwing, jelly) or 'mutant': a freshly rolled Monster Forge monster
  *               of `power`, so every run can turn up scrapbook species not met before

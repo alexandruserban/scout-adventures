@@ -17,7 +17,7 @@
       this.lastPointsHtml = null;
     }
 
-    /** Points this run, plus the best for this difficulty. Cheap to call every frame. */
+    /** Points this run, plus the best ever. Cheap to call every frame. */
     showPoints(points, bestPoints) {
       const html = `POINTS: ${points.toLocaleString()}<span class="hud-score-detail">BEST: ${bestPoints.toLocaleString()}</span>`;
       if (html === this.lastPointsHtml) return;

@@ -42,7 +42,7 @@
   const FIRST_MUTANT_WAVE = 2;
   const WAVES_PER_EXTRA_MUTANT = 3;
   const MAX_MUTANTS_PER_WAVE = 4;
-  /** The boss gets this many times the difficulty's health bonus (e.g. +3 on Hard, -3 on Easy). */
+  /** The boss gets this many times the difficulty's health bonus. */
   const BOSS_HP_BONUS_SCALE = 3;
 
   const WAVES = [
@@ -119,9 +119,9 @@
   }
 
   /**
-   * Health, damage and speed of a hand-made sky creature at a difficulty level.
+   * Health, damage and speed of a hand-made sky creature.
    * @param {string} kind a Forest.SkyCreatures kind
-   * @param {object} difficulty a Forest.Difficulty level
+   * @param {object} difficulty Forest.Difficulty.current
    * @param {number} [ramp] how far repeated cycles have ramped things up (0 = first cycle)
    */
   function creatureStats(kind, difficulty, ramp = 0) {
@@ -129,7 +129,7 @@
     // stuck at 1 hp forever.
     const extraHp = Math.round(HP_PER_CYCLE[kind] * ramp);
     const hpBonus = difficulty.creatureHpBonus * (kind === BOSS_KIND ? BOSS_HP_BONUS_SCALE : 1);
-    // During the first cycle every creature but the boss falls to a single blow, on any difficulty
+    // During the first cycle every creature but the boss falls to a single blow
     const isOneHit = ramp === 0 && kind !== BOSS_KIND;
     return {
       hp: isOneHit ? 1 : Math.max(1 + extraHp, BASE_STATS[kind].hp + extraHp + hpBonus),
@@ -139,22 +139,22 @@
   }
 
   /**
-   * Work out what wave `number` (1, 2, 3, ...) contains at the given difficulty level.
+   * Work out what wave `number` (1, 2, 3, ...) contains.
    * @param {number} number
-   * @param {object} difficulty a Forest.Difficulty level
+   * @param {object} difficulty Forest.Difficulty.current
    * @returns {{number:number, cycle:number, name:string, flavor:string, isBoss:boolean,
    *   spawnInterval:number, queue:{kind:string, stats:object, genome?:object}[]}}
    */
   function buildWave(number, difficulty) {
     const definition = WAVES[(number - 1) % WAVES.length];
     const cycle = Math.floor((number - 1) / WAVES.length);
-    // How far the cycles have ramped things up: slower on easier difficulties
+    // How far the cycles have ramped things up
     const ramp = cycle * difficulty.cycleRamp;
 
     const mainCount = definition.main.count + Math.round(definition.isBoss ? ramp / 2 : ramp);
     const mainKinds = repeat(definition.main.kind, mainCount);
 
-    // Easier difficulties send fewer helpers alongside the boss
+    // Fewer helpers come alongside the boss
     const escortScale = definition.isBoss ? difficulty.bossEscortScale : 1;
     const escortKinds = definition.escorts.flatMap(escort => repeat(escort.kind, Math.round(escort.count * escortScale)));
     const randomEscortKinds = definition.groundOnly
@@ -195,7 +195,7 @@
    * Randomly generated monsters (see Forest.MonsterForge) join from wave 2 on: one at first,
    * one more every few waves, each as strong as the wave number during the first cycle; after that
    * their strength (and number) grows only as fast as the difficulty's cycle ramp allows.
-   * With `groundOnly`, none of them fly. Boss waves get fewer on easier difficulties.
+   * With `groundOnly`, none of them fly. Boss waves get fewer.
    */
   function buildMutants(number, difficulty, groundOnly, isBoss) {
     if (number < FIRST_MUTANT_WAVE) return [];

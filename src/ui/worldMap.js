@@ -426,12 +426,11 @@
    */
   function pickNext() {
     if (!view || view.picked || isConfirming()) return;
-    const { selected, selectedInterlude, cleared, current, onResume, onPick, onVisit, onInterlude, confirmVisit, confirmPick, confirmResume } = view;
+    const { selected, selectedInterlude, cleared, current, onResume, onPick, onVisit, onInterlude, confirmVisit, confirmPick } = view;
     if (selectedInterlude >= 0) {
       if (onInterlude) leaveFor(() => onInterlude(selectedInterlude));
     } else if (selected === current && onResume) {
-      if (confirmResume) askToConfirm(confirmResume, () => leaveFor(onResume));
-      else leaveFor(onResume);
+      leaveFor(onResume);
     } else if (selected < cleared && onVisit) {
       if (confirmVisit) askToConfirm(confirmVisit, () => leaveFor(() => onVisit(selected)));
       else leaveFor(() => onVisit(selected));
@@ -592,7 +591,6 @@
    * @param {string} [options.confirmPick] ask "are you sure?" (with this text) before the next dome starts
    * @param {number} [options.current] the dome being played now (pause menu's map): selected at first, and RESUME goes back to it
    * @param {() => void} [options.onResume] RESUME was chosen (the map has gone)
-   * @param {string} [options.confirmResume] ask "are you sure?" (with this text) before RESUME
    * @param {boolean} [options.currentIsDryRun] the dome being played is a dry run
    * @param {() => void} [options.onBack] opened from the menu: a BACK button (and Esc) closes it again
    * @param {string} [options.subtitle] the line under the title instead of CHOOSE DOME n
@@ -601,10 +599,10 @@
    *   (a dome's `interlude: { name, icon }`) has been visited: until then the next dome is locked
    * @param {(index:number) => void} [options.onInterlude] the interlude world after dome `index` was chosen (the map has gone)
    */
-  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', confirmResume = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '', interludeWatched = false, onInterlude = null, settled = false }) {
+  function show({ domes, cleared, onPick, onVisit = null, confirmVisit = '', confirmPick = '', current = -1, onResume = null, currentIsDryRun = false, onBack = null, subtitle = '', pickLabel = '', interludeWatched = false, onInterlude = null, settled = false }) {
     // A plane whose story point has just been reached rises into view
     const revealing = REVEAL_AFTER.indexOf(cleared) > 0 ? REVEAL_AFTER.indexOf(cleared) : -1;
-    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, confirmResume, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, interludeWatched, onInterlude, selected: current >= 0 ? current : cleared, selectedInterlude: -1, revealing, startedAt: performance.now(), picked: false, shake: null };
+    view = { domes, cleared, onPick, onVisit, confirmVisit, confirmPick, current, onResume, currentIsDryRun, onBack, subtitle, pickLabel, interludeWatched, onInterlude, selected: current >= 0 ? current : cleared, selectedInterlude: -1, revealing, startedAt: performance.now(), picked: false, shake: null };
     // Opened from the menu, or back from watching an interlude again (`settled`), a plane is just
     // there: it has risen already. One held back by an interlude isn't shown yet
     if (onBack || settled || view.revealing >= planesOnShow()) view.revealing = -1;

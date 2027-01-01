@@ -114,7 +114,7 @@
   /**
    * Bonuses at the end of a level for picking up every coin in it, and for defeating every
    * monster placed in it (the boss, its helpers and anything that splits off or hatches don't
-   * count). Harder difficulties pay more (see pointsMultiplier).
+   * count). Multiplied by pointsMultiplier (see Forest.Difficulty).
    */
   const ALL_COINS_BONUS = 1000;
   const ALL_MONSTERS_BONUS = 1500;
@@ -400,7 +400,7 @@
   /** True once the perfect-level bonuses (if any) have been shown at the end of the level. */
   let perfectBonusesShown = false;
   let coinTally = { timer: 0, perTick: 1, cashed: 0 };
-  /** High score for this difficulty, read once per run (not every frame). */
+  /** High score, read once per run (not every frame). */
   let bestPointsBeforeRun = 0;
   /** True while a menu (scrapbook, gallery) covers the game. */
   let isPaused = false;
@@ -417,8 +417,6 @@
   let hasWon = false;
   /** False while the title screen is up and nothing has been played yet. */
   let hasStarted = false;
-  /** The difficulty of the game under the pause menu (picking another one there starts a fresh game). */
-  let pausedDifficultyId = null;
 
   // --- The current level ---
   let level = null;
@@ -638,7 +636,7 @@
     if (speech) speech.stop();
   }
 
-  /** Lay out the hearts waiting in the level: all of its heart spots on Easy, fewer on harder settings (spread evenly). */
+  /** Lay out the hearts waiting in the level: on up to placedHearts of its heart spots, spread evenly. */
   function placeHearts() {
     const spots = level.heartSpots || [];
     const count = Math.min(spots.length, Difficulty.current.placedHearts || 0);
@@ -1178,7 +1176,7 @@
    * A brand new adventure: every world once, in a new random order, each with a new course.
    * @param {string} [note] an extra line for the loading screen
    */
-  function startAdventure(note = '') {
+  function startAdventure() {
     isTestLevel = false;
     isCampaignTest = false;
     // The levels made in the level editor (see editor.html); freshly rolled ones only if there are none
@@ -1193,7 +1191,7 @@
     countStat('adventuresStarted');
     Forest.PlayLog.startAdventure(Difficulty.current.id);
     const { startHearts } = Difficulty.current;
-    startLevel(0, startHearts, startHearts, { note });
+    startLevel(0, startHearts, startHearts);
   }
 
   // --- Continuing an adventure after the game was closed ---
@@ -1207,7 +1205,7 @@
     try {
       localStorage.setItem(isCampaign ? SAVED_CAMPAIGN_STORAGE_KEY : SAVED_RUN_STORAGE_KEY, JSON.stringify({
         version: SAVED_RUN_VERSION,
-        difficultyId: Difficulty.current.id,
+        difficultyId: Difficulty.current.id, // (older versions of the game look for it)
         runOrder,
         levelIndex: atMap ? levelIndex + 1 : levelIndex,
         // The next level's course is rolled when it starts (a campaign level has its own layout)
@@ -1226,6 +1224,16 @@
   }
 
   /**
+   * An adventure saved when the game still had EASY and HARD goes on with a number of hearts he could
+   * have now: never more than maxHearts, and at least startHearts (the added ones are full).
+   */
+  function withUsualHearts(saved) {
+    const { startHearts, maxHearts } = Difficulty.current;
+    const maxHp = Math.max(startHearts, Math.min(maxHearts, saved.maxHp));
+    return { ...saved, maxHp, hp: Math.min(maxHp, saved.hp + Math.max(0, maxHp - saved.maxHp)) };
+  }
+
+  /**
    * The saved adventure (or with `campaign`, the saved campaign), or null if there isn't one (or
    * it's from an older version of the game, or the campaign's worlds have changed since).
    */
@@ -1236,14 +1244,13 @@
       const expectedOrder = campaign ? campaignRunOrder(loadCampaignLevels()) : null;
       const length = campaign ? expectedOrder.length : themeCount;
       const isValid = saved && saved.version === SAVED_RUN_VERSION
-        && Difficulty.LEVELS[saved.difficultyId]
         && Array.isArray(saved.runOrder) && saved.runOrder.length === length && length > 0
         && (campaign ? saved.runOrder.every((index, i) => index === expectedOrder[i]) : new Set(saved.runOrder).size === themeCount)
         && saved.runOrder.every(index => Number.isInteger(index) && index >= 0 && index < themeCount)
         && Number.isInteger(saved.levelIndex) && saved.levelIndex >= 0 && saved.levelIndex < length
         && ['seed', 'points', 'coins', 'coinsOffered', 'hp', 'maxHp'].every(key => Number.isFinite(saved[key]))
         && saved.hp > 0 && saved.maxHp > 0;
-      return isValid ? saved : null;
+      return isValid ? withUsualHearts(saved) : null;
     } catch (error) {
       return null;
     }
@@ -1255,12 +1262,6 @@
     } catch (error) {
       // Nothing to clear
     }
-  }
-
-  /** A saved adventure (or campaign) that can be continued at the current difficulty (picking another one means a new game). */
-  function continuableRun({ campaign = hasCampaignLevels() } = {}) {
-    const saved = loadSavedRun({ campaign });
-    return saved && saved.difficultyId === Difficulty.current.id ? saved : null;
   }
 
   /**
@@ -1302,7 +1303,7 @@
    */
   function revisitSaved(index) {
     reloadCampaignLevels(() => {
-      const saved = continuableRun();
+      const saved = loadSavedRun();
       if (!saved || index >= saved.levelIndex) return;
       takeUpSavedRun(saved);
       startRevisit(index, { cleared: saved.levelIndex, hp: saved.hp, maxHp: saved.maxHp });
@@ -1398,14 +1399,9 @@
     return true;
   }
 
-  /** A fresh adventure (also after an editor test level). */
-  function startNewRun(note = '') {
-    startAdventure(note);
-  }
-
-  /** The title screen's big button: CONTINUE when there's a saved adventure at this difficulty, otherwise PLAY. */
+  /** The title screen's big button: CONTINUE when there's a saved adventure, otherwise PLAY. */
   function titlePlayAction() {
-    const saved = continuableRun();
+    const saved = loadSavedRun();
     if (!saved) return { action: 'title' };
     return { action: 'continue', detail: saved.atMap ? `MAP · DOME ${saved.levelIndex + 1}` : `LEVEL ${saved.levelIndex + 1}` };
   }
@@ -1413,18 +1409,9 @@
   /** What starting a new adventure from the menu would wipe out, for its "are you sure?" ('' for nothing). */
   function newAdventureLoss() {
     const saved = loadSavedRun();
-    // (Leaving training goes on with the saved adventure, unless another difficulty was picked)
-    if (!saved || (isTraining && continuableRun())) return '';
-    return `Your ${Difficulty.LEVELS[saved.difficultyId].label} adventure is at level ${saved.levelIndex + 1}. A new one starts at level 1, and you can't go back to this one.`;
-  }
-
-  /** The same for the menu's big button: with another difficulty picked, it starts a new adventure. */
-  function playLoss(carriesOn) {
-    const saved = loadSavedRun();
-    if (!saved || carriesOn) return '';
-    const { label } = Difficulty.LEVELS[saved.difficultyId];
-    return saved.difficultyId === Difficulty.current.id ? newAdventureLoss()
-      : `You picked ${Difficulty.current.label}, so a new adventure starts at level 1. Your ${label} adventure is at level ${saved.levelIndex + 1}, and you can't go back to it. To keep it, change back to ${label}.`;
+    // (Leaving training goes on with the saved adventure)
+    if (!saved || isTraining) return '';
+    return `Your adventure is at level ${saved.levelIndex + 1}. A new one starts at level 1, and you can't go back to this one.`;
   }
 
   /** Take the main menu away (PLAY, RESUME or Esc) and let the game run again. */
@@ -1436,42 +1423,22 @@
     Forest.Music.setPaused(false);
   }
 
-  /** The note on the loading screen when a game starts over at a new difficulty. */
-  function difficultyNote() {
-    const { label, startHearts } = Difficulty.current;
-    return `DIFFICULTY: ${label} · ${startHearts} HEARTS`;
-  }
-
-  /**
-   * The pause menu's big button (or Esc): back to the game, or, if a different difficulty was
-   * picked meanwhile, a fresh game at that difficulty.
-   */
-  function playFromPauseMenu() {
-    if (Difficulty.current.id !== pausedDifficultyId) {
-      if (isTraining) startTrainingSession(difficultyNote());
-      else startNewRun(difficultyNote());
-    }
-    closeMainMenu();
-  }
-
   /** Esc (or ☰ on phones) during a game: pause and bring up the main menu, with its theme song. */
   function openPauseMenu() {
     if (!hasStarted || Forest.LoadingScreen.isBusy || Forest.MainMenu.isOpen || Forest.WorldMap.isOpen) return;
     Forest.Game.setPaused(true, 'main-menu');
     Forest.Music.setMenu(true, true); // the world's music waits for RESUME
-    pausedDifficultyId = Difficulty.current.id;
     Forest.MainMenu.show({
       mode: 'pause',
-      onPlay: playFromPauseMenu,
+      onPlay: closeMainMenu,
       // The adventure's map (not in training or an editor test; in a test level, the saved adventure's)
       onMap: isTraining || isCampaignTest ? null : () => openMenuMap(isTestLevel ? 'test' : 'pause'),
       onNewGame: () => {
         if (isTraining) Forest.Game.endTraining();
-        else startNewRun(); // pauses for its loading screen before the menu lets go
+        else startAdventure(); // pauses for its loading screen before the menu lets go
         closeMainMenu();
       },
       getNewGameLoss: newAdventureLoss,
-      getPlayLoss: () => playLoss(isTraining || Difficulty.current.id === pausedDifficultyId),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });
   }
@@ -1529,7 +1496,7 @@
       // A new random monster every time, so the scrapbook keeps filling up
       // The future-tech worlds are crawling with cybernetic mutants
       const cyber = level.future && Math.random() < FUTURE_CYBER_CHANCE ? true : undefined;
-      // Easier difficulties meet weaker (fewer abilities, less health) monsters in the later worlds
+      // Somewhat weaker (fewer abilities, less health) than the level asks for
       const power = Math.max(1, Math.round(entry.power * difficulty.monsterPowerScale));
       const genome = Forest.MonsterForge.generate({ power, cyber, ...pickedAbilities(entry), excludeAbilities: lockedMutantAbilities() });
       enemy = Forest.MonsterForge.create(world, { ...options, genome, stats: Forest.MonsterForge.statsFor(genome, difficulty) });
@@ -1687,8 +1654,8 @@
     bossWeakness.start({ signature: bossData.signature, boss, player });
     Sfx.waveStart();
     hud.showBossBar(bossName, 1, 1);
-    // The banner tells its tip and weakness too (in the campaign only on EASY: on the harder ones the player finds them out)
-    const tellsSecrets = !isCampaign || Difficulty.current === Difficulty.LEVELS.EASY;
+    // The banner tells its tip and weakness too (not in the campaign: there the player finds them out)
+    const tellsSecrets = !isCampaign;
     const weaknessHint = tellsSecrets ? Forest.BossWeakness.hintFor(bossData.signature) : '';
     const weaknessLine = weaknessHint ? `<br>⭐ WEAKNESS: ${weaknessHint}` : '';
     const tip = tellsSecrets && bossData.tip ? ` ${bossData.tip}` : '';
@@ -2228,15 +2195,12 @@
     reloadCampaignLevels(() => {
       const levelData = loadCampaignLevels()[index];
       if (!hasInterlude(levelData)) return;
-      const difficultyBefore = pausedDifficultyId;
       closeMainMenu();
       playInterlude(levelData, () => {
         if (mode === 'title') {
           Forest.Game.exitToTitle();
         } else {
           openPauseMenu();
-          // (A difficulty picked on the menu before the scene still starts a new game on RESUME)
-          pausedDifficultyId = difficultyBefore;
         }
         openMenuMap(mode);
       }, { isDryRun: true });
@@ -2264,12 +2228,10 @@
         cleared: revisit ? revisit.cleared : levelIndex,
         // The dome being played (the dry run's, in one) is selected, and RESUME carries on with it
         current: levelIndex,
-        onResume: playFromPauseMenu,
-        // (With another difficulty picked, that's a new adventure)
-        confirmResume: playLoss(Difficulty.current.id === pausedDifficultyId),
+        onResume: closeMainMenu,
         currentIsDryRun: Boolean(revisit),
         // In a dry run, the adventure's next dome leaves it for that dome
-        onPick: revisit ? leaveRevisitForNextDome : playFromPauseMenu,
+        onPick: revisit ? leaveRevisitForNextDome : closeMainMenu,
         // A cleared dome as a dry run: the level he's in starts again from its beginning afterwards
         onVisit: revisitSaved,
         // (Leaving a dry run loses nothing, so no question then)
@@ -2284,7 +2246,7 @@
       });
       return;
     }
-    const saved = continuableRun();
+    const saved = loadSavedRun();
     const order = saved ? saved.runOrder : (hasCampaignLevels() ? campaignRunOrder(loadCampaignLevels()) : runOrder);
     const leaveTest = mode === 'test' ? `You are playing test level ${levelIndex + 1}. If you go now, you leave it and go back to your adventure.` : '';
     const levels = hasCampaignLevels() ? loadCampaignLevels() : null;
@@ -2300,7 +2262,7 @@
           return;
         }
         reloadCampaignLevels(() => {
-          const again = continuableRun();
+          const again = loadSavedRun();
           if (!again || !again.atMap) return;
           takeUpSavedRun(again);
           levelIndex = again.levelIndex - 1;
@@ -2308,12 +2270,11 @@
           watchInterlude(index, { hp: again.hp, maxHp: again.maxHp, onPick: () => startLevel(again.levelIndex, again.hp, again.maxHp) });
         });
       } : null,
-      // (At another difficulty than the saved adventure's, the first dome starts a new one)
-      confirmPick: playLoss(Boolean(saved)) || leaveTest,
+      confirmPick: leaveTest,
       confirmVisit: leaveTest,
       onPick: () => {
         reloadCampaignLevels(() => {
-          const again = continuableRun();
+          const again = loadSavedRun();
           if (again) continueAdventure(again, { fromMap: true });
           else startAdventure();
           closeMainMenu();
@@ -2401,7 +2362,7 @@
     coinsCollected = 0;
     coinsOffered = 0;
     bestPointsBeforeRun = loadBest(BEST_POINTS_STORAGE_KEY);
-    // A test level starts with as many hearts as the difficulty ever allows, to try any world in full
+    // A test level starts with as many hearts as he can ever have, to try any world in full
     const { maxHearts } = Difficulty.current;
     const note = toBoss ? `🧪 TEST LEVEL ${index + 1} · AT THE BOSS`
       : seed === undefined ? `🧪 TEST LEVEL ${index + 1}` : `🧪 RESUMING TEST LEVEL ${index + 1}`;
@@ -2469,7 +2430,7 @@
     const previousBest = loadBest(BEST_POINTS_STORAGE_KEY);
     const isNewBestPoints = points > previousBest;
     if (isNewBestPoints) saveBest(BEST_POINTS_STORAGE_KEY, points);
-    hud.showVictory(() => startNewRun(), {
+    hud.showVictory(() => startAdventure(), {
       points,
       coins: coinsCollected,
       totalCoins,
@@ -2592,7 +2553,6 @@
     // A dry run (a cleared dome visited again): nothing counts
     if (revisit) return;
     if (isPaidDefeat(enemy)) {
-      // Harder difficulties pay more for every foe
       const reward = Math.round(Rewards.pointsFor(enemy) * Difficulty.current.pointsMultiplier);
       points += reward;
       floatingText.spawn(`+${reward}`, enemy.x, enemy.centerY + 0.5);
@@ -2755,7 +2715,7 @@
     retryBossFight();
   }
 
-  /** Bests are tracked separately for each difficulty. */
+  /** (From when the game had other difficulties, each with a best of its own) */
   function bestKey(baseKey) {
     return `${baseKey}.${Difficulty.current.id}`;
   }
@@ -2914,7 +2874,7 @@
     enterArena();
   }
 
-  function startTrainingSession(note = '') {
+  function startTrainingSession() {
     Forest.PlayLog.stop();
     revisit = null;
     const session = Training.buildSession();
@@ -2939,7 +2899,6 @@
       heading: 'TRAINING',
       title: theme.name,
       subtitle: `${session.total} ${session.total === 1 ? 'foe' : 'foes'} to defeat. Training doesn't count towards high scores.`,
-      note,
       minSeconds: RETRY_LOADING_SECONDS,
       build: () => {
         buildLevel(Levels.trainingGround(theme), { hp: startHearts, maxHp: startHearts });
@@ -2951,24 +2910,6 @@
       }
     });
   }
-
-  // On the title screen a difficulty is just picked. On the pause menu nothing restarts yet: the
-  // big button turns into START GAME (and back into RESUME if the game's own difficulty is picked
-  // again). Changed anywhere else during a game, a fresh run starts with that many hearts.
-  Difficulty.onChange(changedLevel => {
-    if (!hasStarted) {
-      // Title screen: CONTINUE only at the saved adventure's own difficulty
-      const { action, detail } = titlePlayAction();
-      Forest.MainMenu.setPlayAction(action, detail);
-      return;
-    }
-    if (Forest.MainMenu.isOpen) {
-      Forest.MainMenu.setPlayAction(changedLevel.id === pausedDifficultyId ? 'resume' : 'restart');
-      return;
-    }
-    if (isTraining) startTrainingSession(difficultyNote());
-    else startAdventure(difficultyNote());
-  });
 
   // ==========================================
   // Game loop
@@ -3126,7 +3067,7 @@
     /** Leave training: back to the saved adventure if there is one, otherwise a fresh adventure. */
     endTraining() {
       isTraining = false;
-      const saved = continuableRun();
+      const saved = loadSavedRun();
       if (saved) continueAdventure(saved);
       else startAdventure();
       notifyModeChanged();
@@ -3290,7 +3231,7 @@
         // The level file is read again first, so what the editor saved last is what gets played
         // (pauses for its loading screen before the menu lets go)
         reloadCampaignLevels(() => {
-          const saved = continuableRun();
+          const saved = loadSavedRun();
           if (saved) continueAdventure(saved);
           else startAdventure();
           closeMainMenu();
@@ -3303,7 +3244,6 @@
         });
       } : null,
       getNewGameLoss: newAdventureLoss,
-      getPlayLoss: () => playLoss(Boolean(continuableRun())),
       onMap: () => openMenuMap('title'),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });

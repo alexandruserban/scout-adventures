@@ -34,7 +34,7 @@
   const DIRT_COLORS = ['#7a5232', '#9a6a42', '#5a3a22', '#2a1a0e'];
 
   // --- Health ---
-  /** Default hearts; the difficulty level normally decides (see reset). */
+  /** Default hearts; Forest.Difficulty normally decides (see reset). */
   const MAX_HP = 5;
   const INVULNERABLE_SECONDS = 1.2;
 

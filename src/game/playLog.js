@@ -1,8 +1,8 @@
 /**
  * How each adventure went, level by level: time, tries, defeats (and where), hearts lost (and to
  * what) and the quest. Kept in localStorage for the last few adventures, and shown or exported by
- * Forest.PlayReport. Levels played from TEST LEVEL have a log of their own per
- * difficulty, with the last go at each. Training, dry runs and the editor's play tests aren't logged
+ * Forest.PlayReport. Levels played from TEST LEVEL have a log of their own,
+ * with the last go at each. Training, dry runs and the editor's play tests aren't logged
  * (main.js decides).
  */
 (function (Forest) {
@@ -107,7 +107,10 @@
     saveNow();
   }
 
-  /** The log a level goes in: the latest adventure, or the difficulty's test levels. It becomes the newest. */
+  /**
+   * The log a level goes in: the latest adventure, or the test levels. It becomes the newest. (Logs from
+   * when EASY and HARD could be picked have another `difficulty`: nothing is added to those any more.)
+   */
   function logFor(difficulty, isTest, startHearts) {
     let log = adventures.filter(entry => Boolean(entry.isTest) === isTest).pop();
     if (isTest) log = adventures.find(entry => entry.isTest && entry.difficulty === difficulty);

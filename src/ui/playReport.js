@@ -8,7 +8,7 @@
 
   /**
    * The scale for a whole level's struggle points and for a single spot's points.
-   * A level: a point each time he lost his full health's worth of hearts (as many as the difficulty
+   * A level: a point each time he lost his full health's worth of hearts (as many as he
    * starts with), one for every defeat, and LEFT_LEVEL_POINTS for every monster left behind. Tuned to a
    * playtest: the Whispering Forest with 17 hearts lost, one defeat and 4 monsters left felt easy (4.2).
    * A spot (one bar of the way, see SPOT_SECTIONS): the SPOT_POINTS below.
@@ -22,7 +22,7 @@
   const LEFT_LEVEL_POINTS = 0.1;
   /** `second`: only those beyond what the spot normally takes, so ferries and signs don't count (see Forest.NormalTimes). */
   const SPOT_POINTS = { defeat: 5, second: 0.5, monster: 0.5 };
-  /** Losing as many hearts as he started with, in a spot: so a heart is 2 points on NORMAL (6 hearts) and 4 on HARD (3). */
+  /** Losing as many hearts as he started with, in a spot: so a heart is 2 points with 6 of them. */
   const SPOT_FULL_HEALTH_POINTS = 12;
   /** The log's sections (3 steps) joined into one spot of the report; the log itself stays finer, so this can change. */
   const SPOT_SECTIONS = 2;
@@ -68,7 +68,7 @@
   }
 
   /** (Test levels start with more hearts than the adventure) */
-  const startHeartsOf = adventure => adventure.startHearts || (Difficulty.LEVELS[adventure.difficulty] || Difficulty.LEVELS.NORMAL).startHearts;
+  const startHeartsOf = adventure => adventure.startHearts || Difficulty.current.startHearts;
 
   /**
    * How many storeys he climbed in each section, for a level logged before that was counted: those up to
@@ -145,9 +145,9 @@
   /** Only a play that got to the boss says how hard the level was. */
   const reachedBoss = record => record.isCleared || record.bossSeconds > 0 || record.defeats.some(defeat => defeat.at === 'boss');
 
-  /** The logged adventures and test levels a view is about, newest first. */
-  const entriesOf = ({ difficulty, isTest }) => [...PlayLog.adventures, ...PlayLog.pastPlays]
-    .filter(entry => entry.difficulty === difficulty && (entry.isTest || !isTest));
+  /** The logged adventures and test levels a view is about, newest first (not those from when EASY and HARD could be picked). */
+  const entriesOf = ({ isTest }) => [...PlayLog.adventures, ...PlayLog.pastPlays]
+    .filter(entry => entry.difficulty === Difficulty.current.id && (entry.isTest || !isTest));
 
   /** Every play in a view that counts, newest first (see describe). */
   const playsIn = view => entriesOf(view)
@@ -215,10 +215,9 @@
     return all;
   }
 
-  /** What the report shows: all plays at each difficulty (the one played last first), then only the test levels' plays. */
+  /** What the report shows: all plays, then only the test levels' plays. */
   function views() {
-    const difficulties = [...new Set([...PlayLog.adventures, ...PlayLog.pastPlays].map(entry => entry.difficulty))];
-    return [false, true].flatMap(isTest => difficulties.map(difficulty => ({ difficulty, isTest })))
+    return [false, true].map(isTest => ({ isTest }))
       .filter(view => playsIn(view).length)
       .map(view => (view.isTest ? { ...view, startHearts: entriesOf(view)[0].startHearts } : view));
   }
@@ -232,7 +231,7 @@
     return [...spots].sort((a, b) => b[1] - a[1]).map(([spot, times]) => (times > 1 ? `${spot} x${times}` : spot)).join(', ');
   }
 
-  const viewName = ({ difficulty, isTest }) => `${isTest ? 'ALL TEST PLAYS' : 'ALL PLAYS'} · ${difficulty}`;
+  const viewName = ({ isTest }) => (isTest ? 'ALL TEST PLAYS' : 'ALL PLAYS');
 
   // ------------------------------------------
   // Charts (SVG text, the same in the game and in the exported file)

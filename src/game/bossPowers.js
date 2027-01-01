@@ -28,8 +28,6 @@
   const STAGE_INTENSITY = [1, 2, 2];
   const CAST_JITTER = 1.0;
   const FIRST_CAST_DELAY = 4.5;
-  /** Harder difficulties cast a little more often. */
-  const DIFFICULTY_INTERVAL_SCALE = { EASY: 1.25, NORMAL: 1, HARD: 0.85 };
   /** Telegraphs blink this many times a second. */
   const BLINK_RATE = 9;
   const HAZARD_Z = 0.63;
@@ -122,8 +120,7 @@
       if (player.isDefeated || boss.isStunned) return;
       this.castTimer -= deltaSeconds;
       if (this.castTimer > 0) return;
-      const scale = DIFFICULTY_INTERVAL_SCALE[Forest.Difficulty.current.id] || 1;
-      this.castTimer = (CAST_INTERVAL[this.stage - 1] + randomBetween(-CAST_JITTER, CAST_JITTER)) * scale * this.intervalScale * (this.power.intervalScale || 1);
+      this.castTimer = (CAST_INTERVAL[this.stage - 1] + randomBetween(-CAST_JITTER, CAST_JITTER)) * this.intervalScale * (this.power.intervalScale || 1);
       this.cast();
     }
 

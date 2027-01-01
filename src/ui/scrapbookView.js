@@ -3,12 +3,12 @@
  * The game is paused while it's open.
  *
  * Once the adventure has been finished (Training.isUnlocked), every discovered page can also be
- * ticked for training, with how many to fight and at which difficulty; the bar at the top starts a
+ * ticked for training, with how many to fight; the bar at the top starts a
  * training session with everything ticked.
  */
 (function (Forest) {
   const { asciiToCanvas } = Forest.PixelCanvas;
-  const { MonsterSpecies, Scrapbook, Training, Difficulty } = Forest;
+  const { MonsterSpecies, Scrapbook, Training } = Forest;
   const SkyArt = Forest.SkyCreatureSprites;
   const MushroomArt = Forest.MushroomSprites;
 
@@ -18,9 +18,6 @@
   const trainingBar = document.getElementById('training-bar');
   const openButton = document.getElementById('btn-scrapbook');
   const closeButton = document.getElementById('btn-scrapbook-close');
-
-  /** Same icons as the toolbar's difficulty button. */
-  const LEVEL_ICONS = { EASY: '🌱', NORMAL: '⚔️', HARD: '💀' };
 
   const ZOOM = 3;
   /** The golem is much bigger than everyone else. */
@@ -84,7 +81,7 @@
   // Training
   // ==========================================
 
-  /** TRAIN tick box, plus how many and how hard once ticked. Redraws itself in place. */
+  /** TRAIN tick box, plus how many once ticked. Redraws itself in place. */
   function createTrainingControls(species, page) {
     const box = createElement('div', 'train-box');
 
@@ -103,15 +100,6 @@
       stepper.appendChild(createButton('+', 'train-step', () => change(() => Training.setCount(species.id, pick.count + 1)),
         { disabled: pick.count >= Training.MAX_COUNT, title: 'More' }));
       box.appendChild(stepper);
-
-      const levels = createElement('div', 'train-levels');
-      Training.LEVEL_IDS.forEach(levelId => {
-        const label = Difficulty.LEVELS[levelId].label;
-        levels.appendChild(createButton(LEVEL_ICONS[levelId], `train-level${pick.level === levelId ? ' active' : ''}`,
-          () => change(() => Training.setLevel(species.id, levelId)), { title: label, level: levelId }));
-      });
-      box.appendChild(levels);
-      box.appendChild(createElement('div', 'train-level-name', Difficulty.LEVELS[pick.level].label));
     };
 
     const change = update => {
@@ -190,14 +178,13 @@
    * @param {string} text
    * @param {string} className
    * @param {() => void} onClick
-   * @param {{disabled?:boolean, title?:string, level?:string}} [options]
+   * @param {{disabled?:boolean, title?:string}} [options]
    */
-  function createButton(text, className, onClick, { disabled = false, title, level } = {}) {
+  function createButton(text, className, onClick, { disabled = false, title } = {}) {
     const button = createElement('button', className, text);
     button.type = 'button';
     button.disabled = disabled;
     if (title) button.title = title;
-    if (level) button.dataset.level = level;
     button.addEventListener('click', event => {
       // Don't leave focus on a menu button: SPACE (jump) would press it again after closing
       event.currentTarget.blur();

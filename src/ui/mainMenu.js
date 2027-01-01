@@ -4,14 +4,13 @@
  * It also holds the toolbar's CRT button, since desktops hide the toolbar.
  */
 (function (Forest) {
-  const { Difficulty, AudioControls } = Forest;
+  const { AudioControls } = Forest;
 
   const screen = document.getElementById('main-menu');
   const playButton = document.getElementById('menu-play');
   const newGameButton = document.getElementById('menu-new');
   const subtitleElement = document.getElementById('menu-subtitle');
   const crtButton = document.getElementById('menu-crt');
-  const difficultyButton = document.getElementById('menu-difficulty');
   const scrapbookButton = document.getElementById('menu-scrapbook');
   const mapButton = document.getElementById('menu-map');
   /** Volume sliders (0 to 100), each with its value shown beside it. */
@@ -28,17 +27,15 @@
   const newGameConfirmButton = document.getElementById('btn-new-game-confirm');
   const card = screen.querySelector('.menu-card');
 
-  const DIFFICULTY_ICONS = { EASY: '🌱', NORMAL: '⚔️', HARD: '💀' };
-  const PLAY_LABELS = { title: '▶ PLAY', continue: '▶ CONTINUE', resume: '▶ RESUME', restart: '▶ START GAME' };
+  const PLAY_LABELS = { title: '▶ PLAY', continue: '▶ CONTINUE', resume: '▶ RESUME' };
   const BOY_FRAME_MS = 260;
   /** How long he just stands there before he swings his sword: `least`, and up to `extra` more. */
   const BOY_IDLE_MS = { least: 7000, extra: 6000 };
 
   let onPlay = null;
   let onNewGame = null;
-  /** What NEW ADVENTURE, and the big button, would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
+  /** What NEW ADVENTURE would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
   let getNewGameLoss = () => '';
-  let getPlayLoss = () => '';
   /** What happens on START OVER. */
   let onStartOver = null;
   /** What the MAP button does (null: no map here, e.g. training; the button is hidden). */
@@ -56,9 +53,6 @@
   }
 
   function refresh() {
-    const level = Difficulty.current;
-    difficultyButton.textContent = `${DIFFICULTY_ICONS[level.id]} ${level.label} · ${level.startHearts} ♥`;
-    difficultyButton.dataset.level = level.id;
     crtButton.textContent = document.getElementById('btn-crt').textContent;
     volumeSliders.forEach(({ kind, input, value }) => {
       const percent = Math.round(AudioControls.volumeOf(kind) * 100);
@@ -66,7 +60,7 @@
       value.textContent = percent > 0 ? `${percent}%` : 'OFF';
     });
     const best = getBestPoints();
-    bestElement.textContent = best > 0 ? `HIGH SCORE (${level.label}): ${best.toLocaleString()}` : '';
+    bestElement.textContent = best > 0 ? `HIGH SCORE: ${best.toLocaleString()}` : '';
     fitCard();
   }
 
@@ -132,15 +126,13 @@
    * @param {string} [options.playDetail] added to the big button's label, e.g. the level a saved adventure is on
    * @param {() => void} [options.onNewGame] start a fresh adventure (pause menu, or the title screen with a saved one)
    * @param {() => string} [options.getNewGameLoss] what a fresh adventure would wipe out ('' for nothing): NEW ADVENTURE asks first
-   * @param {() => string} [options.getPlayLoss] the same for the big button (another difficulty starts a fresh adventure)
-   * @param {() => number} [options.getBestPoints] high score for the current difficulty
+   * @param {() => number} [options.getBestPoints] the high score
    */
   function show(options) {
     const isPause = options.mode === 'pause';
     onPlay = options.onPlay;
     onNewGame = options.onNewGame || null;
     getNewGameLoss = options.getNewGameLoss || (() => '');
-    getPlayLoss = options.getPlayLoss || (() => '');
     setPlayAction(isPause ? 'resume' : options.playAction || 'title', options.playDetail);
     // Under the title: PAUSED on the pause menu, nothing on the title screen
     subtitleElement.textContent = isPause ? '⏸ PAUSED' : '';
@@ -185,7 +177,7 @@
   function play() {
     if (!isOpen() || !onPlay) return;
     playButton.blur();
-    askBeforeLoss(getPlayLoss(), onPlay);
+    onPlay();
   }
 
   playButton.addEventListener('click', play);
@@ -214,10 +206,6 @@
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
-  difficultyButton.addEventListener('click', () => {
-    Difficulty.cycle();
-    difficultyButton.blur();
-  });
   scrapbookButton.addEventListener('click', () => {
     scrapbookButton.blur();
     document.getElementById('btn-scrapbook').click();
@@ -234,10 +222,6 @@
     document.getElementById('btn-crt').click();
     crtButton.blur();
     refresh();
-  });
-
-  Difficulty.onChange(() => {
-    if (isOpen()) refresh();
   });
 
   // Enter plays (or resumes); other keys (B, M) may have changed the audio, so the labels follow
@@ -271,11 +255,6 @@
       if (isOpen()) refresh();
     },
     isCoveredByOverlay,
-    /**
-     * Pause menu: the big button resumes the game ('resume'), or starts a fresh one ('restart')
-     * once a different difficulty has been picked. Title screen: 'continue' or 'title' (PLAY).
-     */
-    setPlayAction,
     get isOpen() {
       return isOpen();
     }

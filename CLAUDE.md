@@ -10,3 +10,7 @@
 
 - Never create branches for commits. Everything is committed directly on `main`.
 - After every change, commit it and push to `origin main` straight away, without asking first.
+
+## Levels
+
+- The player always starts a level at its beginning (`playerStartX` / `playerStartY` in `src/campaign/campaignLevels.js`). The start gets moved while testing in the editor, so check every level's `playerStartX` before committing level changes; if one is far into the level, move it back to the beginning and say so.

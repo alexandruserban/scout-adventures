@@ -21,7 +21,9 @@
   ];
   const LEFT_LEVEL_POINTS = 0.1;
   /** `second`: only those beyond what the spot normally takes, so ferries and signs don't count (see Forest.NormalTimes). */
-  const SPOT_POINTS = { defeat: 5, heart: 2, second: 0.5, monster: 0.5 };
+  const SPOT_POINTS = { defeat: 5, second: 0.5, monster: 0.5 };
+  /** Losing as many hearts as he started with, in a spot: so a heart is 2 points on NORMAL (6 hearts) and 4 on HARD (3). */
+  const SPOT_FULL_HEALTH_POINTS = 12;
   /** The log's sections (3 steps) joined into one spot of the report; the log itself stays finer, so this can change. */
   const SPOT_SECTIONS = 2;
   const SPOT_STEPS = SPOT_SECTIONS * PlayLog.SECTION_STEPS;
@@ -122,6 +124,7 @@
     return {
       ...record,
       ...joinSections(record),
+      startHearts,
       hearts,
       left,
       struggle,
@@ -309,7 +312,7 @@
   const monstersIn = (level, section) => (level.sectionMonsters ? level.sectionMonsters[section] : 0);
   /** Seconds beyond what the spot normally takes. */
   const extraSeconds = (level, section) => (level.sectionExtra ? level.sectionExtra[section] : Math.max(0, level.sectionSeconds[section] - level.sectionNormal[section]));
-  const spotPoints = (level, section) => level.sectionPoints ? level.sectionPoints[section] : fallsIn(level, section) * SPOT_POINTS.defeat + level.sectionHearts[section] * SPOT_POINTS.heart
+  const spotPoints = (level, section) => level.sectionPoints ? level.sectionPoints[section] : fallsIn(level, section) * SPOT_POINTS.defeat + (level.sectionHearts[section] / level.startHearts) * SPOT_FULL_HEALTH_POINTS
     + extraSeconds(level, section) * SPOT_POINTS.second + monstersIn(level, section) * SPOT_POINTS.monster;
   const allSpotPoints = level => level.sectionSeconds.map((_, section) => spotPoints(level, section));
   const hardestSection = level => allSpotPoints(level).reduce((best, points, section, all) => (points > all[best] ? section : best), 0);
@@ -363,7 +366,7 @@
   }
 
   const scaleLegend = () => `<div class="report-legend">${GRADES.map((grade, index) => `<span><i style="background:${grade.color}"></i>${grade.id}: ${index ? `${grade.from}+` : `UNDER ${GRADES[1].from}`}</span>`).join('')}</div>`;
-  const spotRule = `${SPOT_POINTS.defeat} points for every defeat there, ${SPOT_POINTS.heart} for every heart lost, ${SPOT_POINTS.second} for every second beyond normal and ${SPOT_POINTS.monster} for every monster left behind. Climbing takes time too, so every storey he climbed to adds ${STOREY_SECONDS} seconds to what's normal.`;
+  const spotRule = `${SPOT_POINTS.defeat} points for every defeat there, ${SPOT_FULL_HEALTH_POINTS} for losing as many hearts as he started the level with (fewer count in proportion), ${SPOT_POINTS.second} for every second beyond normal and ${SPOT_POINTS.monster} for every monster left behind. Climbing takes time too, so every storey he climbed to adds ${STOREY_SECONDS} seconds to what's normal.`;
 
   function timeChart(levels) {
     return columnChart(levels, {

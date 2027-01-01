@@ -1410,6 +1410,14 @@
     return { action: 'continue', detail: saved.atMap ? `MAP · DOME ${saved.levelIndex + 1}` : `LEVEL ${saved.levelIndex + 1}` };
   }
 
+  /** What starting a new adventure from the menu would wipe out, for its "are you sure?" ('' for nothing). */
+  function newAdventureLoss() {
+    const saved = loadSavedRun();
+    // (Leaving training goes on with the saved adventure, unless another difficulty was picked)
+    if (!saved || (isTraining && continuableRun())) return '';
+    return `Your ${Difficulty.LEVELS[saved.difficultyId].label} adventure is at level ${saved.levelIndex + 1}. A new one starts at level 1, and you can't go back to this one.`;
+  }
+
   /** Take the main menu away (PLAY, RESUME or Esc) and let the game run again. */
   function closeMainMenu() {
     hasStarted = true;
@@ -1453,6 +1461,7 @@
         else startNewRun(); // pauses for its loading screen before the menu lets go
         closeMainMenu();
       },
+      getNewGameLoss: newAdventureLoss,
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });
   }
@@ -3280,6 +3289,7 @@
           closeMainMenu();
         });
       } : null,
+      getNewGameLoss: newAdventureLoss,
       onMap: () => openMenuMap('title'),
       getBestPoints: () => loadBest(BEST_POINTS_STORAGE_KEY)
     });

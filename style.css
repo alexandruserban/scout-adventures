@@ -1252,9 +1252,14 @@ body.screen-noir .film-overlay {
   margin-bottom: 22px;
 }
 
+/* The canvas (48x44) has room for the sword around the boy (24x24, at 8,20): the margins take that room back, so he counts as --boy wide and high */
 .menu-boy {
-  width: 96px;
-  height: 96px;
+  --boy: 96px;
+  width: calc(var(--boy) * 48 / 24);
+  height: calc(var(--boy) * 44 / 24);
+  margin: calc(var(--boy) * -20 / 24) calc(var(--boy) * -16 / 24) 0 calc(var(--boy) * -8 / 24);
+  position: relative;
+  pointer-events: none;
   flex: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -1373,7 +1378,7 @@ body.screen-noir .film-overlay {
 @media (max-width: 520px) {
   .menu-card { padding: 18px 16px; }
   .menu-title-row { gap: 10px; }
-  .menu-boy { width: 64px; height: 64px; }
+  .menu-boy { --boy: 64px; }
   .menu-title { font-size: 16px; }
   .menu-option { font-size: 8px; }
   .loading-title { font-size: 13px; }
@@ -1384,7 +1389,7 @@ body.screen-noir .film-overlay {
   #main-menu, #loading-screen { padding: 8px; }
   .menu-card { padding: 12px 20px; }
   .menu-title-row { margin-bottom: 12px; }
-  .menu-boy { width: 56px; height: 56px; }
+  .menu-boy { --boy: 56px; }
   .menu-title { font-size: 16px; }
   .menu-subtitle { margin-top: 6px; }
   .menu-buttons { grid-template-columns: repeat(4, auto); width: auto; gap: 8px; }
@@ -1491,7 +1496,7 @@ body.screen-noir .film-overlay {
 .exit-btn:hover { background: #5c0f16; }
 .exit-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5c0f16; }
 
-#exit-dialog {
+#exit-dialog, #new-game-dialog {
   position: absolute;
   inset: 0;
   display: none;

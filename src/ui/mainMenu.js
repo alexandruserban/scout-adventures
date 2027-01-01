@@ -22,14 +22,22 @@
   }));
   const bestElement = document.getElementById('menu-best');
   const boyCanvas = document.getElementById('menu-boy');
+  const newGameDialog = document.getElementById('new-game-dialog');
+  const newGameText = document.getElementById('new-game-text');
+  const newGameCancelButton = document.getElementById('btn-new-game-cancel');
+  const newGameConfirmButton = document.getElementById('btn-new-game-confirm');
   const card = screen.querySelector('.menu-card');
 
   const DIFFICULTY_ICONS = { EASY: '🌱', NORMAL: '⚔️', HARD: '💀' };
   const PLAY_LABELS = { title: '▶ PLAY', continue: '▶ CONTINUE', resume: '▶ RESUME', restart: '▶ START GAME' };
   const BOY_FRAME_MS = 260;
+  /** How long he just stands there before he swings his sword: `least`, and up to `extra` more. */
+  const BOY_IDLE_MS = { least: 7000, extra: 6000 };
 
   let onPlay = null;
   let onNewGame = null;
+  /** What NEW ADVENTURE would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
+  let getNewGameLoss = () => '';
   /** What the MAP button does (null: no map here, e.g. training; the button is hidden). */
   let onMap = null;
   let getBestPoints = () => 0;
@@ -39,9 +47,9 @@
     return screen.style.display === 'flex';
   }
 
-  /** The scrapbook or the sprite gallery is open on top of the menu. */
+  /** The scrapbook, the sprite gallery, NEW ADVENTURE's question... is open on top of the menu. */
   function isCoveredByOverlay() {
-    return ['scrapbook-overlay', 'gallery-overlay', 'stats-overlay', 'report-overlay'].some(id => document.getElementById(id).style.display === 'flex');
+    return ['scrapbook-overlay', 'gallery-overlay', 'stats-overlay', 'report-overlay', 'new-game-dialog'].some(id => document.getElementById(id).style.display === 'flex');
   }
 
   function refresh() {
@@ -74,26 +82,42 @@
     if (scale < 1) card.style.zoom = Math.floor(scale * 100) / 100;
   }
 
-  /** The boy idles (breathes) next to the title. */
+  /**
+   * The boy idles (breathes) next to the title, and swings his sword when he has stood there for a while.
+   * The canvas is as big as the sword's reach; he stands in its SLAM_BODY_ORIGIN corner (see .menu-boy).
+   */
   function startBoy() {
     stopBoy();
-    const frames = Forest.BoySprites && Forest.BoySprites.idle;
-    if (!frames || !frames.length || !boyCanvas) return;
+    const { idle, slam, SLAM_CANVAS_SIZE, SLAM_BODY_ORIGIN } = Forest.BoySprites;
     const context = boyCanvas.getContext('2d');
-    boyCanvas.width = frames[0].width;
-    boyCanvas.height = frames[0].height;
-    let frame = 0;
-    const draw = () => {
+    boyCanvas.width = SLAM_CANVAS_SIZE.width;
+    boyCanvas.height = SLAM_CANVAS_SIZE.height;
+    const draw = (picture, x, y) => {
       context.clearRect(0, 0, boyCanvas.width, boyCanvas.height);
-      context.drawImage(frames[frame % frames.length], 0, 0);
-      frame++;
+      context.drawImage(picture, x, y);
     };
-    draw();
-    boyTimer = setInterval(draw, BOY_FRAME_MS);
+    const breathe = (frame, framesLeft) => {
+      if (!framesLeft) {
+        swing(0);
+        return;
+      }
+      draw(idle[frame % idle.length], SLAM_BODY_ORIGIN.x, SLAM_BODY_ORIGIN.y);
+      boyTimer = setTimeout(() => breathe(frame + 1, framesLeft - 1), BOY_FRAME_MS);
+    };
+    const swing = index => {
+      if (index === slam.length) {
+        standIdle();
+        return;
+      }
+      draw(slam[index].canvas, 0, 0);
+      boyTimer = setTimeout(() => swing(index + 1), slam[index].duration * 1000);
+    };
+    const standIdle = () => breathe(0, Math.round((BOY_IDLE_MS.least + Math.random() * BOY_IDLE_MS.extra) / BOY_FRAME_MS));
+    standIdle();
   }
 
   function stopBoy() {
-    if (boyTimer) clearInterval(boyTimer);
+    if (boyTimer) clearTimeout(boyTimer);
     boyTimer = null;
   }
 
@@ -104,12 +128,14 @@
    * @param {string} [options.playAction] title screen: 'continue' when there's a saved adventure (see PLAY_LABELS)
    * @param {string} [options.playDetail] added to the big button's label, e.g. the level a saved adventure is on
    * @param {() => void} [options.onNewGame] start a fresh adventure (pause menu, or the title screen with a saved one)
+   * @param {() => string} [options.getNewGameLoss] what a fresh adventure would wipe out ('' for nothing): NEW ADVENTURE asks first
    * @param {() => number} [options.getBestPoints] high score for the current difficulty
    */
   function show(options) {
     const isPause = options.mode === 'pause';
     onPlay = options.onPlay;
     onNewGame = options.onNewGame || null;
+    getNewGameLoss = options.getNewGameLoss || (() => '');
     setPlayAction(isPause ? 'resume' : options.playAction || 'title', options.playDetail);
     // Under the title: PAUSED on the pause menu, nothing on the title screen
     subtitleElement.textContent = isPause ? '⏸ PAUSED' : '';
@@ -130,8 +156,13 @@
   }
 
   function hide() {
+    closeNewGameDialog();
     screen.style.display = 'none';
     stopBoy();
+  }
+
+  function closeNewGameDialog() {
+    newGameDialog.style.display = 'none';
   }
 
   function play() {
@@ -147,8 +178,33 @@
   });
   newGameButton.addEventListener('click', () => {
     newGameButton.blur();
+    if (!isOpen() || !onNewGame) return;
+    const loss = getNewGameLoss();
+    if (!loss) {
+      onNewGame();
+      return;
+    }
+    newGameText.textContent = loss;
+    newGameDialog.style.display = 'flex';
+    newGameCancelButton.focus({ preventScroll: true });
+  });
+  newGameCancelButton.addEventListener('click', closeNewGameDialog);
+  newGameConfirmButton.addEventListener('click', () => {
+    closeNewGameDialog();
     if (isOpen() && onNewGame) onNewGame();
   });
+  // A tap on the dark backdrop cancels too, and no tap reaches the game underneath
+  newGameDialog.addEventListener('pointerdown', event => event.stopPropagation());
+  newGameDialog.addEventListener('click', event => {
+    if (event.target === newGameDialog) closeNewGameDialog();
+  });
+  // Esc keeps the adventure (Enter presses the button that has the focus: KEEP IT at first)
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Escape' || newGameDialog.style.display !== 'flex') return;
+    closeNewGameDialog();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   difficultyButton.addEventListener('click', () => {
     Difficulty.cycle();
     difficultyButton.blur();

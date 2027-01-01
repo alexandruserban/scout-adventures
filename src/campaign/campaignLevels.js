@@ -378,7 +378,7 @@
           [198.266,214.124,1.095],
           [224.741,260.641,1.095],
           [267.641,268.741,-0.055],
-          [268.741,273.141,0.945],
+          [268.741,273.141,1.095],
           [273.141,284.741,1.095],
           [284.741,286.741,1.695],
           [286.741,299.403,1.095],
@@ -1145,7 +1145,7 @@
           [53.4,68.508,0],
           [76.556,86.156,0],
           [93.156,94.256,-1.15],
-          [94.256,98.656,-0.15],
+          [94.256,98.656,0],
           [98.656,150.758,0],
           [155.879,170.456,0],
           [170.456,174.932,1.106],
@@ -1272,7 +1272,7 @@
           {"kind":"mutant","x":29.459,"power":3,"abilities":["nova","leap"],"movement":"hopper"},
           {"kind":"tumblecritter","x":45.756},
           {"kind":"mutant","x":52.2,"power":3,"y":2,"abilities":["armored","leap"],"movement":"walker"},
-          {"kind":"mutant","x":78.68,"power":3},
+          {"kind":"mutant","x":87.5,"power":3,"y":-0.1},
           {"kind":"tumblecritter","x":160.608},
           {"kind":"tumblecritter","x":168.012},
           {"kind":"tumblecritter","x":176.807,"allowLedges":false},
@@ -1546,8 +1546,8 @@
           [110.427,125.429,1.197],
           [128.2,143.202,26,{"walkThrough":true}],
           [146.934,164.134,1.197],
-          [164.134,166.134,1.797],
-          [166.134,178.034,1.197],
+          [163.7,166,1.8],
+          [166,178.034,1.197],
           [178.034,181.234,-1.003],
           [181.234,216.582,1.197],
           [219.732,226.347,1.197],
@@ -1892,8 +1892,8 @@
           {"x":355,"y":1.197}
         ],
         "arena": {"start":392,"end":414},
-        "playerStartX": 0.8,
-        "playerStartY": 0.3,
+        "playerStartX": 155.8,
+        "playerStartY": 1.3,
         "natives": [
           {"x":3,"y":0,"talkAgain":true},
           {"x":4.157,"y":0,"talkAgain":true},
@@ -1903,7 +1903,6 @@
         "blocks": [
           {"x":44.5,"y":1.197},
           {"x":161.034,"y":3.983},
-          {"x":177.334,"y":1.197},
           {"x":195.034,"y":1.197}
         ],
         "storyStart": ["Straight out of the frying pan and into a bucket of ice water. My teeth are rattling so hard I'm genuinely worried I'll chip my own chin. The whole dome is buried under blinding white powder. White sand? Freezing, soggy, miserable white sand! Who is building these places?!"],
@@ -1928,14 +1927,16 @@
         ],
         "lamps": [],
         "switches": [
-          {"x":165.034,"y":1.797,"kind":"button","color":"blue","id":101},
           {"x":181.684,"y":5.033,"kind":"button","color":"green","id":111},
-          {"x":201.534,"y":5.033,"kind":"button","color":"yellow","id":121,"timer":3.5}
+          {"x":201.534,"y":5.033,"kind":"button","color":"yellow","id":121,"timer":3.5},
+          {"x":165,"y":1.8,"kind":"button","color":"blue","id":101,"timer":3,"layer":1},
+          {"x":203.4,"y":1.197,"kind":"button","color":"yellow","id":122,"layer":1,"timer":3.5},
+          {"x":171.4,"y":1.197,"kind":"lever","color":"blue","id":123,"timer":3,"layer":1}
         ],
         "doors": [
-          {"x":168.534,"y":1.197,"color":"blue","switches":[101],"doorHeight":7.972},
+          {"x":168.534,"y":1.197,"color":"blue","switches":[101,123],"doorHeight":15.2,"anySwitch":true},
           {"x":188.034,"y":1.197,"color":"green","switches":[111],"doorHeight":8.022},
-          {"x":209.034,"y":1.197,"color":"yellow","switches":[121],"doorHeight":8.022}
+          {"x":209.034,"y":1.197,"color":"yellow","switches":[121,122],"doorHeight":8.022}
         ]
       },
       {

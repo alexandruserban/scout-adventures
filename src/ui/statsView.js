@@ -52,15 +52,15 @@
     const stats = Stats.all;
     const number = value => Math.floor(value).toLocaleString();
     const rows = [
-      ['⏱', 'TIME PLAYED', formatTime(stats.playSeconds)],
-      ['🗺', 'ADVENTURES STARTED', number(stats.adventuresStarted)],
+      ['⏱️', 'TIME PLAYED', formatTime(stats.playSeconds)],
+      ['🗺️', 'ADVENTURES STARTED', number(stats.adventuresStarted)],
       ['🏁', 'ADVENTURES FINISHED', number(stats.adventuresFinished)],
       ['🏆', 'QUESTS COMPLETED', number(stats.questsCompleted)],
       ['✨', 'LEVELS CLEARED', number(stats.levelsCleared)],
       ['🚩', 'FURTHEST LEVEL', stats.furthestLevel ? number(stats.furthestLevel) : '-'],
       ['🌟', 'PERFECT LEVELS', number(stats.perfectLevels)],
       ['👑', 'BOSSES DEFEATED', number(stats.bossesDefeated)],
-      ['⚔', 'MONSTERS DEFEATED', number(stats.monstersDefeated)],
+      ['⚔️', 'MONSTERS DEFEATED', number(stats.monstersDefeated)],
       ['🪙', 'COINS COLLECTED', number(stats.coinsCollected)],
       ['💔', 'GAME OVERS', number(stats.gameOvers)],
       ['📖', 'SPECIES COLLECTED', number(Scrapbook.discoveredCount)],

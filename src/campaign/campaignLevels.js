@@ -1892,8 +1892,8 @@
           {"x":355,"y":1.197}
         ],
         "arena": {"start":392,"end":414},
-        "playerStartX": 155.8,
-        "playerStartY": 1.3,
+        "playerStartX": 8.9,
+        "playerStartY": 0.1,
         "natives": [
           {"x":3,"y":0,"talkAgain":true},
           {"x":4.157,"y":0,"talkAgain":true},

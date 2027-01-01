@@ -1267,6 +1267,15 @@
   const JELLY_SHOCK_RADIUS = 1.9;
   const MINI_JELLY_SCALE = 0.6;
   /**
+   * King Thunder Jelly (the boss) and the halves he splits into don't sit still to be hit: they rest
+   * less, and this many blows during one rest make him jump at the boy there and then (a half: every
+   * blow), after a slightly longer wind-up (glowing yellow), so the boy has time to get away.
+   */
+  const KING_JELLY_REST_SECONDS = 1.1;
+  const KING_JELLY_PATIENCE = 2;
+  const KING_JELLY_PROVOKED_WINDUP_SECONDS = 0.45;
+  const KING_JELLY_PROVOKED_TINT = 0xfff2a0;
+  /**
    * A big jelly's lightning crackles above its bell: the boy's feet must clear 1.4x its height
    * (~1.47 units). A normal jump peaks at ~1.69, so a well-timed single jump gets over (a double jump
    * gives room to spare). Small ones are easily hoppable.
@@ -1276,7 +1285,7 @@
   const JELLY_FIELD_SPARK_CHANCE = 0.25;
 
   class ThunderJelly extends SkyCreature {
-    /** @param {object} options as for SkyCreature, plus `isMini` for the halves of a split jelly */
+    /** @param {object} options as for SkyCreature, plus `isMini` for the halves of a split jelly (`isKingHalf`: the boss's) */
     constructor(world, options) {
       const isMini = Boolean(options.isMini);
       super(world, {
@@ -1287,7 +1296,14 @@
         colors: { main: '#35b6d6', accent: '#ffe14d' }
       });
       this.isMini = isMini;
+      this.isKingHalf = Boolean(options.isKingHalf);
+      this.hitsThisRest = 0;
       this.time = Math.random() * 10;
+    }
+
+    /** The boss, or one of his halves. */
+    get isKing() {
+      return Boolean(this.isBoss) || this.isKingHalf;
     }
 
     isTouching(player) {
@@ -1314,7 +1330,9 @@
 
     rest() {
       this.state = CreatureState.IDLE;
-      this.stateTimer = (JELLY_REST_SECONDS * (this.isMini ? 0.6 : 1)) / this.speed;
+      this.hitsThisRest = 0;
+      this.tint = WHITE;
+      this.stateTimer = ((this.isKing ? KING_JELLY_REST_SECONDS : JELLY_REST_SECONDS) * (this.isMini ? 0.6 : 1)) / this.speed;
       this.showFrame('idle');
     }
 
@@ -1327,12 +1345,7 @@
         case CreatureState.IDLE:
           // Jiggle while resting
           this.scaleY *= 1 + Math.sin(this.time * 9) * 0.01;
-          if (this.stateTimer <= 0) {
-            this.state = CreatureState.TELEGRAPH;
-            this.stateTimer = JELLY_WINDUP_SECONDS;
-            this.showFrame('squash');
-            this.particles.burst(this.x, this.centerY, 4, '#ffe14d', 0.8, 0.3);
-          }
+          if (this.stateTimer <= 0) this.windUp(JELLY_WINDUP_SECONDS);
           break;
 
         case CreatureState.TELEGRAPH:
@@ -1346,8 +1359,31 @@
       }
     }
 
+    windUp(seconds) {
+      this.state = CreatureState.TELEGRAPH;
+      this.stateTimer = seconds;
+      this.showFrame('squash');
+      this.particles.burst(this.x, this.centerY, 4, '#ffe14d', 0.8, 0.3);
+    }
+
+    /** Hit once too often: no more resting, he's coming. */
+    lashOut() {
+      this.windUp(KING_JELLY_PROVOKED_WINDUP_SECONDS);
+      this.tint = KING_JELLY_PROVOKED_TINT;
+      this.particles.burst(this.x, this.centerY, 10, '#8ff0ff', 1.6, 0.4);
+    }
+
+    takeHit(damage, attackerX) {
+      const hpBefore = this.hp;
+      super.takeHit(damage, attackerX);
+      // (The boss isn't knocked back by a hit, so he is still resting; a stunned one can't lash out)
+      if (!this.isBoss || this.hp <= 0 || this.hp >= hpBefore || this.isStunned || this.state !== CreatureState.IDLE) return;
+      if (++this.hitsThisRest >= KING_JELLY_PATIENCE) this.lashOut();
+    }
+
     jumpAt(player) {
       this.state = CreatureState.JUMP;
+      this.tint = WHITE;
       this.showFrame('idle');
       const jumpSpeed = JELLY_JUMP_SPEED * (this.isMini ? 0.75 : 1);
       const airSeconds = (2 * jumpSpeed) / GRAVITY;
@@ -1402,13 +1438,21 @@
           stats: { hp: Math.max(1, Math.ceil(this.maxHp / 3)), speed: this.speed, damage: this.damage },
           onDefeated: this.onDefeated,
           isMini: true,
+          isKingHalf: this.isKing,
           launch: { y: this.y + 0.3, velocityX: direction * 3, velocityY: 6 }
         }));
       });
     }
 
+    /** A half of the king's that is about to jump, or jumping, flinches but isn't stopped. */
+    onHurt(knockbackDirection) {
+      if (this.isKingHalf && (this.state === CreatureState.TELEGRAPH || this.state === CreatureState.JUMP)) this.setSquash(1.15, 0.85);
+      else super.onHurt(knockbackDirection);
+    }
+
     recover() {
-      this.rest();
+      if (this.isKingHalf) this.lashOut();
+      else this.rest();
     }
   }
 

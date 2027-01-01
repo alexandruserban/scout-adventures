@@ -27,6 +27,10 @@
   const SPOT_STEPS = SPOT_SECTIONS * PlayLog.SECTION_STEPS;
   /** Normal seconds in a section of a level without normal times of its own (walking straight through takes under one). */
   const DEFAULT_NORMAL_SECONDS = 2;
+  /** And for every further storey he climbed to there: up, a wait for a lift or a moving ledge, and down again. */
+  const STOREY_SECONDS = 5;
+  /** A coin hangs at least this far above the ledge it belongs to. */
+  const COIN_ABOVE_LEDGE = 0.6;
   const gradeOf = points => GRADES.filter(grade => points >= grade.from).pop();
   const TIME_COLOR = '#5b9bd5';
   const INK = '#e2e8f0';
@@ -64,6 +68,23 @@
   /** (Test levels start with more hearts than the adventure) */
   const startHeartsOf = adventure => adventure.startHearts || (Difficulty.LEVELS[adventure.difficulty] || Difficulty.LEVELS.NORMAL).startHearts;
 
+  /**
+   * How many storeys he climbed in each section, for a level logged before that was counted: those up to
+   * the highest coin there, by the share of the level's coins he took (none if he didn't clear it: unknown).
+   */
+  function estimateStoreys({ name, startX, sectionSeconds, isCleared, coins, coinsTotal }) {
+    const storeys = sectionSeconds.map(() => 0);
+    const world = (Forest.Levels.themes.find(theme => theme.name === name) || {}).id;
+    const layout = Forest.CampaignLevels.levels.find(level => level.world === world);
+    if (!isCleared || !coinsTotal || !layout) return storeys;
+    const size = PlayLog.SECTION_STEPS * Forest.Player.STEP_LENGTH;
+    (layout.coins || []).forEach(({ x, y }) => {
+      const section = Math.floor((x - startX) / size);
+      if (section in storeys) storeys[section] = Math.max(storeys[section], Math.floor((y - COIN_ABOVE_LEDGE) / size));
+    });
+    return storeys.map(count => count * Math.min(1, coins / coinsTotal));
+  }
+
   /** The logged sections of the way joined into the report's spots (nothing for a level logged without them). */
   function joinSections(record) {
     const { sectionSeconds, sectionHearts, sectionMonsters, sectionGoes } = record;
@@ -72,10 +93,13 @@
     const spotOf = section => (Number.isFinite(section) ? Math.floor(section / SPOT_SECTIONS) : section);
     const times = Forest.NormalTimes && Forest.NormalTimes[record.name];
     const isKnown = times && times.length === sectionSeconds.length;
-    // What the sections he was in normally take, for as many goes as he came through them
+    const storeys = record.sectionStoreys || estimateStoreys(record);
+    // What the sections he was in normally take, for as many goes as he came through them, and the climbing
+    // (normal times of the level's own have the climbing in them)
     const normal = sectionSeconds.map((seconds, section) => {
       if (!seconds) return 0;
-      return (isKnown ? Math.max(1, times[section]) : DEFAULT_NORMAL_SECONDS) * (sectionGoes ? Math.max(1, sectionGoes[section]) : 1);
+      const goes = sectionGoes ? Math.max(1, sectionGoes[section]) : 1;
+      return isKnown ? Math.max(1, times[section]) * goes : DEFAULT_NORMAL_SECONDS * goes + storeys[section] * STOREY_SECONDS;
     });
     return {
       sectionSeconds: join(sectionSeconds),
@@ -339,7 +363,7 @@
   }
 
   const scaleLegend = () => `<div class="report-legend">${GRADES.map((grade, index) => `<span><i style="background:${grade.color}"></i>${grade.id}: ${index ? `${grade.from}+` : `UNDER ${GRADES[1].from}`}</span>`).join('')}</div>`;
-  const spotRule = `${SPOT_POINTS.defeat} points for every defeat there, ${SPOT_POINTS.heart} for every heart lost, ${SPOT_POINTS.second} for every second beyond normal and ${SPOT_POINTS.monster} for every monster left behind.`;
+  const spotRule = `${SPOT_POINTS.defeat} points for every defeat there, ${SPOT_POINTS.heart} for every heart lost, ${SPOT_POINTS.second} for every second beyond normal and ${SPOT_POINTS.monster} for every monster left behind. Climbing takes time too, so every storey he climbed to adds ${STOREY_SECONDS} seconds to what's normal.`;
 
   function timeChart(levels) {
     return columnChart(levels, {

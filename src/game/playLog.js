@@ -39,8 +39,9 @@
   /** The level being played (null: nothing is logged). */
   let current = null;
   let isDirty = false;
-  /** The sections he has been in on this go. */
+  /** The sections he has been in on this go, and the storeys he has stood on in each. */
   let visited = new Set();
+  let storeys = new Map();
 
   /** Seconds are kept to the hundredth, so the log stays small. */
   const shorten = (key, value) => (typeof value === 'number' && !Number.isInteger(value) ? Math.round(value * 100) / 100 : value);
@@ -48,6 +49,18 @@
   /** Which section of the way to the boss `x` is in. */
   function sectionAt(x) {
     return Math.max(0, Math.min(current.sectionSeconds.length - 1, Math.floor((x - current.startX) / sectionLength())));
+  }
+
+  /** He stands at `height`: every storey (as high as a section is long) but his first one in a section, once a go. */
+  function climb(section, height) {
+    const storey = Math.floor(height / sectionLength());
+    const seen = storeys.get(section);
+    if (!seen) {
+      storeys.set(section, new Set([storey]));
+    } else if (!seen.has(storey)) {
+      seen.add(storey);
+      current.sectionStoreys[section]++;
+    }
   }
 
   function save() {
@@ -137,10 +150,13 @@
         record.sectionSeconds = Array(count).fill(0);
         record.sectionHearts = Array(count).fill(0);
         record.sectionGoes = Array(count).fill(0);
+        // (Only here: a log from before storeys were counted goes on without, so the report estimates them)
+        record.sectionStoreys = Array(count).fill(0);
         delete record.sectionMonsters;
       }
       record.tries++;
       visited = new Set();
+      storeys = new Map();
       current = record;
       record.checkpointSection = Number.isFinite(checkpointX) ? sectionAt(checkpointX) : null;
       saveNow();
@@ -152,8 +168,11 @@
       save();
     },
 
-    /** Time goes by, on the way (at `x`) or in the boss fight. */
-    tick(seconds, inArena, x) {
+    /**
+     * Time goes by, on the way (at `x`) or in the boss fight.
+     * @param {number|null} footing how high he stands (null in the air)
+     */
+    tick(seconds, inArena, x, footing = null) {
       if (!current || current.isCleared) return;
       current[inArena ? 'bossSeconds' : 'levelSeconds'] += seconds;
       if (!inArena) {
@@ -164,6 +183,7 @@
           visited.add(section);
           current.sectionGoes[section]++;
         }
+        if (current.sectionStoreys && footing !== null) climb(section, footing);
       }
       isDirty = true;
     },

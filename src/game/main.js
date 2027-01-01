@@ -2964,7 +2964,7 @@
       return;
     }
     if (hasStarted) countStat('playSeconds', realDeltaSeconds);
-    if (!player.isDefeated) Forest.PlayLog.tick(realDeltaSeconds, arenaState !== ArenaState.CLOSED, player.x);
+    if (!player.isDefeated) Forest.PlayLog.tick(realDeltaSeconds, arenaState !== ArenaState.CLOSED, player.x, player.isGrounded ? player.y : null);
     // Gameplay freezes during hit-stop, but the camera keeps shaking
     const gameDeltaSeconds = hitStop.consume(realDeltaSeconds);
 

@@ -329,7 +329,7 @@
           {"x":341.406,"y":4.622}
         ],
         "arena": {"start":360.828,"end":382.828},
-        "playerStartX": 4.9,
+        "playerStartX": -4.8,
         "signs": [],
         "switches": [
           {"x":18.3,"y":0,"kind":"lever","color":"red","id":1},
@@ -687,7 +687,7 @@
           {"x":336.161,"y":4.474}
         ],
         "arena": {"start":368.104,"end":390.104},
-        "playerStartX": 2,
+        "playerStartX": -3.7,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.497,"y":0,"talkAgain":true},
@@ -1058,7 +1058,7 @@
           {"x":361.667,"y":6.08}
         ],
         "arena": {"start":382.535,"end":404.535},
-        "playerStartX": 6.1,
+        "playerStartX": -4.1,
         "bossSize": 1.2,
         "playerStartY": 0.1,
         "natives": [
@@ -1484,7 +1484,7 @@
           {"x":357.798,"y":4.465}
         ],
         "arena": {"start":380,"end":402},
-        "playerStartX": -0.6,
+        "playerStartX": -3.4,
         "playerStartY": 0.2,
         "natives": [
           {"x":1.6,"y":0,"talkAgain":true},
@@ -1892,7 +1892,7 @@
           {"x":355,"y":1.197}
         ],
         "arena": {"start":392,"end":414},
-        "playerStartX": 8.9,
+        "playerStartX": -3.7,
         "playerStartY": 0.1,
         "natives": [
           {"x":3,"y":0,"talkAgain":true},
@@ -2296,7 +2296,7 @@
           {"x":354.848,"y":1.224}
         ],
         "arena": {"start":391.329,"end":413.329},
-        "playerStartX": -1.1,
+        "playerStartX": -3.9,
         "playerStartY": 0.3,
         "natives": [
           {"x":1.1,"y":0,"talkAgain":true},
@@ -2660,7 +2660,7 @@
           {"x":336.333,"y":0}
         ],
         "arena": {"start":371,"end":393},
-        "playerStartX": 2,
+        "playerStartX": -3.9,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
@@ -3016,7 +3016,7 @@
           {"x":395.722,"y":1.256}
         ],
         "arena": {"start":432.5,"end":454.5},
-        "playerStartX": 2,
+        "playerStartX": -3.3,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.326,"y":0,"talkAgain":true},
@@ -3366,7 +3366,7 @@
           {"x":399.963,"y":8.552}
         ],
         "arena": {"start":410.238,"end":432.238},
-        "playerStartX": 2,
+        "playerStartX": -3.3,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.556,"y":0,"talkAgain":true},
@@ -3715,7 +3715,7 @@
           {"x":385.248,"y":0}
         ],
         "arena": {"start":410.222,"end":432.222},
-        "playerStartX": 2,
+        "playerStartX": -3.8,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.5,"y":0,"talkAgain":true},
@@ -4077,7 +4077,7 @@
           {"x":391.964,"y":1.977}
         ],
         "arena": {"start":427.272,"end":449.272},
-        "playerStartX": 2,
+        "playerStartX": -3.8,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
@@ -4410,7 +4410,7 @@
           {"x":297.032,"y":5.388}
         ],
         "arena": {"start":423,"end":445},
-        "playerStartX": 2,
+        "playerStartX": -3.6,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.534,"y":0,"talkAgain":true},
@@ -4731,7 +4731,7 @@
           {"x":382.893,"y":6.317}
         ],
         "arena": {"start":407.5,"end":429.5},
-        "playerStartX": 2,
+        "playerStartX": -3.2,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0,"name":"FLOPPY","talkAgain":true},
@@ -5080,7 +5080,7 @@
           {"x":407.628,"y":0}
         ],
         "arena": {"start":434,"end":456},
-        "playerStartX": 2,
+        "playerStartX": -3.7,
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
           {"x":5.637,"y":0,"talkAgain":true},
@@ -5448,7 +5448,7 @@
           {"x":391.914,"y":5.201}
         ],
         "arena": {"start":416.5,"end":438.5},
-        "playerStartX": 2,
+        "playerStartX": -2.9,
         "signs": [],
         "natives": [
           {"x":4.2,"y":0,"talkAgain":true},
@@ -5830,7 +5830,7 @@
           {"x":385,"y":1.185}
         ],
         "arena": {"start":420,"end":442},
-        "playerStartX": 5.1,
+        "playerStartX": -3.2,
         "natives": [],
         "storyEnd": ["The Hive Queen went down screeching, the red ship alarms are howling, and an exit portal just tore open across the bridge.","I did it. I escaped the medical table. I survived the experiment. Take a deep breath, Scott—real grass, blue skies, and home are waiting right on the other side..."],
         "speech": {"arrival":["Scott: Hands off the merchandise! Wait—was the ENTIRE Void just an alien lab test?! Fine! One last boss and I'm going home!"],"bossDefeated":["Scott (catching his breath): That's it! I beat the aliens! I beat the experiment! Home sweet home, here I come!"]},
@@ -6154,7 +6154,7 @@
           {"x":400.866,"y":0.672}
         ],
         "arena": {"start":429.269,"end":451.269},
-        "playerStartX": 2,
+        "playerStartX": -3.9,
         "natives": [],
         "switches": [
           {"x":84.649,"y":0.934,"kind":"lever","color":"blue","id":101},
@@ -6509,7 +6509,7 @@
           {"x":408.722,"y":2.259}
         ],
         "arena": {"start":445.5,"end":467.5},
-        "playerStartX": 2,
+        "playerStartX": -3.3,
         "natives": [],
         "storyStart": ["So much for normal. Color slams back into the world—not politely, but like someone dumped seven buckets of glowing paint directly onto my optic nerves. The air shimmers like a soap bubble stretched between colossal, glittering spiderwebs. After surviving a pie fight in a silent movie, I genuinely thought reality had peaked. Then my boot glued itself to a neon cobweb thicker than my arm."],
         "storyEnd": ["Half my sword is still wrapped in iridescent cobwebs, and I'm fairly certain that giant eight-legged spider cursed my bloodline as she popped. Two domes past what I thought was the ending, and the universe isn't slowing down—it's getting stranger on purpose."],
@@ -6833,7 +6833,7 @@
           {"x":404.323,"y":0}
         ],
         "arena": {"start":441.301,"end":463.301},
-        "playerStartX": 2,
+        "playerStartX": -3.3,
         "natives": [],
         "storyStart": ["My boots touch down on polished marble—and towering overhead is a wooden spoon the size of a redwood tree. Everything smells like browned butter, cinnamon, and bad odds. Either the domes got twenty times bigger, or I shrank to the size of a peppercorn."],
         "storyEnd": ["I just slew a roaring, sentient chili pepper the size of a barn while dodging a skyscraper-sized frying spatula. Nobody back home will believe ten seconds of this—unless I haul back a muffin crumb the size of a sofa cushion. Which, now that I think about it, completely solves the red-jello crisis."],
@@ -7182,7 +7182,7 @@
           {"x":386.722,"y":2.351}
         ],
         "arena": {"start":420.5,"end":442.5},
-        "playerStartX": 2,
+        "playerStartX": -3.2,
         "natives": [],
         "switches": [
           {"x":105.475,"y":14.046,"kind":"lever","color":"yellow","id":103},
@@ -7560,7 +7560,7 @@
           {"x":426.255,"y":0.985}
         ],
         "arena": {"start":457.237,"end":479.237},
-        "playerStartX": 2,
+        "playerStartX": -3.6,
         "natives": [],
         "storyStart": ["The air hits me like opening an oven baked out of pure frosting. Pastel gumdrop hills, licorice bridges, and slow rivers of warm caramel stretch to the horizon. Either I'm still asleep on my lumpy cot back home and this is the best dream I've ever had... or the Void itself just started hitting shuffle."],
         "storyEnd": ["Turns out you can have too much sugar. My molars are humming, my cape is sticky enough to trap passing birds, and I just fought an enormous murderous teddy bear to the death. Still—popping one of those sour-lemon drops into my pocket feels like carrying a tiny piece of sunlight. Almost as good as I imagine an apple would taste."],
@@ -7921,7 +7921,7 @@
           {"x":426.411,"y":7.677}
         ],
         "arena": {"start":449.942,"end":471.942},
-        "playerStartX": 2,
+        "playerStartX": -3.7,
         "natives": [],
         "switches": [
           {"x":149.999,"y":5.087,"kind":"button","color":"blue","id":101},

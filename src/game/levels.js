@@ -1811,6 +1811,8 @@
   const CHECKPOINT_TRAP_ROOM = 2.5;
   const CHECKPOINT_ROOM = 1.5;
   const CHECKPOINT_STEP = 0.5;
+  /** The way to the arena is measured from here at the earliest: a start back by the dome's name sign doesn't move the flag. */
+  const CHECKPOINT_FROM = 2;
 
   /**
    * The checkpoint flag (see Forest.Checkpoint): on the ground halfway between the boy's start and
@@ -1822,7 +1824,7 @@
    */
   function checkpoint(level) {
     if (!level || level.checkpoint === false || !level.arena || !Number.isFinite(level.arena.start)) return null;
-    const start = Number.isFinite(level.playerStartX) ? level.playerStartX : 0;
+    const start = Math.max(CHECKPOINT_FROM, Number.isFinite(level.playerStartX) ? level.playerStartX : 0);
     const middle = (start + level.arena.start) / 2;
     const reach = (level.arena.start - start) / 4;
     const things = [...(level.switches || []), ...(level.doors || []), ...(level.blocks || []), ...(level.natives || []), ...(level.signs || [])];

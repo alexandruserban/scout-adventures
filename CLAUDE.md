@@ -13,4 +13,4 @@
 
 ## Levels
 
-- The player always starts a level at its beginning (`playerStartX` / `playerStartY` in `src/campaign/campaignLevels.js`). The start gets moved while testing in the editor, so check every level's `playerStartX` before committing level changes; if one is far into the level, move it back to the beginning and say so.
+- The player always starts a level at its beginning, right beside the dome's name sign (just right of its board, x about -3 to -4, clear of natives) (`playerStartX` / `playerStartY` in `src/campaign/campaignLevels.js`). The start gets moved while testing in the editor, so check every level's `playerStartX` before committing level changes; if one is far into the level, move it back to the beginning and say so.

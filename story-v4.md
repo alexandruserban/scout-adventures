@@ -313,7 +313,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Impediment: ice and the cold**
 - **Ice tiles** are slippery, so Scott keeps sliding after you let go.
-- The cold raises the **sneeze chance from 20% to 40%** in this dome. He never sneezes more than **twice in a row**: the swing after two sneezes is always a real attack.
+- The cold raises the **sneeze chance from 20% to 40%** in this dome. He never sneezes **twice in a row**: the swing after a sneeze is always a real attack.
 
 **End text**
 > My nose is raw, my toes feel like frozen carrots, and I just risked frostbite and sneeze-induced cliff diving to rescue coins you can't hold, can't bite, and can't trade for jello—for a bunch of four-armed furballs. Somehow I feel deeply, inexplicably dirty after all that, and I don't even know why.

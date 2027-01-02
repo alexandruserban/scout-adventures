@@ -20,8 +20,8 @@
   const DEFAULT_SNEEZE_PERCENT = 20;
   /** A sneeze blows him back about one tile. */
   const SNEEZE_SHOVE_SPEED = 7;
-  /** He never sneezes more than this many swings in a row: the next one is a real attack. */
-  const MAX_SNEEZES_IN_A_ROW = 2;
+  /** He never sneezes more than this many swings in a row (so never twice running): the next one is a real attack. */
+  const MAX_SNEEZES_IN_A_ROW = 1;
   /** His own skin colours (light, shadow) as painted, swapped for the level's. */
   const OWN_SKIN = [PALETTE.s, PALETTE.S];
   const HELMETS = ['space', 'bubble', 'moto'];

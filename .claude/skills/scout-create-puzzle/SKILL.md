@@ -32,6 +32,8 @@ After a change to crates, gates, switches, lifts, ferries or the boy's movement,
 
 - `bot.js` plays with real key presses. Levels 1-7: the kinds highLever, dropCrate, timedPerch, airlock, liftUp, cascade, ferry; `bot-plans.json` says which sits where.
 - Levels 8-22 each have one big puzzle with an idea of its own. Its plan is a list of `steps` (`["jump", u, v]`, `["push", crate, u]`, `["lever", id, u]`, `["liftAt", mover, "top"]`...; all of them are in `does` in `bot.js`), u along from the puzzle's `o`, v above its floor `h`. A new big puzzle needs only new steps.
+- Levels 8-22 have a second puzzle after it, the gate relay (one crate for all its gates, each with `anySwitch`: a button outside, a lever inside; see "Gate puzzles" in `story-v4.md`). Its plan has a `patch` of its own. `ONLY=2 bot.sh ...` plays just the relays, `ONLY=1` just the big puzzles.
+- Relay levers have no timer, and a gate that shuts behind him has a lever on the inside too: that way a crate that goes back to its start can always be fetched.
 - Nothing is drawn, so five levels take about half a minute (`JOBS=5`). A failed step logs where he has been lately.
 - Level 1's plan is out of date (its gates were moved in the editor), and level 15's covers only the last puzzle, not the user's own first two gates.
 - It prints each level's failures and `FAILS n`; the full log is `out_N.txt` in the output folder.

@@ -2,6 +2,7 @@
 # Usage (Git Bash): .claude/skills/scout-create-puzzle/bot.sh <output folder> <level numbers...>
 # The puzzle bot (bot.js) plays each level's puzzles headless, using the positions in bot-plans.json.
 # Nothing is drawn, so it's quick: a level takes well under a minute. JOBS levels run at a time (4).
+# ONLY=2 plays just the second puzzle of each level (its place in the plan).
 # Prints each level's failures; the full log is <output folder>/out_N.txt.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -35,7 +36,7 @@ for n in "$@"; do
     timeout 500 "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --use-angle=swiftshader \
       --enable-unsafe-swiftshader --allow-file-access-from-files --window-size=480,270 \
       --user-data-dir="$(cygpath -m "$profile")" --virtual-time-budget=$b --dump-dom \
-      "file:///$(cygpath -m "$ROOT")/$TAG.html?campaignTest=$n" 2>/dev/null | sed -n '/RESULT/,/^END/p' > "$OUT/out_$n.txt" ) &
+      "file:///$(cygpath -m "$ROOT")/$TAG.html?campaignTest=$n&only=${ONLY:-0}" 2>/dev/null | sed -n '/RESULT/,/^END/p' > "$OUT/out_$n.txt" ) &
 done
 wait
 for n in "$@"; do

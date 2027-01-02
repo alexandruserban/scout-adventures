@@ -145,7 +145,8 @@ const S={
  await until(()=>window.__p&&window.__pz,20000);const btn=document.getElementById('loading-continue');const ls=document.getElementById('loading-screen');
  for(let i=0;i<8&&getComputedStyle(ls).display!=='none';i++){btn.click();await sleepG(800);}await sleepG(1000);
  if(window.__imp)(__imp.list||[]).forEach(e=>{if(e.kind==='glitch')e.skip=0;if(e.kind==='bassDrop')__imp.state.bassTimer=1e9;});L(`L${plan.level} ${plan.world} D ${plan.D} h ${plan.h}`);
- for(let k=0;k<plan.puzzles.length;k++){const p=plan.puzzles[k];const id=101+10*k;L(' ',p.kind,'at',p.o);
-  try{__p.invulnerableSeconds=1e9;await (p.steps?S.scripted({...p,patch:plan.patch},plan.h):S[p.kind](p,plan.h,[id,id+1]));}catch(e){ok('EXCEPTION '+e.message,false);}
+ const only=Number(new URLSearchParams(location.search).get("only"));for(let k=0;k<plan.puzzles.length;k++){if(only&&only!==k+1)continue;const p=plan.puzzles[k],t0=performance.now();const id=101+10*k;L(' ',p.kind,'at',p.o);
+  try{__p.invulnerableSeconds=1e9;await (p.steps?S.scripted({patch:plan.patch,...p},plan.h):S[p.kind](p,plan.h,[id,id+1]));}catch(e){ok('EXCEPTION '+e.message,false);}
+  L('   ',p.kind,'took',Math.round((performance.now()-t0)/1000),'s');
   for(const k2 of ['ArrowRight','ArrowLeft','Space'])key(k2,false);}
 })().catch(e=>L('EXC',e.stack)).finally(()=>{const p=document.createElement('pre');p.id='__out';p.textContent='RESULT\n'+log.join('\n')+'\nFAILS '+(window.__fails||0)+'\nEND';document.body.append(p);window.__stopClock();});

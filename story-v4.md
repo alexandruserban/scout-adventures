@@ -32,6 +32,9 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 - In low-gravity domes (Moon, Atlantis, Rift, Rising) the ledges and gates are taller, so you can't just jump over them.
 - **From Level 8 on**, every dome has **one big puzzle of its own** (Level 15 has it after two smaller ones), built upwards as well as along, up to four floors high:
   - **8** three levers that spring back: throw the farthest first. **9** a lift past two floors: the lever half way up, then the crate to the top. **10** one lever opens the gate above and shuts the one below. **11** a timed race up a tower, and another down. **12** a crate is a step first and a weight after. **13** a crate over a chasm on a high ferry. **14** two lifts, one above the other. **15** levers on alternate ends of three decks. **16** a weight on one button, a climb to the other, a race to the gate. **17** two levers, four gates: walk it one way, then the other. **18** a tower of trampolines. **19** a crate tumbles down three shelves, left and right. **20** one long lift, solved from the top floor down. **21** crates pave the holes for the ones behind them. **22** a weight by lift, then the highest lever, the next one, and run.
+- **Right after the big puzzle, Levels 8-22 have a gate relay: one crate opens every gate in it.** The crate holds a gate's button down; Scott goes through, throws the lever on the **inside** (the gate now stays open), goes back for the crate and takes it on to the next gate. A lost or smashed crate comes back at the start of the relay, and the gates behind stay open.
+  - Its pieces: **plain** (button, gate, lever inside), **row** (one button opens 2 or 3 gates, one lever beyond the last), **high lever** (up two ledges inside), **shelf gate** (the same button also opens a gate up on the ledge, with the lever behind it), **step** (the crate is a step up to the lever first), **swap** (the button opens one gate and shuts the next until the crate is taken off), **closing behind** (the next button shuts the gate behind him; a lever between the two opens it again), **lift** (the crate rides up to a deck whose button opens the gates on both floors). The crate may start **up on a ledge** or on the **wrong side of its button**.
+  - **8** plain, high lever. **9** plain, swap. **10** closing behind, plain. **11** ledge start, shelf gate, plain. **12** row of 3, plain. **13** step, closing behind. **14** wrong side, swap, high lever. **15** closing behind, shelf gate. **16** high lever, closing behind. **17** wrong side, lift, row of 2. **18** lift, shelf gate. **19** ledge start, step, swap. **20** step, row of 2, swap. **21** ledge start, shelf gate, step, plain. **22** step, closing behind, shelf gate, swap.
 - The kinds of puzzle up to Level 7:
   1. **High lever.** Push the crate under a high ledge, climb on it, double jump up and throw the lever there.
   2. **Drop the crate.** The crate sits on a ledge. Jump up and push it off onto a button on a raised step.
@@ -755,7 +758,7 @@ This version builds on [story-v3.md](story-v3.md): it keeps the fixed level layo
 
 **Impediment 1: air timer**
 - Scott's air runs out over time. If he doesn't reach the boss in time, he **loses one heart per minute**.
-- **Air supply: 220 seconds** (starting value, settable in the editor). After it runs out, Scott loses one heart per minute. Adjust it after a playtest shows how long the level takes.
+- **Air supply: 280 seconds** (starting value, settable in the editor). After it runs out, Scott loses one heart per minute. Adjust it after a playtest shows how long the level takes.
 
 **Impediment 2: camera spotlights**
 - If a camera's spotlight catches Scott, it **"replays" him**: a **clone of Scott** drops in and attacks.

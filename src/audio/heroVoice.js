@@ -6,6 +6,7 @@
  *
  *   Forest.HeroVoice.setLevel(8);  // the level he's in (its number): which cries he knows
  *   Forest.HeroVoice.onAttack();   // as an attack starts: maybe a cry, maybe not
+ *   Forest.HeroVoice.onResume();   // RESUME on the pause menu: always one of his first five
  */
 (function (Forest) {
   const ATTACK_PHRASES = [
@@ -92,15 +93,29 @@
     if (played) played.catch(() => {});
   }
 
+  function isSilenced() {
+    const Synth = Forest.Synth;
+    return Boolean(Synth && (Synth.muted || Synth.volume <= 0 || Synth.backgrounded));
+  }
+
+  /** RESUME was pressed: one of the cries he has from the start, never the one just heard. */
+  function onResume() {
+    if (isSilenced()) return;
+    const choices = ATTACK_PHRASES.map((_, index) => index).filter(index => !ATTACK_PHRASES[index].fromLevel && index !== lastIndex);
+    lastIndex = choices[Math.floor(Math.random() * choices.length)];
+    deck = deck.filter(index => index !== lastIndex); // heard now, so not again from this deck
+    quietUntil = performance.now() / 1000 + QUIET_SECONDS;
+    play(lastIndex);
+  }
+
   /** An attack starts: sometimes (at most every few seconds) he shouts a battle cry. */
   function onAttack() {
-    const Synth = Forest.Synth;
-    if (Synth && (Synth.muted || Synth.volume <= 0 || Synth.backgrounded)) return;
+    if (isSilenced()) return;
     const now = performance.now() / 1000;
     if (now < quietUntil || Math.random() >= ATTACK_PHRASE_CHANCE) return;
     quietUntil = now + QUIET_SECONDS;
     play(pickIndex());
   }
 
-  Forest.HeroVoice = { onAttack, setLevel, ATTACK_PHRASES };
+  Forest.HeroVoice = { onAttack, onResume, setLevel, ATTACK_PHRASES };
 })(window.Forest);

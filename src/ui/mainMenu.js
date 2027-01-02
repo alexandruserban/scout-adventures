@@ -31,8 +31,11 @@
   const BOY_FRAME_MS = 260;
   /** How long he just stands there before he swings his sword: `least`, and up to `extra` more. */
   const BOY_IDLE_MS = { least: 7000, extra: 6000 };
+  /** After the swing RESUME sets off, the menu stays this much longer, so the swing is seen to its end. */
+  const RESUME_HOLD_MS = 150;
 
   let onPlay = null;
+  let isPauseMenu = false;
   let onNewGame = null;
   /** What NEW ADVENTURE would wipe out, as a sentence ('' when nothing: then it doesn't ask). */
   let getNewGameLoss = () => '';
@@ -42,6 +45,8 @@
   let onMap = null;
   let getBestPoints = () => 0;
   let boyTimer = null;
+  /** RESUME was pressed: the menu goes away once he has swung his sword. */
+  let isResuming = false;
 
   function isOpen() {
     return screen.style.display === 'flex';
@@ -82,8 +87,9 @@
   /**
    * The boy idles (breathes) next to the title, and swings his sword when he has stood there for a while.
    * The canvas is as big as the sword's reach; he stands in its SLAM_BODY_ORIGIN corner (see .menu-boy).
+   * With `onSwung` he swings right away, once, and it is called when he's done.
    */
-  function startBoy() {
+  function startBoy(onSwung = null) {
     stopBoy();
     const { idle, slam, SLAM_CANVAS_SIZE, SLAM_BODY_ORIGIN } = Forest.BoySprites;
     const context = boyCanvas.getContext('2d');
@@ -103,14 +109,16 @@
     };
     const swing = index => {
       if (index === slam.length) {
-        standIdle();
+        if (onSwung) boyTimer = setTimeout(onSwung, RESUME_HOLD_MS);
+        else standIdle();
         return;
       }
       draw(slam[index].canvas, 0, 0);
       boyTimer = setTimeout(() => swing(index + 1), slam[index].duration * 1000);
     };
     const standIdle = () => breathe(0, Math.round((BOY_IDLE_MS.least + Math.random() * BOY_IDLE_MS.extra) / BOY_FRAME_MS));
-    standIdle();
+    if (onSwung) swing(0);
+    else standIdle();
   }
 
   function stopBoy() {
@@ -130,6 +138,8 @@
    */
   function show(options) {
     const isPause = options.mode === 'pause';
+    isPauseMenu = isPause;
+    setResuming(false);
     onPlay = options.onPlay;
     onNewGame = options.onNewGame || null;
     getNewGameLoss = options.getNewGameLoss || (() => '');
@@ -156,6 +166,13 @@
     closeNewGameDialog();
     screen.style.display = 'none';
     stopBoy();
+    setResuming(false);
+  }
+
+  /** While he swings for RESUME, nothing else on the menu can be pressed. */
+  function setResuming(resuming) {
+    isResuming = resuming;
+    screen.inert = resuming;
   }
 
   function closeNewGameDialog() {
@@ -174,10 +191,17 @@
     newGameCancelButton.focus({ preventScroll: true });
   }
 
+  /** The big button. RESUME: he swings his sword with a battle cry first, then the game goes on. */
   function play() {
-    if (!isOpen() || !onPlay) return;
+    if (!isOpen() || !onPlay || isResuming) return;
     playButton.blur();
-    onPlay();
+    if (!isPauseMenu) {
+      onPlay();
+      return;
+    }
+    setResuming(true);
+    if (Forest.HeroVoice) Forest.HeroVoice.onResume();
+    startBoy(onPlay);
   }
 
   playButton.addEventListener('click', play);
